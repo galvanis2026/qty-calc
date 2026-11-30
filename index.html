@@ -306,6 +306,15 @@ function nearPathPt(x,y,endOnly){
   paths().forEach((pa,k)=>pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
   return best;
 }
+let sel=-1;      // 선택된 경로 (그리기 중이 아닐 때 클릭해서 선택)
+function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function hitPath(x,y){
+  const ps=paths();
+  for(let k=ps.length-1;k>=0;k--){const xy=ps[k].p.map(ptXY);
+    for(let j=0;j<xy.length;j++)if(Math.hypot(xy[j][0]-x,xy[j][1]-y)<11)return{k,j};
+    for(let j=1;j<xy.length;j++)if(segD(x,y,xy[j-1][0],xy[j-1][1],xy[j][0],xy[j][1])<7)return{k,j:-1};}
+  return null;
+}
 let prev=null;   // 그리는 중 커서(손가락) 위치 → 마지막 점에서 따라오는 고무줄 선
 function ring(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=VCOL;ctx.stroke()}
 function drawPaths(){
@@ -316,7 +325,7 @@ function drawPaths(){
     const act=pathOn&&k===ps.length-1,xy=pts.map(ptXY);
     ctx.strokeStyle=pa.c;ctx.lineWidth=pa.w;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     xy.forEach(([x,y],j)=>{
-      if(act)ring(x,y,4);
+      if(act||k===sel)ring(x,y,4);
       if(S.pNum==='1'){
         const q=pts[j],nb=pts[j-1]||pts[j+1],top=nb?q.p>=nb.p:true;
         ctx.fillStyle=pa.c;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline=top?'bottom':'top';
@@ -336,22 +345,27 @@ function drawPaths(){
   ctx.restore();
   if(q){const y=pToY(q.p);if(y>=0&&y<=H-BOT){ctx.fillStyle=VCOL;ctx.fillRect(plotW(),y-9,AX,18);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(fx(q.p),plotW()+3,y)}}
 }
+const styleTarget=()=>{const ps=paths();return pathOn?ps[ps.length-1]:sel>=0?ps[sel]:null};
 function pathUI(){
-  $('pOn').hidden=pathOn;['pUndo','pSty','pNew','pDel','pDone'].forEach(id=>$(id).hidden=!pathOn);
+  const ps=paths();if(sel>=ps.length)sel=-1;
+  $('pOn').hidden=pathOn;['pUndo','pNew','pDone'].forEach(id=>$(id).hidden=!pathOn);
+  ['pSty','pDel'].forEach(id=>$(id).hidden=!(pathOn||sel>=0));
   document.querySelector('.zb').style.display=pathOn?'none':'';
-  if(!pathOn)$('ppop').hidden=true;
-  $('pSty').style.setProperty('--sc',S.pStyle.c);$('pSty').style.setProperty('--sw',Math.max(2,S.pStyle.w*1.5)+'px');
+  if(!pathOn&&sel<0)$('ppop').hidden=true;
+  const tp=styleTarget()||S.pStyle;
+  $('pSty').style.setProperty('--sc',tp.c);$('pSty').style.setProperty('--sw',Math.max(2,tp.w*1.5)+'px');
 }
 function setPath(on,why){
   pathOn=on;const ps=paths();
   if(on){
+    if(sel>=0&&sel<ps.length)ps.push(ps.splice(sel,1)[0]);sel=-1;
     if(!ps.length)ps.push(newPath());
     const a=ps[ps.length-1];S.pStyle={c:a.c,w:a.w};
     msg((a.p.length?'마지막 점에서 이어 그려요. ':'')+'오른쪽 클릭이나 Esc = 일시 정지');
   }else{S.paths[S.inst]=ps.filter(p=>p.p.length);prev=null;msg(why||'')}
   save();pathUI();paint();
 }
-const pausePath=()=>setPath(false,'경로 일시 정지 — 선 끝의 점을 누르거나 ✎ 경로를 누르면 이어 그려요');
+const pausePath=()=>setPath(false,'경로 일시 정지 — ✎ 경로를 누르면 마지막 점에서 이어 그려요');
 let calcOpen=false;
 $('calcT').onclick=()=>{calcOpen=!calcOpen;$('calcBox').hidden=!calcOpen;$('calcT').classList.toggle('on',calcOpen);$('calcT').textContent=calcOpen?'계산기 ▴':'계산기 ▾';if(calcOpen&&pathOn)setPath(false);applySize();paint()};
 $('pOn').onclick=()=>setPath(true);
@@ -359,18 +373,22 @@ $('pDone').onclick=()=>setPath(false);
 $('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.p.length){a.p.pop();save();draw()}};
 $('pNew').onclick=()=>{const ps=paths();if(!ps.length||ps[ps.length-1].p.length)ps.push(newPath());save();msg('새 경로 — 첫 꼭짓점을 찍으세요');draw()};
 $('pDel').onclick=()=>{
-  const ps=paths();while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
+  const ps=paths();
+  if(!pathOn&&sel>=0){ps.splice(sel,1);sel=-1;save();pathUI();msg('경로를 지웠어요');draw();return}while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
   if(!ps.length){msg('지울 경로가 없어요');ps.push(newPath());return}
   ps.pop();ps.push(newPath());save();msg('경로를 지웠어요');draw();
 };
 // 색 · 굵기
 $('ppop').innerHTML='<div class="pc">'+PCOLS.map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')+'</div><div class="pw">'+PWS.map(w=>`<button data-w="${w}"><i style="height:${Math.max(1,w)}px"></i></button>`).join('')+'</div>';
-function pickStyle(k,v){S.pStyle[k]=v;const ps=paths(),a=ps[ps.length-1];if(pathOn&&a)a[k]=v;save();pathUI();markStyle();draw()}
-function markStyle(){$('ppop').querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===S.pStyle.c));$('ppop').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',+b.dataset.w===+S.pStyle.w))}
+function pickStyle(k,v){S.pStyle[k]=v;const a=styleTarget();if(a)a[k]=v;save();pathUI();markStyle();draw()}
+function markStyle(){const tp=styleTarget()||S.pStyle;$('ppop').querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===tp.c));$('ppop').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',+b.dataset.w===+tp.w))}
 $('ppop').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pickStyle('c',b.dataset.c));
 $('ppop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>pickStyle('w',+b.dataset.w));
 $('pSty').onclick=()=>{$('ppop').hidden=!$('ppop').hidden;markStyle()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pathOn)pausePath()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(pathOn)pausePath();else if(sel>=0){sel=-1;pathUI();draw()}}
+  if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
+});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
@@ -399,6 +417,14 @@ cv.addEventListener('pointerdown',e=>{
     else{g={type:'pplace',x0:e.offsetX,y0:e.offsetY,moved:false};prev={x:e.offsetX,y:e.offsetY};draw()}
     return;
   }
+  {const h=hitPath(e.offsetX,e.offsetY);
+   if(h){
+     const pa=paths()[h.k];
+     g=(sel===h.k&&h.j>=0)?{type:'pdrag',k:h.k,j:h.j,x0:e.offsetX,y0:e.offsetY,moved:false}
+       :{type:'pmove',k:h.k,x0:e.offsetX,y0:e.offsetY,orig:pa.p.map(q=>({...q})),rng:hi-lo,moved:false};
+     if(sel!==h.k){sel=h.k;msg('경로 선택 — 끌면 통째로 이동, 점을 끌면 모양 수정, 끝점을 누르면 이어 그리기');pathUI();markStyle()}
+     draw();return}
+   if(sel>=0){sel=-1;msg('');pathUI();draw()}}
   if(!calcOpen){g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false,view:1};return}
   const near=[['en',entry],['sl',stop]].filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
   if(near&&near.d<16)g={type:'drag',k:near.k,x0:e.offsetX,y0:e.offsetY,moved:false};
@@ -409,6 +435,8 @@ cv.addEventListener('pointermove',e=>{
   if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];if(g.dx>30)barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.dx));if(g.dy>30)yScale=Math.min(8,Math.max(0.15,g.ys*g.dy/Math.max(10,Math.abs(a.y-b.y))));
     off=Math.max(-20,Math.min(C.length-10,g.off0+((a.x+b.x)/2-g.cx0)/barW));yShift=g.ysh0+((a.y+b.y)/2-g.cy0)*g.rng/(H-BOT-16);draw();return}
+  if(g.type==='pmove'&&g.moved){const a=paths()[g.k],bm=BMS[S.bar]||3e5,di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/(H-BOT-16);
+    if(a){a.p=g.orig.map(q=>({t:q.t+di*bm,p:rt(q.p+dp)}));draw()}return}
   if(g.type==='pplace'){prev={x:e.offsetX,y:e.offsetY};draw();return}
   if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;
   if(g.type==='pdrag'&&g.moved){const a=paths()[g.k];if(a&&a.p[g.j]){a.p[g.j]=pathSnap(e.offsetX,e.offsetY);draw()}}
@@ -429,7 +457,11 @@ function up(e){
     }
     g=null;return;
   }
-  if(g.view&&!g.moved){const h=nearPathPt(e.offsetX,e.offsetY,true);if(h){const ps=paths();ps.push(ps.splice(h.k,1)[0]);g=null;setPath(true);return}}
+  if(g.type==='pmove'||g.type==='pdrag'){
+    const a=paths()[g.k];
+    if(g.type==='pdrag'&&!g.moved&&a&&g.j===a.p.length-1){g=null;setPath(true);return}   // 선택된 경로의 끝점을 누르면 이어 그리기
+    g=null;save();draw();return;
+  }
   if(!g.moved&&!g.view&&(g.type==='pan'||g.type==='drag')){
     const v=snap(e.offsetX,e.offsetY);
     if(g.type==='drag')active=g.k;
