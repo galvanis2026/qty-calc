@@ -182,6 +182,11 @@ summary{color:var(--dim);padding:4px 0}
         <span class="lbl">핫 종목 수</span><select id="rHot"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
         <span class="lbl">거래량 기준</span><select id="rVol"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">돌파 기준 범위</span><select id="rRng"><option value="12">1시간</option><option value="24">2시간</option><option value="36">3시간</option></select>
+        <span class="lbl">알림 소리</span><select id="aSnd"><option value="1">켜기</option><option value="0">끄기</option></select>
+        <span class="lbl">소리 크기</span><select id="aVol"><option value="0.3">작게</option><option value="0.6">보통</option><option value="1">크게</option></select>
+        <span class="lbl">PC 알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
+        <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
+        <span></span><button class="sm2" id="aTest" style="height:34px">소리 시험</button>
       </div>
       <div class="lbl" style="font-size:12px;margin:6px 0 4px">고정 종목 (쉼표로 구분, 최대 30개)</div>
       <textarea id="rFix" rows="2"></textarea>
@@ -661,7 +666,29 @@ function paintRad(){
   $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=()=>pick(el.dataset.id));
 }
 let rcTimer=null,rcId=null;
+/* ---------- 알림 소리 · 시스템 알림 ---------- */
+S.al={snd:'1',vol:0.6,sys:'0',wake:'0',...(S.al||{})};
+let AC=null;
+const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio);
+function beep(kind){
+  if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
+  const seq=kind==='pb'?[[660,0],[880,.16],[1100,.32]]:[[880,0],[880,.22]];   // 되돌림: 올라가는 3음, 돌파: 같은 음 2번
+  seq.forEach(([f,t])=>{const o=AC.createOscillator(),gn=AC.createGain(),t0=AC.currentTime+t;o.type='sine';o.frequency.value=f;
+    gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(+S.al.vol,t0+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+.14);
+    o.connect(gn).connect(AC.destination);o.start(t0);o.stop(t0+.15)});
+}
+function sysNote(id,r){
+  if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
+  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':'돌파'}`;
+  const opt={body:r.msg,tag:'radar-'+id,renotify:true};
+  try{const n=new Notification(title,opt);n.onclick=()=>{window.focus();pick(id);n.close()}}
+  catch(e){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>reg&&reg.showNotification(title,opt))}catch(_){}}
+}
+let titleT=null;const T0=document.title;
+function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:T0;if(!document.hidden){clearInterval(titleT);document.title=T0}},1000)}
 function notify(id,r){
+  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':' 돌파'));
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
   $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':'#9a6b00';
@@ -671,6 +698,21 @@ function notify(id,r){
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
 $('rHot').value=S.rad.hot;$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
+$('aSnd').value=S.al.snd;$('aVol').value=String(S.al.vol);$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
+$('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save()};
+$('aVol').onchange=()=>{S.al.vol=+$('aVol').value;save();beep('bk')};
+$('aTest').onclick=()=>{unlockAudio();const was=S.al.snd;S.al.snd='1';beep('bk');setTimeout(()=>{S.al.snd='1';beep('pb');S.al.snd=was},700);S.al.snd=was};
+$('aSys').onchange=async()=>{
+  S.al.sys=$('aSys').value;
+  if(S.al.sys==='1'){
+    if(!('Notification' in window)){msg('이 브라우저는 알림창을 지원하지 않아요');S.al.sys='0';$('aSys').value='0'}
+    else{const p=await Notification.requestPermission();if(p!=='granted'){msg('알림이 차단돼 있어요. 주소창 옆 자물쇠에서 알림을 허용해 주세요');S.al.sys='0';$('aSys').value='0'}else msg('알림창 켜짐')}
+  }save();
+};
+let wakeL=null;
+async function wake(){if(S.al.wake!=='1'||document.hidden)return;try{wakeL=await navigator.wakeLock.request('screen')}catch(e){}}
+$('aWake').onchange=()=>{S.al.wake=$('aWake').value;save();if(S.al.wake==='1'){if(!('wakeLock' in navigator))msg('이 브라우저는 화면 꺼짐 방지를 지원하지 않아요');wake()}else if(wakeL){wakeL.release();wakeL=null}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});wake();
 $('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
 $('rSave').onclick=()=>{
   S.rad.hot=+$('rHot').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
@@ -678,7 +720,10 @@ $('rSave').onclick=()=>{
   $('rFix').value=S.rad.fixed.join(', ');save();radHotAt=0;radState={};radLast=0;radScan();
 };
 // 5분봉이 마감될 때마다(마감 8초 뒤) 확인
-setInterval(()=>{const n=Date.now(),ms=n%3e5;if(ms>8000&&ms<9500&&n-radLast>60000)radScan()},1000);
+// 5분봉이 새로 마감될 때마다(마감 8초 뒤) 한 번 확인 — 창이 접혀 타이머가 느려져도 다음 깨어날 때 바로 확인
+let radBar=Math.floor((Date.now()-8000)/3e5);
+setInterval(()=>{const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy){radBar=b;radScan()}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy){radBar=b;radScan()}}});
 
 new ResizeObserver(resize).observe($('fig'));
 start();
