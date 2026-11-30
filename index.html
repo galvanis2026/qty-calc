@@ -463,11 +463,15 @@ function snap(x,y){
   if(best)return rt(best.v+best.s*(+S.tick||0)*spec.tick);
   return rt(p);
 }
+// 폰(손가락 기기)에서는 브라우저가 터치를 '마우스'로 알려도 손가락 방식으로 처리
+const COARSE=matchMedia('(hover: none), (pointer: coarse)').matches;
+const isMouse=e=>e.pointerType==='mouse'&&!COARSE;
+let lastPT='';
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();pausePath()}return}
   $('ppop').hidden=true;stopKin();
-  cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+  lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),bw:barW,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,lo0:lo,hi0:hi};prev=null;draw();return}
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
   if(e.offsetX>plotW()&&e.offsetY<H-BOT){g={type:'yaxis',y0:e.offsetY,lo0:lo,hi0:hi,moved:false};return}
@@ -475,7 +479,7 @@ cv.addEventListener('pointerdown',e=>{
   if(pathOn){
     const hit=nearPathPt(e.offsetX,e.offsetY);
     if(hit)g={type:'pdrag',k:hit.k,j:hit.j,x0:e.offsetX,y0:e.offsetY,moved:false};
-    else if(e.pointerType==='mouse')g=mkPan(e);
+    else if(isMouse(e))g=mkPan(e);
     else{g={type:'pplace',x0:e.offsetX,y0:e.offsetY,moved:false};prev={x:e.offsetX,y:e.offsetY};draw()}
     return;
   }
@@ -494,8 +498,8 @@ cv.addEventListener('pointerdown',e=>{
   draw();
 });
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY<H-BOT?'ns-resize':e.offsetY>H-BOT?'ew-resize':'crosshair'}
-  if(pathOn&&e.pointerType==='mouse'&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
+  if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY<H-BOT?'ns-resize':e.offsetY>H-BOT?'ew-resize':'crosshair'}
+  if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
   if(!P.has(e.pointerId)||!g){if(hov&&!pathOn)draw();return}
   P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];
@@ -525,7 +529,7 @@ function up(e){
   if(g.type==='yaxis'||g.type==='xaxis'){g=null;draw();return}
   if(g.type==='pan'&&g.moved){   // 관성 스크롤
     const tr=g.tr,a=tr[0],b=tr[tr.length-1],dt=b[0]-a[0];g=null;
-    if(e.pointerType!=='mouse'&&dt>0&&performance.now()-b[0]<80)startKin((b[1]-a[1])/dt);draw();return;   // 마우스는 놓으면 바로 멈춤 (TradingView와 같음), 터치만 관성
+    if(!isMouse(e)&&dt>0&&performance.now()-b[0]<80)startKin((b[1]-a[1])/dt);draw();return;   // 마우스는 놓으면 바로 멈춤 (TradingView와 같음), 터치만 관성
   }
   if(pathOn){
     const ps=paths();
@@ -534,7 +538,7 @@ function up(e){
       save();draw();
     }else if(g.type==='pplace'||g.type==='pan'&&!g.moved){
       if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(e.offsetX,e.offsetY));
-      prev=e.pointerType==='mouse'?{x:e.offsetX,y:e.offsetY}:null;save();draw();
+      prev=isMouse(e)?{x:e.offsetX,y:e.offsetY}:null;save();draw();
     }
     g=null;return;
   }
@@ -551,8 +555,15 @@ function up(e){
   }
   g=null;draw();
 }
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
-cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!g){hov=null;if(prev)prev=null;draw()}});
+cv.addEventListener('pointerup',up);
+cv.addEventListener('touchend',e=>{
+  const n=e.touches.length;
+  setTimeout(()=>{
+    if(g&&g.type==='pplace'&&prev&&pathOn){const ps=paths();if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(prev.x,prev.y));g=null;prev=null;save();draw()}
+    if(n===0){P.clear();if(g&&g.type==='pinch')g=null}
+  },120);
+},{passive:true});cv.addEventListener('pointercancel',e=>{if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
+cv.addEventListener('pointerleave',e=>{if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
 cv.addEventListener('dblclick',e=>{if(e.offsetX>plotW()&&e.offsetY<H-BOT){autoY=true;draw()}});   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   if(e.offsetX>plotW()){const f=e.deltaY<0?0.9:1.1,mid=(lo+hi)/2,half=(hi-lo)/2*f;autoY=false;mLo=mid-half;mHi=mid+half}
@@ -573,7 +584,7 @@ function paint(){
   $('rowE').classList.toggle('act',active==='en');$('rowS').classList.toggle('act',active==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=pathOn?'경로 그리기 중':!calcOpen?'':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
+  $('hint').textContent=pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
   if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
