@@ -359,9 +359,9 @@ function pathSnap(x,y){
   return{t:idxToT(i),p:rt(yToP(y))};
 }
 const ptXY=q=>[idxToX(tToIdx(q.t)),pToY(q.p)];
-function nearPathPt(x,y,endOnly){
+function nearPathPt(x,y,endOnly,R){R=R||16;
   let best=null;
-  paths().forEach((pa,k)=>pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
+  paths().forEach((pa,k)=>pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<R&&(!best||d<best.d))best={d,k,j}}));
   return best;
 }
 let sel=-1;      // 선택된 경로 (그리기 중이 아닐 때 클릭해서 선택)
@@ -419,7 +419,7 @@ function setPath(on,why){
     if(sel>=0&&sel<ps.length)ps.push(ps.splice(sel,1)[0]);sel=-1;
     if(!ps.length)ps.push(newPath());
     const a=ps[ps.length-1];S.pStyle={c:a.c,w:a.w};
-    msg((a.p.length?'마지막 점에서 이어 그려요. ':'')+'오른쪽 클릭이나 Esc = 일시 정지');
+    msg((a.p.length?'마지막 점에서 이어 그려요. ':'')+'찍으면 점 추가 · 끌면 차트 이동 · 마지막 점을 다시 찍으면 완료'+(COARSE?'':' (오른쪽 클릭·Esc도 완료)'));
   }else{S.paths[S.inst]=ps.filter(p=>p.p.length);prev=null;msg(why||'')}
   save();pathUI();paint();
 }
@@ -472,15 +472,16 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();pausePath()}return}
   $('ppop').hidden=true;stopKin();
   lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),bw:barW,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,lo0:lo,hi0:hi};prev=null;draw();return}
+  if(P.size===2){const[a,b]=[...P.values()];
+    if(a.x>plotW()-10&&b.x>plotW()-10){g={type:'pinchY',dy0:Math.max(10,Math.abs(a.y-b.y)),lo0:lo,hi0:hi};prev=null;return}   // 가격 축에서 두 손가락 = 세로 확대/축소
+    g={type:'pinch',dx:Math.abs(a.x-b.x),bw:barW,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,lo0:lo,hi0:hi};prev=null;draw();return}
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
   if(e.offsetX>plotW()&&e.offsetY<H-BOT){g={type:'yaxis',y0:e.offsetY,lo0:lo,hi0:hi,moved:false};return}
   if(e.offsetY>H-BOT){g={type:'xaxis',x0:e.offsetX,bw0:barW,off0:off,moved:false};return}
   if(pathOn){
-    const hit=nearPathPt(e.offsetX,e.offsetY);
+    const hit=nearPathPt(e.offsetX,e.offsetY,false,isMouse(e)?12:24);
     if(hit)g={type:'pdrag',k:hit.k,j:hit.j,x0:e.offsetX,y0:e.offsetY,moved:false};
-    else if(isMouse(e))g=mkPan(e);
-    else{g={type:'pplace',x0:e.offsetX,y0:e.offsetY,moved:false};prev={x:e.offsetX,y:e.offsetY};draw()}
+    else g=mkPan(e);   // 한 번 찍으면 점 추가, 끌면 차트 이동 (PC·폰 같음)
     return;
   }
   {const h=hitPath(e.offsetX,e.offsetY);
@@ -507,7 +508,8 @@ cv.addEventListener('pointermove',e=>{
     off=clampOff(g.off0+((a.x+b.x)/2-g.cx0)/barW);
     const dy=(a.y+b.y)/2-g.cy0;if(!autoY||Math.abs(dy)>10){if(autoY){autoY=false}const dp=dy*(g.hi0-g.lo0)/PH();mLo=g.lo0+dp;mHi=g.hi0+dp}
     draw();return}
-  if(g.type==='yaxis'){g.moved=true;const f=Math.exp((e.offsetY-g.y0)/180),mid=(g.lo0+g.hi0)/2,half=(g.hi0-g.lo0)/2*f;autoY=false;mLo=mid-half;mHi=mid+half;draw();return}
+  if(g.type==='pinchY'&&P.size===2){const[a,b]=[...P.values()],f=g.dy0/Math.max(10,Math.abs(a.y-b.y)),mid=(g.lo0+g.hi0)/2,half=(g.hi0-g.lo0)/2*f;autoY=false;mLo=mid-half;mHi=mid+half;draw();return}
+  if(g.type==='yaxis'){if(Math.abs(e.offsetY-g.y0)<4&&!g.moved)return;g.moved=true;const f=Math.exp((e.offsetY-g.y0)/180),mid=(g.lo0+g.hi0)/2,half=(g.hi0-g.lo0)/2*f;autoY=false;mLo=mid-half;mHi=mid+half;draw();return}
   if(g.type==='xaxis'){g.moved=true;barW=Math.min(40,Math.max(1.5,g.bw0*Math.exp((e.offsetX-g.x0)/180)));off=clampOff(off);draw();return}
   if(g.type==='pmove'&&g.moved){const a=paths()[g.k],bm=BMS[S.bar]||3e5,di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/PH();
     if(a){a.p=g.orig.map(q=>({t:q.t+di*bm,p:rt(q.p+dp)}));draw()}return}
@@ -525,16 +527,20 @@ cv.addEventListener('pointermove',e=>{
 });
 function up(e){
   P.delete(e.pointerId);if(!g)return;
-  if(g.type==='pinch'){if(P.size===0)g=null;return}
+  if(g.type==='pinch'||g.type==='pinchY'){if(P.size===0)g=null;return}
+  if(g.type==='yaxis'&&!g.moved){const n=Date.now();if(n-(window._axTap||0)<350){autoY=true;window._axTap=0}else window._axTap=n}
   if(g.type==='yaxis'||g.type==='xaxis'){g=null;draw();return}
   if(g.type==='pan'&&g.moved){   // 관성 스크롤
     const tr=g.tr,a=tr[0],b=tr[tr.length-1],dt=b[0]-a[0];g=null;
-    if(!isMouse(e)&&dt>0&&performance.now()-b[0]<80)startKin((b[1]-a[1])/dt);draw();return;   // 마우스는 놓으면 바로 멈춤 (TradingView와 같음), 터치만 관성
+    draw();return;   // 놓으면 바로 멈춤 (TradingView PC와 같음)   // 마우스는 놓으면 바로 멈춤 (TradingView와 같음), 터치만 관성
   }
   if(pathOn){
     const ps=paths();
     if(g.type==='pdrag'){
-      if(!g.moved&&g.k!==ps.length-1){const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요')}
+      if(!g.moved){
+        if(g.k===ps.length-1){g=null;setPath(false,'경로 완료 — ✎ 경로를 누르면 마지막 점에서 이어 그려요');return}   // 그리는 중인 선의 점을 다시 찍으면 마무리
+        const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요');
+      }
       save();draw();
     }else if(g.type==='pplace'||g.type==='pan'&&!g.moved){
       if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(e.offsetX,e.offsetY));
@@ -559,7 +565,7 @@ cv.addEventListener('pointerup',up);
 cv.addEventListener('touchend',e=>{
   const n=e.touches.length;
   setTimeout(()=>{
-    if(g&&g.type==='pplace'&&prev&&pathOn){const ps=paths();if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(prev.x,prev.y));g=null;prev=null;save();draw()}
+    if(g&&pathOn&&g.type==='pan'&&!g.moved){const ps=paths();if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(g.x0,g.y0));g=null;save();draw()}
     if(n===0){P.clear();if(g&&g.type==='pinch')g=null}
   },120);
 },{passive:true});cv.addEventListener('pointercancel',e=>{if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
