@@ -51,6 +51,9 @@ html,body{height:100%}
 .pr.act{border-color:currentColor}
 .pr.en{color:var(--en)}.pr.sl{color:var(--sl)}
 .pr b{font-size:12px;grid-column:1/-1;line-height:1}
+.pr .arm{grid-column:1/-1;height:28px!important;font-size:12.5px!important;font-weight:800;border-radius:7px;border:1px dashed currentColor!important;background:transparent!important;color:inherit!important}
+.pr .arm.on{border-style:solid!important;background:currentColor!important}
+.pr.en .arm.on{color:#fff!important;background:var(--en)!important}.pr.sl .arm.on{color:#fff!important;background:var(--sl)!important}
 .pr input{height:34px;border-radius:7px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:16px;font-weight:700;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums;width:100%}
 .pr button,.sm{height:34px;padding:0;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:18px}
 .res{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
@@ -159,8 +162,8 @@ summary{color:var(--dim);padding:4px 0}
 
   <div id="calcBox" hidden>
   <div class="rows">
-    <div class="pr en act" id="rowE"><b>진입</b><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
-    <div class="pr sl" id="rowS"><b>손절</b><input id="iS" inputmode="decimal" placeholder="터치"><button id="sM">−</button><button id="sP">+</button></div>
+    <div class="pr en" id="rowE"><button class="arm" id="aE">진입 찍기</button><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
+    <div class="pr sl" id="rowS"><button class="arm" id="aS">손절 찍기</button><input id="iS" inputmode="decimal" placeholder="터치"><button id="sM">−</button><button id="sP">+</button></div>
   </div>
 
   <div class="res">
@@ -560,9 +563,9 @@ function up(e){
     g=null;save();draw();return;
   }
   if(!g.moved&&!g.view&&(g.type==='pan'||g.type==='drag')){
+    if(!armed){g=null;draw();return}   // 진입·손절 버튼을 고르지 않았으면 차트를 찍어도 아무 선도 안 생김
     const v=snap(e.offsetX,e.offsetY);
-    if(g.type==='drag')active=g.k;
-    if(active==='en'){entry=v;if(stop==null)active='sl'}else{stop=v;if(entry==null)active='en'}
+    if(armed==='en')entry=v;else stop=v;active=armed;armed=null;
     g=null;paint();return;
   }
   g=null;draw();
@@ -593,10 +596,10 @@ function calc(){
   return{long,dist,ct,qty,real:ct*perCt,notional:qty*entry,t1:tp(1),t15:tp(1.5),t2:tp(2)};
 }
 function paint(){
-  $('rowE').classList.toggle('act',active==='en');$('rowS').classList.toggle('act',active==='sl');
+  $('rowE').classList.toggle('act',armed==='en');$('rowS').classList.toggle('act',armed==='sl');$('aE').classList.toggle('on',armed==='en');$('aS').classList.toggle('on',armed==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
+  $('hint').textContent=pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'진입 찍기 / 손절 찍기를 누른 뒤 차트를 찍으세요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
   if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
@@ -624,10 +627,12 @@ $('iE').addEventListener('blur',paint);$('iS').addEventListener('blur',paint);
 const nudge=(k,s)=>{active=k;if(k==='en'&&entry!=null)entry=rt(entry+s*spec.tick);if(k==='sl'&&stop!=null)stop=rt(stop+s*spec.tick);paint()};
 $('eM').onclick=()=>nudge('en',-1);$('eP').onclick=()=>nudge('en',1);
 $('sM').onclick=()=>nudge('sl',-1);$('sP').onclick=()=>nudge('sl',1);
-$('rowE').addEventListener('click',e=>{if(e.target.tagName==='B'||e.target===$('rowE')){active='en';paint()}});
-$('rowS').addEventListener('click',e=>{if(e.target.tagName==='B'||e.target===$('rowS')){active='sl';paint()}});
+let armed=null;
+const arm=k=>{armed=armed===k?null:k;if(armed)active=armed;paint()};
+$('aE').onclick=()=>arm('en');$('aS').onclick=()=>arm('sl');
+
 $('swap').onclick=()=>{[entry,stop]=[stop,entry];paint()};
-$('clear').onclick=()=>{entry=stop=null;active='en';paint()};
+$('clear').onclick=()=>{entry=stop=null;active='en';armed=null;paint()};
 $('goRT').onclick=goLatest;
 $('aBtn').onclick=()=>{if(autoY){autoY=false;mLo=lo;mHi=hi}else autoY=true;draw()};
 async function copyText(t,el,label){
