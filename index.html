@@ -102,6 +102,8 @@ summary{color:var(--dim);padding:4px 0}
 .rct b{font-size:17px}.rct .lbl{margin-left:auto;color:#666}
 .rct button{border:0;background:transparent;font-size:16px;color:#666;width:32px;height:32px}
 .rtag{font-size:11px;background:#eee;border-radius:6px;padding:2px 6px;color:#444}
+#calcBox[hidden]{display:none}
+#calcT.on{border-color:var(--en);color:var(--en)}
 #rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
 .pbar{position:absolute;right:66px;bottom:24px;display:flex;gap:4px}
 .pbar button{height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:#181b22cc;color:var(--ink);font-size:13px;font-weight:700}
@@ -116,7 +118,7 @@ summary{color:var(--dim);padding:4px 0}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
     <button class="sym" id="instL"></button>
-    <span class="last" id="last">—</span>
+    <span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="picker" id="picker">
@@ -129,6 +131,7 @@ summary{color:var(--dim);padding:4px 0}
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
+  <div id="calcBox" hidden>
   <div class="rows">
     <div class="pr en act" id="rowE"><b>진입</b><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
     <div class="pr sl" id="rowS"><b>손절</b><input id="iS" inputmode="decimal" placeholder="터치"><button id="sM">−</button><button id="sP">+</button></div>
@@ -157,6 +160,7 @@ summary{color:var(--dim);padding:4px 0}
     <button id="swap">진입⇄손절</button>
     <button id="clear">지우기</button>
     <button id="home">최신 봉</button>
+  </div>
   </div>
   <div id="msg"></div>
 
@@ -286,18 +290,19 @@ function nearPathPt(x,y){
   ps.forEach((pts,k)=>pts.forEach((q,j)=>{const d=Math.hypot(idxToX(tToIdx(q.t))-x,pToY(q.p)-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
   return best;
 }
+let prev=null;   // 그리는 중 커서(손가락) 위치 → 마지막 점에서 따라오는 고무줄 선
+const PCOL='#e2c044',VCOL='#2f6bff';
+function ring(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=VCOL;ctx.stroke()}
 function drawPaths(){
-  const ps=(S.paths||{})[S.inst];if(!ps||!ps.length)return;
+  const ps=(S.paths||{})[S.inst]||[];
   ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);
   ps.forEach((pts,k)=>{
     if(!pts.length)return;
-    const act=pathOn&&k===ps.length-1,col=act?'#ffb020':'#e0962a';
+    const act=pathOn&&k===ps.length-1,col=PCOL;
     const xy=pts.map(q=>[idxToX(tToIdx(q.t)),pToY(q.p)]);
-    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     xy.forEach(([x,y],j)=>{
-      const lastPt=act&&j===xy.length-1;
-      ctx.beginPath();ctx.arc(x,y,lastPt?5:3,0,Math.PI*2);
-      if(lastPt){ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=col;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
+      if(act)ring(x,y,4);
       if(S.pNum==='1'){
         const q=pts[j],nb=pts[j-1]||pts[j+1],top=nb?q.p>=nb.p:true;
         ctx.fillStyle=col;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline=top?'bottom':'top';
@@ -305,7 +310,17 @@ function drawPaths(){
       }
     });
   });
+  // 고무줄 선 + 십자선
+  let q=null;
+  if(pathOn&&prev){
+    q=pathSnap(prev.x,prev.y);const x=idxToX(tToIdx(q.t)),y=pToY(q.p);
+    ctx.setLineDash([3,4]);ctx.strokeStyle='#5b6170';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
+    const a=ps[ps.length-1];
+    if(a&&a.length){const l=a[a.length-1];ctx.strokeStyle=PCOL;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(idxToX(tToIdx(l.t)),pToY(l.p));ctx.lineTo(x,y);ctx.stroke()}
+    ring(x,y,4);
+  }
   ctx.restore();
+  if(q){const y=pToY(q.p);if(y>=0&&y<=H-BOT){ctx.fillStyle=VCOL;ctx.fillRect(plotW(),y-9,AX,18);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(fx(q.p),plotW()+3,y)}}
 }
 function pathUI(){
   $('pOn').hidden=pathOn;['pUndo','pNew','pDel','pDone'].forEach(id=>$(id).hidden=!pathOn);
@@ -313,10 +328,12 @@ function pathUI(){
 }
 function setPath(on){
   pathOn=on;const ps=paths();
-  if(on){if(!ps.length)ps.push([]);msg(ps[ps.length-1].length?'마지막 경로 끝에서 이어 그려요 · 다른 경로의 점을 누르면 그 경로를 이어 그려요':'꼭짓점을 차례로 누르세요 · 끌면 차트가 움직여요')}
-  else{S.paths[S.inst]=ps.filter(p=>p.length);msg('')}
+  if(on){if(!ps.length)ps.push([]);msg((ps[ps.length-1].length?'마지막 점에서 이어 그려요. ':'')+'손가락을 끌어 위치를 맞추고 떼면 점이 찍혀요 · 차트 이동은 두 손가락')}
+  else{S.paths[S.inst]=ps.filter(p=>p.length);prev=null;msg('')}
   save();pathUI();paint();
 }
+let calcOpen=false;
+$('calcT').onclick=()=>{calcOpen=!calcOpen;$('calcBox').hidden=!calcOpen;$('calcT').classList.toggle('on',calcOpen);$('calcT').textContent=calcOpen?'계산기 ▴':'계산기 ▾';if(calcOpen&&pathOn)setPath(false);applySize();paint()};
 $('pOn').onclick=()=>setPath(true);
 $('pDone').onclick=()=>setPath(false);
 $('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.length){a.pop();save();draw()}};
@@ -342,20 +359,25 @@ function snap(x,y){
 }
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),bw:barW,ys:yScale};return}
+  if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),bw:barW,ys:yScale,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,ysh0:yShift,rng:hi-lo};prev=null;draw();return}
   if(pathOn){
     const hit=nearPathPt(e.offsetX,e.offsetY);
-    g=hit?{type:'pdrag',k:hit.k,j:hit.j,x0:e.offsetX,y0:e.offsetY,moved:false}
-         :{type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
+    if(hit)g={type:'pdrag',k:hit.k,j:hit.j,x0:e.offsetX,y0:e.offsetY,moved:false};
+    else if(e.pointerType==='mouse')g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
+    else{g={type:'pplace',x0:e.offsetX,y0:e.offsetY,moved:false};prev={x:e.offsetX,y:e.offsetY};draw()}
     return;
   }
+  if(!calcOpen){g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false,view:1};return}
   const near=[['en',entry],['sl',stop]].filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
   if(near&&near.d<16)g={type:'drag',k:near.k,x0:e.offsetX,y0:e.offsetY,moved:false};
   else g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
 });
 cv.addEventListener('pointermove',e=>{
+  if(pathOn&&e.pointerType==='mouse'&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
   if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];if(g.dx>30)barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.dx));if(g.dy>30)yScale=Math.min(8,Math.max(0.15,g.ys*g.dy/Math.max(10,Math.abs(a.y-b.y))));draw();return}
+  if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];if(g.dx>30)barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.dx));if(g.dy>30)yScale=Math.min(8,Math.max(0.15,g.ys*g.dy/Math.max(10,Math.abs(a.y-b.y))));
+    off=Math.max(-20,Math.min(C.length-10,g.off0+((a.x+b.x)/2-g.cx0)/barW));yShift=g.ysh0+((a.y+b.y)/2-g.cy0)*g.rng/(H-BOT-16);draw();return}
+  if(g.type==='pplace'){prev={x:e.offsetX,y:e.offsetY};draw();return}
   if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;
   if(g.type==='pdrag'&&g.moved){const a=paths()[g.k];if(a&&a[g.j]){a[g.j]=pathSnap(e.offsetX,e.offsetY);draw()}}
   if(g.type==='drag'&&g.moved){const v=snap(e.offsetX,e.offsetY);if(g.k==='en')entry=v;else stop=v;active=g.k;paint()}
@@ -369,12 +391,13 @@ function up(e){
     if(g.type==='pdrag'){
       if(!g.moved&&g.k!==ps.length-1){const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요')}
       save();draw();
-    }else if(g.type==='pan'&&!g.moved){
-      if(!ps.length)ps.push([]);ps[ps.length-1].push(pathSnap(e.offsetX,e.offsetY));save();draw();
+    }else if(g.type==='pplace'||g.type==='pan'&&!g.moved){
+      if(!ps.length)ps.push([]);ps[ps.length-1].push(pathSnap(e.offsetX,e.offsetY));
+      prev=e.pointerType==='mouse'?{x:e.offsetX,y:e.offsetY}:null;save();draw();
     }
     g=null;return;
   }
-  if(!g.moved&&(g.type==='pan'||g.type==='drag')){
+  if(!g.moved&&!g.view&&(g.type==='pan'||g.type==='drag')){
     const v=snap(e.offsetX,e.offsetY);
     if(g.type==='drag')active=g.k;
     if(active==='en'){entry=v;if(stop==null)active='sl'}else{stop=v;if(entry==null)active='en'}
@@ -382,7 +405,8 @@ function up(e){
   }
   g=null;
 }
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&prev&&!g){prev=null;draw()}});
 cv.addEventListener('wheel',e=>{e.preventDefault();barW=Math.min(30,Math.max(2,barW*(e.deltaY<0?1.1:0.9)));draw()},{passive:false});
 
 /* ---------- 계산 ---------- */
@@ -399,7 +423,7 @@ function paint(){
   $('rowE').classList.toggle('act',active==='en');$('rowS').classList.toggle('act',active==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=pathOn?'경로 그리기 중':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
+  $('hint').textContent=pathOn?'경로 그리기 중':!calcOpen?'':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
   if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
@@ -481,7 +505,7 @@ function applySize(){
   const side=document.querySelector('.side'),fig=$('fig');
   side.style.width='';fig.style.flex='';fig.style.height='';
   if(wide.matches){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
-  else if(S.figH){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
+  else if(S.figH&&calcOpen){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
 }
 wide.addEventListener('change',applySize);
 {
