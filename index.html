@@ -81,6 +81,28 @@ summary{color:var(--dim);padding:4px 0}
 .cp.en{color:var(--en)}.cp.sl{color:var(--sl)}
 .flash{background:#2a3d2f!important;border-color:var(--up)!important}
 .tapnote{font-size:11px;color:var(--dim);text-align:center;margin-top:3px}
+.rad{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.radh{display:flex;align-items:center;gap:8px}
+.radh .lbl{flex:1;font-size:12px}
+.sm2{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px}
+.ri{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer}
+.ri:first-child{border-top:0}
+.ri b{font-size:14px}
+.ri .st{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.ri .sub{grid-column:1/-1;font-size:11.5px;color:var(--dim)}
+.ri.dim{opacity:.45}
+.st.bk{background:#3d3410;color:var(--warn)}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
+.tg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
+.rset summary{font-size:13px}
+.rset textarea{width:100%;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:14px;padding:6px}
+.btn2{width:100%;height:36px;margin-top:6px;border-radius:8px;border:0;background:var(--en);color:#fff;font-weight:700}
+.rcard{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(92vw,380px);z-index:50;background:#fff;color:#111;border-radius:14px;box-shadow:0 8px 30px #0008;padding:10px 12px;cursor:pointer}
+.rcard[hidden]{display:none}
+.rct{display:flex;align-items:center;gap:8px}
+.rct b{font-size:17px}.rct .lbl{margin-left:auto;color:#666}
+.rct button{border:0;background:transparent;font-size:16px;color:#666;width:32px;height:32px}
+.rtag{font-size:11px;background:#eee;border-radius:6px;padding:2px 6px;color:#444}
+#rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
 </style>
 </head>
 <body>
@@ -133,6 +155,22 @@ summary{color:var(--dim);padding:4px 0}
     <button id="home">최신 봉</button>
   </div>
   <div id="msg"></div>
+
+  <div class="rad" id="rad">
+    <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="radOn">끄기</button></div>
+    <div id="radList"></div>
+    <details class="rset"><summary>레이더 설정</summary>
+      <div class="set">
+        <span class="lbl">핫 종목 수</span><select id="rHot"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        <span class="lbl">거래량 기준</span><select id="rVol"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="3">평소의 3배</option></select>
+        <span class="lbl">돌파 기준 범위</span><select id="rRng"><option value="12">1시간</option><option value="24">2시간</option><option value="36">3시간</option></select>
+      </div>
+      <div class="lbl" style="font-size:12px;margin:6px 0 4px">고정 종목 (쉼표로 구분, 최대 30개)</div>
+      <textarea id="rFix" rows="2"></textarea>
+      <button class="btn2" id="rSave">저장하고 다시 감시</button>
+    </details>
+  </div>
+  <div class="rcard" id="rcard" hidden><div class="rct"><span class="rtag">레이더</span><b id="rcSym"></b><span class="lbl" id="rcTime"></span><button id="rcX" aria-label="닫기">✕</button></div><div id="rcMsg"></div><div class="lbl" style="font-size:12px">누르면 계산기 차트가 이 종목으로 바뀌어요</div></div>
 
   <details>
     <summary>설정</summary>
@@ -381,8 +419,97 @@ async function start(){
   try{await loadSpec();await loadCandles(true);msg('')}catch(e){msg('시세를 불러오지 못했어요: '+e.message)}
   paint();
 }
+
+/* ---------- 레이더 ---------- */
+const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','DOGE','NVDA','TSLA','AAPL','MSTR','COIN','QQQ']};
+S.rad={...RDEF,...(S.rad||{})};
+const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
+let radWatch=[],radHot=[],radHotAt=0,radState={},radBusy=false,radLast=0;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function usOpen(){
+  const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date());
+  const g=k=>p.find(x=>x.type===k).value,wd=g('weekday'),m=(+g('hour')%24)*60+(+g('minute'));
+  return !['Sat','Sun'].includes(wd)&&m>=570&&m<960;
+}
+async function refreshHot(){
+  const t=await get('/api/v5/market/tickers?instType=SWAP');
+  const fix=new Set(S.rad.fixed.map(norm));
+  radHot=t.filter(x=>x.instId.endsWith('-USDT-SWAP')&&!fix.has(x.instId))
+    .map(x=>({id:x.instId,turn:(+x.volCcy24h)*(+x.last)})).sort((a,b)=>b.turn-a.turn).slice(0,+S.rad.hot).map(x=>x.id);
+  radHotAt=Date.now();
+}
+function analyse(c){
+  // c: 마감된 5분봉 (과거→최신) {t,o,h,l,c,v}
+  const N=+S.rad.rng,L=c.length;let k=-1,dir=0,lvl=0;
+  for(let i=L-1;i>=Math.max(N,L-N);i--){
+    const prev=c.slice(i-N,i);const hi=Math.max(...prev.map(b=>b.h)),lo=Math.min(...prev.map(b=>b.l));
+    const va=prev.reduce((a,b)=>a+b.v,0)/N||1e-9;
+    if(c[i].v/va>=+S.rad.vol){if(c[i].c>hi){k=i;dir=1;lvl=hi;break}if(c[i].c<lo){k=i;dir=-1;lvl=lo;break}}
+  }
+  if(k<0)return null;
+  const age=L-1-k,after=c.slice(k+1);let st='bk',msg='돌파 — 아직 진입 아님, 플래그 대기';
+  if(after.some(b=>dir>0?b.c<lvl:b.c>lvl)){st='cold';msg='돌파 실패 — 범위 안으로 되돌아옴'}
+  else{
+    let pb=0;for(let j=k+1;j<L;j++){if(dir>0?c[j].l<c[j-1].l:c[j].h>c[j-1].h){pb=j;break}}
+    if(pb){st='pb';msg=`첫 되돌림(${dir>0?'H1':'L1'}) — 계산기에서 확인`}
+    else if(age>0){st='run';msg='되돌림 없이 진행 중 — 추격 금지'}
+  }
+  if(age>N){st='cold';msg='돌파 후 시간이 지남'}
+  return{dir,age,lvl,st,msg,t:c[k].t};
+}
+async function radScan(){
+  if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
+  try{
+    if(Date.now()-radHotAt>6e5)await refreshHot();
+    const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30);
+    radWatch=[...fixed.map(id=>({id,hot:false})),...radHot.map(id=>({id,hot:true}))];
+    for(const w of radWatch){
+      try{
+        const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${+S.rad.rng*2+12}`);
+        const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
+        const r=c.length>+S.rad.rng+2?analyse(c):null;const old=radState[w.id];
+        radState[w.id]=r;
+        if(r&&radLast&&(r.st==='bk'||r.st==='pb')&&(!old||old.st!==r.st||old.t!==r.t))notify(w.id,r);
+      }catch(e){}
+      await new Promise(z=>setTimeout(z,90));
+    }
+    radLast=Date.now();const tm=new Date();$('radSt').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')} 확인 · ${radWatch.length}종목`;
+  }catch(e){$('radSt').textContent='시세 실패'}
+  radBusy=false;paintRad();
+}
+function paintRad(){
+  const rank={pb:0,bk:1,run:2,cold:3};const open=usOpen();
+  const rows=radWatch.map(w=>({...w,r:radState[w.id]})).sort((a,b)=>(a.r?rank[a.r.st]:9)-(b.r?rank[b.r.st]:9));
+  const lab={bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
+  $('radList').innerHTML=rows.filter(x=>x.r).map(x=>{const sym=short(x.id),stock=STOCKS.has(sym);
+    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${esc(sym)}${x.hot?'<span class="tg">핫</span>':''}${stock?'<span class="tg">주식'+(open?'':' 장외')+'</span>':''}</b>
+    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.age*5}분 전</span><span class="st ${x.r.st}">${lab[x.r.st]}</span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
+    ||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
+  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=()=>pick(el.dataset.id));
+}
+let rcTimer=null,rcId=null;
+function notify(id,r){
+  rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
+  const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
+  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':'#9a6b00';
+  $('rcard').hidden=false;try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
+  clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
+}
+$('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
+$('rHot').value=S.rad.hot;$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
+$('radOn').textContent=S.rad.on?'끄기':'켜기';
+$('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
+$('rSave').onclick=()=>{
+  S.rad.hot=+$('rHot').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
+  S.rad.fixed=$('rFix').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean).slice(0,30);
+  $('rFix').value=S.rad.fixed.join(', ');save();radHotAt=0;radState={};radLast=0;radScan();
+};
+// 5분봉이 마감될 때마다(마감 8초 뒤) 확인
+setInterval(()=>{const n=Date.now(),ms=n%3e5;if(ms>8000&&ms<9500&&n-radLast>60000)radScan()},1000);
+
 new ResizeObserver(resize).observe($('fig'));
 start();
+setTimeout(radScan,1500);
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
 }
 </script>
