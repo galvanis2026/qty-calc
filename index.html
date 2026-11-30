@@ -91,7 +91,7 @@ summary{color:var(--dim);padding:4px 0}
 .ri .st{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
 .ri .sub{grid-column:1/-1;font-size:11.5px;color:var(--dim)}
 .ri.dim{opacity:.45}
-.st.bk{background:#3d3410;color:var(--warn)}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
+.st.ew{background:#f5c400;color:#1a1400}.st.bk{background:#e5191f;color:#fff}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
 .tg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
 .rset summary{font-size:13px}
 .rset textarea{width:100%;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:14px;padding:6px}
@@ -185,6 +185,8 @@ summary{color:var(--dim);padding:4px 0}
         <span class="lbl">핫 종목 수</span><select id="rHot"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
         <span class="lbl">거래량 기준</span><select id="rVol"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">돌파 기준 범위</span><select id="rRng"><option value="12">1시간</option><option value="24">2시간</option><option value="36">3시간</option></select>
+        <span class="lbl">1분 조기 경보</span><select id="rEw"><option value="1">켜기</option><option value="0">끄기</option></select>
+        <span class="lbl">조기 경보 거래량</span><select id="rEwV"><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">알림 소리</span><select id="aSnd"><option value="1">켜기</option><option value="0">끄기</option></select>
         <span class="lbl">소리 크기</span><select id="aVol"><option value="0.3">작게</option><option value="0.6">보통</option><option value="1">크게</option></select>
         <span class="lbl">PC 알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
@@ -718,6 +720,7 @@ async function radScan(){
       try{
         const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${+S.rad.rng*2+12}`);
         const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
+        {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
         const r=c.length>+S.rad.rng+2?analyse(c):null;const old=radState[w.id];
         radState[w.id]=r;
         if(r&&radLast&&(r.st==='bk'||r.st==='pb')&&(!old||old.st!==r.st||old.t!==r.t))notify(w.id,r);
@@ -728,13 +731,49 @@ async function radScan(){
   }catch(e){$('radSt').textContent='시세 실패'}
   radBusy=false;paintRad();
 }
+/* ---------- 1분 조기 경보 (5분 마감 전에 먼저 알림) ---------- */
+S.rad.ew=S.rad.ew||'1';S.rad.ewVol=S.rad.ewVol||2.5;
+let radRange={},early={},ewBusy=false,ewReady=false;
+const fp=v=>String(+(+v).toPrecision(6));
+async function ewScan(){
+  if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
+  for(const w of radWatch){
+    try{
+      const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=33`);
+      const all=d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7],done:b[8]==='1'})).reverse();
+      const cl=all.filter(b=>b.done);if(cl.length<20)continue;
+      const k=cl[cl.length-1],live=all[all.length-1],p=cl.slice(-31,-1);
+      const va=p.reduce((a,b)=>a+b.v,0)/p.length||1e-9,ra=p.reduce((a,b)=>a+b.h-b.l,0)/p.length||1e-9;
+      const vr=k.v/va,body=Math.abs(k.c-k.o)/ra,rg=radRange[w.id],conf=radState[w.id];
+      let ev=null;
+      // ① 1분봉 급증: 거래량이 평소(최근 30분)의 N배 이상 + 몸통이 평소 봉 길이의 2배 이상
+      if(vr>=+S.rad.ewVol&&body>=2)ev={kind:'surge',dir:k.c>k.o?1:-1,t:k.t,msg:`1분 급증 — 거래량 ${vr.toFixed(1)}배, 큰 ${k.c>k.o?'양':'음'}봉 · 5분 마감 확인 대기`};
+      // ② 장중 돌파: 5분봉 마감 전에 가격이 이미 ${'2시간'} 범위를 넘어감
+      if(rg){const h=Math.max(k.h,live.h),l=Math.min(k.l,live.l),t5=Math.floor(live.t/3e5)*3e5;
+        if(h>rg.hi)ev={kind:'cross',dir:1,t:t5,msg:`범위 고점 ${fp(rg.hi)} 장중 돌파 — 5분 마감 전이라 아직 확정 아님`};
+        else if(l<rg.lo)ev={kind:'cross',dir:-1,t:t5,msg:`범위 저점 ${fp(rg.lo)} 장중 이탈 — 5분 마감 전이라 아직 확정 아님`};}
+      if(ev&&conf&&(conf.st==='bk'||conf.st==='pb'||conf.st==='run')&&conf.dir===ev.dir&&conf.age<=2)ev=null;   // 이미 5분 확정된 방향이면 생략
+      if(ev){
+        const key=ev.kind+ev.dir+ev.t,old=early[w.id];
+        if(!old||old.key!==key){ev.key=key;ev.at=Date.now();ev.first=old&&old.dir===ev.dir?old.first:Date.now();early[w.id]=ev;if(ewReady)notify(w.id,{st:'ew',dir:ev.dir,msg:ev.msg})}
+        else old.at=Date.now();
+      }
+    }catch(e){}
+    await new Promise(z=>setTimeout(z,80));
+  }
+  for(const id in early)if(Date.now()-early[id].at>12*6e4)delete early[id];   // 12분 지나면 지움
+  ewReady=true;ewBusy=false;paintRad();
+}
 function paintRad(){
-  const rank={pb:0,bk:1,run:2,cold:3};const open=usOpen();
-  const rows=radWatch.map(w=>({...w,r:radState[w.id]})).sort((a,b)=>(a.r?rank[a.r.st]:9)-(b.r?rank[b.r.st]:9));
-  const lab={bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
+  const rank={pb:0,ew:1,bk:2,run:3,cold:4};const open=usOpen();
+  const rows=radWatch.map(w=>{let r=radState[w.id];const e=early[w.id];
+      // 1분 조기 경보가 있고, 같은 방향 5분 확정이 아직 없으면 '주목'으로 보여줌
+      if(e&&!(r&&(r.st==='bk'||r.st==='pb')&&r.dir===e.dir))r={dir:e.dir,st:'ew',msg:e.msg,ago:Math.max(0,Math.round((Date.now()-e.first)/6e4))};
+      return{...w,r}}).sort((a,b)=>(a.r?rank[a.r.st]:9)-(b.r?rank[b.r.st]:9));
+  const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
   $('radList').innerHTML=rows.filter(x=>x.r).map(x=>{const sym=short(x.id),stock=STOCKS.has(sym);
     return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${esc(sym)}${x.hot?'<span class="tg">핫</span>':''}${stock?'<span class="tg">주식'+(open?'':' 장외')+'</span>':''}</b>
-    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.age*5}분 전</span><span class="st ${x.r.st}">${lab[x.r.st]}</span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
+    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span class="st ${x.r.st}">${lab[x.r.st]}</span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
     ||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
   $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=()=>pick(el.dataset.id));
 }
@@ -746,14 +785,14 @@ const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioCo
 document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio);
 function beep(kind){
   if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
-  const seq=kind==='pb'?[[660,0],[880,.16],[1100,.32]]:[[880,0],[880,.22]];   // 되돌림: 올라가는 3음, 돌파: 같은 음 2번
+  const seq=kind==='pb'?[[660,0],[880,.16],[1100,.32]]:kind==='ew'?[[1320,0]]:[[880,0],[880,.22]];   // 주목: 높은 음 1번   // 되돌림: 올라가는 3음, 돌파: 같은 음 2번
   seq.forEach(([f,t])=>{const o=AC.createOscillator(),gn=AC.createGain(),t0=AC.currentTime+t;o.type='sine';o.frequency.value=f;
     gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(+S.al.vol,t0+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+.14);
     o.connect(gn).connect(AC.destination);o.start(t0);o.stop(t0+.15)});
 }
 function sysNote(id,r){
   if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
-  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':'돌파'}`;
+  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':'돌파'}`;
   const opt={body:r.msg,tag:'radar-'+id,renotify:true};
   try{const n=new Notification(title,opt);n.onclick=()=>{window.focus();pick(id);n.close()}}
   catch(e){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>reg&&reg.showNotification(title,opt))}catch(_){}}
@@ -761,15 +800,15 @@ function sysNote(id,r){
 let titleT=null;const T0=document.title;
 function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:T0;if(!document.hidden){clearInterval(titleT);document.title=T0}},1000)}
 function notify(id,r){
-  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':' 돌파'));
+  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':' 돌파'));
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
-  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':'#9a6b00';
+  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':'#e5191f');
   $('rcard').hidden=false;try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
-$('rHot').value=S.rad.hot;$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
+$('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rHot').value=S.rad.hot;$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
 $('aSnd').value=S.al.snd;$('aVol').value=String(S.al.vol);$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save()};
@@ -788,13 +827,15 @@ $('aWake').onchange=()=>{S.al.wake=$('aWake').value;save();if(S.al.wake==='1'){i
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});wake();
 $('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
 $('rSave').onclick=()=>{
+  S.rad.ew=$('rEw').value;S.rad.ewVol=+$('rEwV').value;early={};ewReady=false;
   S.rad.hot=+$('rHot').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
   S.rad.fixed=$('rFix').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean).slice(0,30);
   $('rFix').value=S.rad.fixed.join(', ');save();radHotAt=0;radState={};radLast=0;radScan();
 };
 // 5분봉이 마감될 때마다(마감 8초 뒤) 확인
 // 5분봉이 새로 마감될 때마다(마감 8초 뒤) 한 번 확인 — 창이 접혀 타이머가 느려져도 다음 깨어날 때 바로 확인
-let radBar=Math.floor((Date.now()-8000)/3e5);
+let radBar=Math.floor((Date.now()-8000)/3e5),ewBar=Math.floor((Date.now()-5000)/6e4);
+setInterval(()=>{const b=Math.floor((Date.now()-5000)/6e4);if(b>ewBar&&!ewBusy){ewBar=b;ewScan()}},1000);
 setInterval(()=>{const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy){radBar=b;radScan()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy){radBar=b;radScan()}}});
 
