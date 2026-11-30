@@ -93,6 +93,10 @@ summary{color:var(--dim);padding:4px 0}
 .ri .st{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
 .ri .sub{grid-column:1/-1;font-size:11.5px;color:var(--dim)}
 .ri.dim{opacity:.45}
+.bell{display:inline-flex;align-items:center;gap:2px;margin-right:5px;font-size:14px;line-height:1}
+.bell small{font-size:10.5px;font-weight:700}
+.bell.ring{animation:bellShake 1s ease-in-out infinite;transform-origin:50% 0}
+@keyframes bellShake{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-8deg)}}
 .st.ew{background:#f5c400;color:#1a1400}.st.bk{background:#e5191f;color:#fff}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
 .tg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
 .rset summary{font-size:13px}
@@ -769,6 +773,11 @@ async function ewScan(){
   for(const id in early)if(Date.now()-early[id].at>12*6e4)delete early[id];   // 12분 지나면 지움
   ewReady=true;ewBusy=false;paintRad();
 }
+function bellHtml(id){
+  const b=rang[id];if(!b)return'';const m=(Date.now()-b.at)/6e4;if(m>15){delete rang[id];return''}
+  const tm=new Date(b.at),col=b.st==='pb'?'#22b573':b.st==='ew'?'#f5c400':'#e5191f';
+  return `<span class="bell${m<1?' ring':''}" style="color:${col}" title="${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 알림">🔔<small>${pad2(tm.getHours())}:${pad2(tm.getMinutes())}</small></span>`;
+}
 function paintRad(){
   const rank={pb:0,ew:1,bk:2,run:3,cold:4};const open=usOpen();
   const rows=radWatch.map(w=>{let r=radState[w.id];const e=early[w.id];
@@ -777,10 +786,10 @@ function paintRad(){
       return{...w,r}}).sort((a,b)=>(a.r?rank[a.r.st]:9)-(b.r?rank[b.r.st]:9));
   const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
   $('radList').innerHTML=rows.filter(x=>x.r).map(x=>{const sym=short(x.id),stock=STOCKS.has(sym);
-    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${esc(sym)}${x.hot?'<span class="tg">핫</span>':''}${stock?'<span class="tg">주식'+(open?'':' 장외')+'</span>':''}</b>
+    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${bellHtml(x.id)}${esc(sym)}${x.hot?'<span class="tg">핫</span>':''}${stock?'<span class="tg">주식'+(open?'':' 장외')+'</span>':''}</b>
     <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx" data-okx="${esc(x.id)}">OKX</button></span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
     ||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
-  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]');if(o){e.stopPropagation();openOKX(o.dataset.okx)}else pick(el.dataset.id)});
+  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]');if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
 }
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
@@ -804,7 +813,9 @@ function sysNote(id,r){
 }
 let titleT=null;const T0=document.title;
 function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:T0;if(!document.hidden){clearInterval(titleT);document.title=T0}},1000)}
+let rang={};   // 방금 알림이 울린 종목 → 목록에 종 표시
 function notify(id,r){
+  rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
   beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':' 돌파'));
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
@@ -846,6 +857,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=M
 
 new ResizeObserver(resize).observe($('fig'));
 setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
+setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
 setTimeout(radScan,1500);
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
