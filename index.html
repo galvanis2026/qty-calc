@@ -103,6 +103,10 @@ summary{color:var(--dim);padding:4px 0}
 .rct button{border:0;background:transparent;font-size:16px;color:#666;width:32px;height:32px}
 .rtag{font-size:11px;background:#eee;border-radius:6px;padding:2px 6px;color:#444}
 #rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
+.pbar{position:absolute;right:66px;bottom:24px;display:flex;gap:4px}
+.pbar button{height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:#181b22cc;color:var(--ink);font-size:13px;font-weight:700}
+.pbar button.on{border-color:#ffb020;color:#ffb020}
+.pbar [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -121,7 +125,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div></div>
+  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><div class="pbar"><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>완료</button></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -177,6 +181,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="set">
       <span class="lbl">자석 시 봉 바깥 틱</span><input id="sT" type="number" inputmode="numeric" min="0">
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl">경로 점 번호</span><select id="sPNum"><option value="0">끄기</option><option value="1">켜기</option></select>
     </div>
   </details>
   </div></div>
@@ -258,7 +263,68 @@ function draw(){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
   if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
   if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');
+  drawPaths();
 }
+/* ---------- 경로 (시간·가격으로 저장 → 봉이 늘어나도, 다시 열어도 그대로 이어 그림) ---------- */
+const BMS={'1m':6e4,'5m':3e5,'15m':9e5};
+let pathOn=false;
+const paths=()=>{S.paths=S.paths||{};return S.paths[S.inst]=S.paths[S.inst]||[]};
+function tToIdx(t){
+  if(!C.length)return 0;const bm=BMS[S.bar]||3e5,n=C.length-1;
+  if(t<C[0].t)return Math.floor((t-C[0].t)/bm);
+  if(t>=C[n].t)return n+Math.floor((t-C[n].t)/bm);
+  let a=0,b=n;while(a<b){const m=(a+b+1)>>1;if(C[m].t<=t)a=m;else b=m-1}return a;
+}
+const idxToT=i=>{const n=C.length-1,bm=BMS[S.bar]||3e5;return i>=0&&i<=n?C[i].t:i<0?C[0].t+i*bm:C[n].t+(i-n)*bm};
+function pathSnap(x,y){
+  const i=xToIdx(x);
+  if(S.mag==='1'){let best=null;for(let j=i-1;j<=i+1;j++){const k=C[j];if(!k)continue;for(const v of[k.h,k.l]){const d=Math.abs(pToY(v)-y);if(d<18&&(!best||d<best.d))best={d,t:k.t,p:v}}}if(best)return{t:best.t,p:best.p}}
+  return{t:idxToT(i),p:rt(yToP(y))};
+}
+function nearPathPt(x,y){
+  const ps=paths();let best=null;
+  ps.forEach((pts,k)=>pts.forEach((q,j)=>{const d=Math.hypot(idxToX(tToIdx(q.t))-x,pToY(q.p)-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
+  return best;
+}
+function drawPaths(){
+  const ps=(S.paths||{})[S.inst];if(!ps||!ps.length)return;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);
+  ps.forEach((pts,k)=>{
+    if(!pts.length)return;
+    const act=pathOn&&k===ps.length-1,col=act?'#ffb020':'#e0962a';
+    const xy=pts.map(q=>[idxToX(tToIdx(q.t)),pToY(q.p)]);
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    xy.forEach(([x,y],j)=>{
+      const lastPt=act&&j===xy.length-1;
+      ctx.beginPath();ctx.arc(x,y,lastPt?5:3,0,Math.PI*2);
+      if(lastPt){ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=col;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
+      if(S.pNum==='1'){
+        const q=pts[j],nb=pts[j-1]||pts[j+1],top=nb?q.p>=nb.p:true;
+        ctx.fillStyle=col;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline=top?'bottom':'top';
+        ctx.fillText(String(j+1),x,top?y-6:y+6);ctx.textAlign='left';
+      }
+    });
+  });
+  ctx.restore();
+}
+function pathUI(){
+  $('pOn').hidden=pathOn;['pUndo','pNew','pDel','pDone'].forEach(id=>$(id).hidden=!pathOn);
+  $('pDel').textContent='삭제';
+}
+function setPath(on){
+  pathOn=on;const ps=paths();
+  if(on){if(!ps.length)ps.push([]);msg(ps[ps.length-1].length?'마지막 경로 끝에서 이어 그려요 · 다른 경로의 점을 누르면 그 경로를 이어 그려요':'꼭짓점을 차례로 누르세요 · 끌면 차트가 움직여요')}
+  else{S.paths[S.inst]=ps.filter(p=>p.length);msg('')}
+  save();pathUI();paint();
+}
+$('pOn').onclick=()=>setPath(true);
+$('pDone').onclick=()=>setPath(false);
+$('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.length){a.pop();save();draw()}};
+$('pNew').onclick=()=>{const ps=paths();if(!ps.length||ps[ps.length-1].length)ps.push([]);save();msg('새 경로 — 첫 꼭짓점을 누르세요');draw()};
+{let armed=0;$('pDel').onclick=()=>{
+  if(Date.now()-armed>2500){armed=Date.now();$('pDel').textContent='삭제?';setTimeout(()=>{if(pathOn)$('pDel').textContent='삭제'},2500);return}
+  armed=0;const ps=paths();ps.pop();if(!ps.length)ps.push([]);save();$('pDel').textContent='삭제';msg('지금 경로를 지웠어요');draw();
+}}
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
   ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=bold?2:1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.restore();
@@ -277,6 +343,12 @@ function snap(x,y){
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),bw:barW,ys:yScale};return}
+  if(pathOn){
+    const hit=nearPathPt(e.offsetX,e.offsetY);
+    g=hit?{type:'pdrag',k:hit.k,j:hit.j,x0:e.offsetX,y0:e.offsetY,moved:false}
+         :{type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
+    return;
+  }
   const near=[['en',entry],['sl',stop]].filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
   if(near&&near.d<16)g={type:'drag',k:near.k,x0:e.offsetX,y0:e.offsetY,moved:false};
   else g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
@@ -285,12 +357,23 @@ cv.addEventListener('pointermove',e=>{
   if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];if(g.dx>30)barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.dx));if(g.dy>30)yScale=Math.min(8,Math.max(0.15,g.ys*g.dy/Math.max(10,Math.abs(a.y-b.y))));draw();return}
   if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;
+  if(g.type==='pdrag'&&g.moved){const a=paths()[g.k];if(a&&a[g.j]){a[g.j]=pathSnap(e.offsetX,e.offsetY);draw()}}
   if(g.type==='drag'&&g.moved){const v=snap(e.offsetX,e.offsetY);if(g.k==='en')entry=v;else stop=v;active=g.k;paint()}
   if(g.type==='pan'&&g.moved){off=Math.max(-20,Math.min(C.length-10,g.off0+(e.offsetX-g.x0)/barW));yShift=g.ysh0+(e.offsetY-g.y0)*g.rng/(H-BOT-16);draw()}
 });
 function up(e){
   P.delete(e.pointerId);if(!g)return;
   if(g.type==='pinch'){if(P.size===0)g=null;return}
+  if(pathOn){
+    const ps=paths();
+    if(g.type==='pdrag'){
+      if(!g.moved&&g.k!==ps.length-1){const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요')}
+      save();draw();
+    }else if(g.type==='pan'&&!g.moved){
+      if(!ps.length)ps.push([]);ps[ps.length-1].push(pathSnap(e.offsetX,e.offsetY));save();draw();
+    }
+    g=null;return;
+  }
   if(!g.moved&&(g.type==='pan'||g.type==='drag')){
     const v=snap(e.offsetX,e.offsetY);
     if(g.type==='drag')active=g.k;
@@ -316,7 +399,7 @@ function paint(){
   $('rowE').classList.toggle('act',active==='en');$('rowS').classList.toggle('act',active==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
+  $('hint').textContent=pathOn?'경로 그리기 중':entry==null?'차트를 눌러 진입가를 찍으세요':stop==null?'이제 손절가를 찍으세요':'선을 끌어서 옮길 수 있어요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
   if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
@@ -366,6 +449,7 @@ $('sT').value=S.tick;$('sMag').value=S.mag;
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
 $('sMag').onchange=()=>{S.mag=$('sMag').value;save()};
+$('sPNum').value=S.pNum||'0';$('sPNum').onchange=()=>{S.pNum=$('sPNum').value;save();draw()};
 
 /* ---------- 종목 ---------- */
 const DEFSYM=['BTC','ETH','SOL','XRP','DOGE'];
