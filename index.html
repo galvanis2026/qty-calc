@@ -108,7 +108,17 @@ summary{color:var(--dim);padding:4px 0}
 .pbar{position:absolute;right:66px;bottom:24px;display:flex;gap:4px}
 .pbar button{height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:#181b22cc;color:var(--ink);font-size:13px;font-weight:700}
 .pbar button.on{border-color:#ffb020;color:#ffb020}
-.pbar [hidden]{display:none}
+.pbar [hidden]{display:none!important}
+#pSty{width:38px;display:flex;align-items:center;justify-content:center}
+#pSty i{display:block;width:20px;height:var(--sw,3px);border-radius:3px;background:var(--sc,#e2c044)}
+.ppop{position:absolute;right:66px;bottom:64px;background:#181b22f2;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.ppop[hidden]{display:none}
+.ppop .pc,.ppop .pw{display:flex;gap:6px}
+.ppop .pc button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0}
+.ppop .pc button.on{border-color:#fff}
+.ppop .pw button{width:34px;height:28px;border-radius:7px;border:1px solid var(--line);background:#11141a;display:flex;align-items:center;justify-content:center;padding:0}
+.ppop .pw button.on{border-color:#fff}
+.ppop .pw i{display:block;width:20px;background:#e9ecf1;border-radius:2px}
 </style>
 </head>
 <body>
@@ -127,7 +137,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><div class="pbar"><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>완료</button></div></div>
+  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><div class="pbar"><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pSty" hidden aria-label="색·굵기"><i></i></button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>완료</button></div><div class="ppop" id="ppop" hidden></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -271,8 +281,13 @@ function draw(){
 }
 /* ---------- 경로 (시간·가격으로 저장 → 봉이 늘어나도, 다시 열어도 그대로 이어 그림) ---------- */
 const BMS={'1m':6e4,'5m':3e5,'15m':9e5};
+const PCOL='#e2c044',VCOL='#2f6bff';
+const PCOLS=['#e2c044','#e9ecf1','#4fc3f7','#ff8a3d','#f06292','#22b573','#b388ff'],PWS=[1,1.5,2,3,4];
 let pathOn=false;
-const paths=()=>{S.paths=S.paths||{};return S.paths[S.inst]=S.paths[S.inst]||[]};
+S.pStyle={c:PCOL,w:1.5,...(S.pStyle||{})};
+// 경로 하나 = {p:[{t,p}...], c:색, w:굵기}  (예전 버전의 배열 형식은 자동 변환)
+const paths=()=>{S.paths=S.paths||{};const a=S.paths[S.inst]=S.paths[S.inst]||[];a.forEach((x,i)=>{if(Array.isArray(x))a[i]={p:x,c:PCOL,w:1.5}});return a};
+const newPath=()=>({p:[],c:S.pStyle.c,w:S.pStyle.w});
 function tToIdx(t){
   if(!C.length)return 0;const bm=BMS[S.bar]||3e5,n=C.length-1;
   if(t<C[0].t)return Math.floor((t-C[0].t)/bm);
@@ -285,27 +300,26 @@ function pathSnap(x,y){
   if(S.mag==='1'){let best=null;for(let j=i-1;j<=i+1;j++){const k=C[j];if(!k)continue;for(const v of[k.h,k.l]){const d=Math.abs(pToY(v)-y);if(d<18&&(!best||d<best.d))best={d,t:k.t,p:v}}}if(best)return{t:best.t,p:best.p}}
   return{t:idxToT(i),p:rt(yToP(y))};
 }
-function nearPathPt(x,y){
-  const ps=paths();let best=null;
-  ps.forEach((pts,k)=>pts.forEach((q,j)=>{const d=Math.hypot(idxToX(tToIdx(q.t))-x,pToY(q.p)-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
+const ptXY=q=>[idxToX(tToIdx(q.t)),pToY(q.p)];
+function nearPathPt(x,y,endOnly){
+  let best=null;
+  paths().forEach((pa,k)=>pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<16&&(!best||d<best.d))best={d,k,j}}));
   return best;
 }
 let prev=null;   // 그리는 중 커서(손가락) 위치 → 마지막 점에서 따라오는 고무줄 선
-const PCOL='#e2c044',VCOL='#2f6bff';
 function ring(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=VCOL;ctx.stroke()}
 function drawPaths(){
-  const ps=(S.paths||{})[S.inst]||[];
-  ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);
-  ps.forEach((pts,k)=>{
-    if(!pts.length)return;
-    const act=pathOn&&k===ps.length-1,col=PCOL;
-    const xy=pts.map(q=>[idxToX(tToIdx(q.t)),pToY(q.p)]);
-    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+  const ps=paths();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineCap='round';
+  ps.forEach((pa,k)=>{
+    const pts=pa.p;if(!pts.length)return;
+    const act=pathOn&&k===ps.length-1,xy=pts.map(ptXY);
+    ctx.strokeStyle=pa.c;ctx.lineWidth=pa.w;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     xy.forEach(([x,y],j)=>{
       if(act)ring(x,y,4);
       if(S.pNum==='1'){
         const q=pts[j],nb=pts[j-1]||pts[j+1],top=nb?q.p>=nb.p:true;
-        ctx.fillStyle=col;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline=top?'bottom':'top';
+        ctx.fillStyle=pa.c;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline=top?'bottom':'top';
         ctx.fillText(String(j+1),x,top?y-6:y+6);ctx.textAlign='left';
       }
     });
@@ -313,35 +327,51 @@ function drawPaths(){
   // 고무줄 선 + 십자선
   let q=null;
   if(pathOn&&prev){
-    q=pathSnap(prev.x,prev.y);const x=idxToX(tToIdx(q.t)),y=pToY(q.p);
+    q=pathSnap(prev.x,prev.y);const[x,y]=ptXY(q);
     ctx.setLineDash([3,4]);ctx.strokeStyle='#5b6170';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
     const a=ps[ps.length-1];
-    if(a&&a.length){const l=a[a.length-1];ctx.strokeStyle=PCOL;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(idxToX(tToIdx(l.t)),pToY(l.p));ctx.lineTo(x,y);ctx.stroke()}
+    if(a&&a.p.length){const[lx,ly]=ptXY(a.p[a.p.length-1]);ctx.strokeStyle=a.c;ctx.lineWidth=a.w;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke()}
     ring(x,y,4);
   }
   ctx.restore();
   if(q){const y=pToY(q.p);if(y>=0&&y<=H-BOT){ctx.fillStyle=VCOL;ctx.fillRect(plotW(),y-9,AX,18);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(fx(q.p),plotW()+3,y)}}
 }
 function pathUI(){
-  $('pOn').hidden=pathOn;['pUndo','pNew','pDel','pDone'].forEach(id=>$(id).hidden=!pathOn);
-  $('pDel').textContent='삭제';
+  $('pOn').hidden=pathOn;['pUndo','pSty','pNew','pDel','pDone'].forEach(id=>$(id).hidden=!pathOn);
+  document.querySelector('.zb').style.display=pathOn?'none':'';
+  if(!pathOn)$('ppop').hidden=true;
+  $('pSty').style.setProperty('--sc',S.pStyle.c);$('pSty').style.setProperty('--sw',Math.max(2,S.pStyle.w*1.5)+'px');
 }
-function setPath(on){
+function setPath(on,why){
   pathOn=on;const ps=paths();
-  if(on){if(!ps.length)ps.push([]);msg((ps[ps.length-1].length?'마지막 점에서 이어 그려요. ':'')+'손가락을 끌어 위치를 맞추고 떼면 점이 찍혀요 · 차트 이동은 두 손가락')}
-  else{S.paths[S.inst]=ps.filter(p=>p.length);prev=null;msg('')}
+  if(on){
+    if(!ps.length)ps.push(newPath());
+    const a=ps[ps.length-1];S.pStyle={c:a.c,w:a.w};
+    msg((a.p.length?'마지막 점에서 이어 그려요. ':'')+'오른쪽 클릭이나 Esc = 일시 정지');
+  }else{S.paths[S.inst]=ps.filter(p=>p.p.length);prev=null;msg(why||'')}
   save();pathUI();paint();
 }
+const pausePath=()=>setPath(false,'경로 일시 정지 — 선 끝의 점을 누르거나 ✎ 경로를 누르면 이어 그려요');
 let calcOpen=false;
 $('calcT').onclick=()=>{calcOpen=!calcOpen;$('calcBox').hidden=!calcOpen;$('calcT').classList.toggle('on',calcOpen);$('calcT').textContent=calcOpen?'계산기 ▴':'계산기 ▾';if(calcOpen&&pathOn)setPath(false);applySize();paint()};
 $('pOn').onclick=()=>setPath(true);
 $('pDone').onclick=()=>setPath(false);
-$('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.length){a.pop();save();draw()}};
-$('pNew').onclick=()=>{const ps=paths();if(!ps.length||ps[ps.length-1].length)ps.push([]);save();msg('새 경로 — 첫 꼭짓점을 누르세요');draw()};
-{let armed=0;$('pDel').onclick=()=>{
-  if(Date.now()-armed>2500){armed=Date.now();$('pDel').textContent='삭제?';setTimeout(()=>{if(pathOn)$('pDel').textContent='삭제'},2500);return}
-  armed=0;const ps=paths();ps.pop();if(!ps.length)ps.push([]);save();$('pDel').textContent='삭제';msg('지금 경로를 지웠어요');draw();
-}}
+$('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.p.length){a.p.pop();save();draw()}};
+$('pNew').onclick=()=>{const ps=paths();if(!ps.length||ps[ps.length-1].p.length)ps.push(newPath());save();msg('새 경로 — 첫 꼭짓점을 찍으세요');draw()};
+$('pDel').onclick=()=>{
+  const ps=paths();while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
+  if(!ps.length){msg('지울 경로가 없어요');ps.push(newPath());return}
+  ps.pop();ps.push(newPath());save();msg('경로를 지웠어요');draw();
+};
+// 색 · 굵기
+$('ppop').innerHTML='<div class="pc">'+PCOLS.map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')+'</div><div class="pw">'+PWS.map(w=>`<button data-w="${w}"><i style="height:${Math.max(1,w)}px"></i></button>`).join('')+'</div>';
+function pickStyle(k,v){S.pStyle[k]=v;const ps=paths(),a=ps[ps.length-1];if(pathOn&&a)a[k]=v;save();pathUI();markStyle();draw()}
+function markStyle(){$('ppop').querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===S.pStyle.c));$('ppop').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',+b.dataset.w===+S.pStyle.w))}
+$('ppop').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pickStyle('c',b.dataset.c));
+$('ppop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>pickStyle('w',+b.dataset.w));
+$('pSty').onclick=()=>{$('ppop').hidden=!$('ppop').hidden;markStyle()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pathOn)pausePath()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
   ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=bold?2:1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.restore();
@@ -358,6 +388,8 @@ function snap(x,y){
   return rt(p);
 }
 cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();pausePath()}return}
+  $('ppop').hidden=true;
   cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),bw:barW,ys:yScale,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,ysh0:yShift,rng:hi-lo};prev=null;draw();return}
   if(pathOn){
@@ -379,7 +411,7 @@ cv.addEventListener('pointermove',e=>{
     off=Math.max(-20,Math.min(C.length-10,g.off0+((a.x+b.x)/2-g.cx0)/barW));yShift=g.ysh0+((a.y+b.y)/2-g.cy0)*g.rng/(H-BOT-16);draw();return}
   if(g.type==='pplace'){prev={x:e.offsetX,y:e.offsetY};draw();return}
   if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;
-  if(g.type==='pdrag'&&g.moved){const a=paths()[g.k];if(a&&a[g.j]){a[g.j]=pathSnap(e.offsetX,e.offsetY);draw()}}
+  if(g.type==='pdrag'&&g.moved){const a=paths()[g.k];if(a&&a.p[g.j]){a.p[g.j]=pathSnap(e.offsetX,e.offsetY);draw()}}
   if(g.type==='drag'&&g.moved){const v=snap(e.offsetX,e.offsetY);if(g.k==='en')entry=v;else stop=v;active=g.k;paint()}
   if(g.type==='pan'&&g.moved){off=Math.max(-20,Math.min(C.length-10,g.off0+(e.offsetX-g.x0)/barW));yShift=g.ysh0+(e.offsetY-g.y0)*g.rng/(H-BOT-16);draw()}
 });
@@ -392,11 +424,12 @@ function up(e){
       if(!g.moved&&g.k!==ps.length-1){const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요')}
       save();draw();
     }else if(g.type==='pplace'||g.type==='pan'&&!g.moved){
-      if(!ps.length)ps.push([]);ps[ps.length-1].push(pathSnap(e.offsetX,e.offsetY));
+      if(!ps.length)ps.push(newPath());ps[ps.length-1].p.push(pathSnap(e.offsetX,e.offsetY));
       prev=e.pointerType==='mouse'?{x:e.offsetX,y:e.offsetY}:null;save();draw();
     }
     g=null;return;
   }
+  if(g.view&&!g.moved){const h=nearPathPt(e.offsetX,e.offsetY,true);if(h){const ps=paths();ps.push(ps.splice(h.k,1)[0]);g=null;setPath(true);return}}
   if(!g.moved&&!g.view&&(g.type==='pan'||g.type==='drag')){
     const v=snap(e.offsetX,e.offsetY);
     if(g.type==='drag')active=g.k;
