@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="계산기">
 <title>수량 계산기</title>
 <style>
 /*
@@ -195,7 +201,7 @@ summary{color:var(--dim);padding:4px 0}
         <span class="lbl">조기 경보 거래량</span><select id="rEwV"><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">알림 소리</span><select id="aSnd"><option value="1">켜기</option><option value="0">끄기</option></select>
         <span class="lbl">소리 크기</span><select id="aVol"><option value="0.3">작게</option><option value="0.6">보통</option><option value="1">크게</option></select>
-        <span class="lbl">PC 알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
+        <span class="lbl">알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span></span><button class="sm2" id="aTest" style="height:34px">소리 시험</button>
       </div>
@@ -876,6 +882,7 @@ new ResizeObserver(resize).observe($('fig'));
 setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
 setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(radScan,1500);
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
 }
