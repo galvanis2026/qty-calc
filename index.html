@@ -104,8 +104,8 @@ summary{color:var(--dim);padding:4px 0}
   <div class="side">
 
   <div class="rows">
-    <div class="pr en act" id="rowE"><b>진입</b><input id="iE" inputmode="decimal" placeholder="차트 터치"><button id="eM">−</button><button id="eP">+</button></div>
-    <div class="pr sl" id="rowS"><b>손절</b><input id="iS" inputmode="decimal" placeholder="차트 터치"><button id="sM">−</button><button id="sP">+</button></div>
+    <div class="pr en act" id="rowE"><b>진입</b><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
+    <div class="pr sl" id="rowS"><b>손절</b><input id="iS" inputmode="decimal" placeholder="터치"><button id="sM">−</button><button id="sP">+</button></div>
   </div>
 
   <div class="res">
@@ -156,7 +156,7 @@ const msg=t=>{$('msg').textContent=t};
 let spec={tick:0.1,tickS:'0.1',lot:0.01,min:0.01,ctVal:0.01,ccy:'BTC'};
 let C=[];            // 캔들 (과거→최신): {t,o,h,l,c}
 let last=0, entry=null, stop=null, active='en';
-let barW=8, off=0, showTP=false;   // 봉 폭(px), 오른쪽 끝에서 몇 봉 밀렸는지
+let barW=8, off=-3, showTP=false, yShift=0, yScale=1;   // 봉 폭(px), 오른쪽 끝에서 몇 봉 밀렸는지
 const AX=62, BOT=18;
 
 const dec=s=>String(s).includes('.')?String(s).split('.')[1].length:0;
@@ -182,11 +182,11 @@ async function loadCandles(full){
 const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1,lo=0,hi=1;
 function resize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 const plotW=()=>W-AX;
-const idxToX=i=>plotW()-(C.length-1-i+off)*barW-barW/2;
-const xToIdx=x=>Math.round(C.length-1-off-(plotW()-x-barW/2)/barW);
+const idxToX=i=>plotW()-barW/2-(C.length-1-i-off)*barW;  // off>0: 과거로 이동, off<0: 오른쪽 빈 공간
+const xToIdx=x=>Math.round(C.length-1-off-(plotW()-barW/2-x)/barW);
 const pToY=p=>8+(hi-p)/(hi-lo)*(H-BOT-16);
 const yToP=y=>hi-(y-8)/(H-BOT-16)*(hi-lo);
-function visRange(){const n=Math.ceil(plotW()/barW)+1;const b=Math.max(0,Math.floor(C.length-1-off-n));const e=Math.min(C.length-1,Math.ceil(C.length-1-off));return[b,e]}
+function visRange(){const n=Math.ceil(plotW()/barW)+1;const b=Math.max(0,Math.floor(C.length-1-off-n));const e=Math.min(C.length-1,Math.max(0,Math.ceil(C.length-1-off)));return[b,e]}
 function niceStep(r){const raw=r/5,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p}
 function draw(){
   ctx.clearRect(0,0,W,H);if(!C.length||!W)return;
@@ -195,17 +195,24 @@ function draw(){
   const rr0=calc();
   for(const v of[entry,stop,showTP&&rr0?rr0.t1:null])if(v!=null&&v!=null&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}
   const pad=(h-l)*0.08||1;lo=l-pad;hi=h+pad;
+  {const mid=(lo+hi)/2+yShift,half=(hi-lo)/2*yScale;lo=mid-half;hi=mid+half}
   // 눈금
   const st=niceStep(hi-lo);ctx.font='11px system-ui';ctx.textBaseline='middle';
-  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const y=pToY(p);ctx.strokeStyle='#1c2028';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.fillStyle='#6b7280';ctx.fillText(comma(p),plotW()+4,y)}
+  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const y=pToY(p);ctx.strokeStyle='#1c2028';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke()}
   // 시간
   ctx.fillStyle='#6b7280';ctx.textBaseline='alphabetic';const every=Math.max(1,Math.round(70/barW));
   for(let i=b;i<=e;i++){if(i%every)continue;const x=idxToX(i);if(x<20||x>plotW()-20)continue;const d=new Date(C[i].t);ctx.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),x-14,H-4)}
-  // 캔들
+  // 캔들 (가격 눈금 칸을 넘지 않게 잘라서 그림)
+  ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H);ctx.clip();
   const bw=Math.max(1,barW*0.7);
   for(let i=b;i<=e;i++){const k=C[i],x=idxToX(i),up=k.c>=k.o;ctx.strokeStyle=ctx.fillStyle=up?'#22b573':'#e5484d';
     ctx.beginPath();ctx.moveTo(Math.round(x)+.5,pToY(k.h));ctx.lineTo(Math.round(x)+.5,pToY(k.l));ctx.stroke();
     const y1=pToY(Math.max(k.o,k.c)),y2=pToY(Math.min(k.o,k.c));ctx.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
+  ctx.restore();
+  // 가격 눈금 칸 (배경을 깔고 숫자)
+  ctx.fillStyle='#0b0d11';ctx.fillRect(plotW(),0,AX,H);ctx.strokeStyle='#262a33';ctx.beginPath();ctx.moveTo(plotW()+.5,0);ctx.lineTo(plotW()+.5,H-BOT);ctx.stroke();
+  ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillStyle='#6b7280';
+  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st)ctx.fillText(comma(p),plotW()+4,pToY(p));
   // 현재가
   hline(last,'#9aa3b2',[2,3],comma(last));
   // 익절·진입·손절
@@ -231,17 +238,17 @@ function snap(x,y){
 }
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',d:Math.abs(a.x-b.x)||1,bw:barW};return}
+  if(P.size===2){const[a,b]=[...P.values()];g={type:'pinch',dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),bw:barW,ys:yScale};return}
   const near=[['en',entry],['sl',stop]].filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
   if(near&&near.d<16)g={type:'drag',k:near.k,x0:e.offsetX,y0:e.offsetY,moved:false};
-  else g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,t0:Date.now(),moved:false};
+  else g={type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,ysh0:yShift,rng:hi-lo,t0:Date.now(),moved:false};
 });
 cv.addEventListener('pointermove',e=>{
   if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.d));draw();return}
+  if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];if(g.dx>30)barW=Math.min(30,Math.max(2,g.bw*Math.abs(a.x-b.x)/g.dx));if(g.dy>30)yScale=Math.min(8,Math.max(0.15,g.ys*g.dy/Math.max(10,Math.abs(a.y-b.y))));draw();return}
   if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;
   if(g.type==='drag'&&g.moved){const v=snap(e.offsetX,e.offsetY);if(g.k==='en')entry=v;else stop=v;active=g.k;paint()}
-  if(g.type==='pan'&&g.moved){off=Math.max(-5,Math.min(C.length-10,g.off0+(e.offsetX-g.x0)/barW));draw()}
+  if(g.type==='pan'&&g.moved){off=Math.max(-20,Math.min(C.length-10,g.off0+(e.offsetX-g.x0)/barW));yShift=g.ysh0+(e.offsetY-g.y0)*g.rng/(H-BOT-16);draw()}
 });
 function up(e){
   P.delete(e.pointerId);if(!g)return;
@@ -303,7 +310,7 @@ $('rowE').addEventListener('click',e=>{if(e.target.tagName==='B'||e.target===$('
 $('rowS').addEventListener('click',e=>{if(e.target.tagName==='B'||e.target===$('rowS')){active='sl';paint()}});
 $('swap').onclick=()=>{[entry,stop]=[stop,entry];paint()};
 $('clear').onclick=()=>{entry=stop=null;active='en';paint()};
-$('home').onclick=()=>{off=0;draw()};
+$('home').onclick=()=>{off=-3;yShift=0;yScale=1;draw()};
 async function copyText(t,el,label){
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){
@@ -316,7 +323,7 @@ $('copy').onclick=()=>{const r=calc();if(r)copyText(String(+r.qty.toFixed(6)),$(
 $('cE').onclick=()=>{if(entry!=null)copyText(fx(entry),$('cE'),'진입가')};
 $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
 document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
-document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));off=0;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
+document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));off=-3;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
 $('sT').value=S.tick;$('sMag').value=S.mag;
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
@@ -335,7 +342,7 @@ async function pick(id){
   if(!id)return;const prev=S.inst;S.inst=id;$('pMsg').textContent='불러오는 중…';
   try{await loadSpec()}catch(e){S.inst=prev;$('pMsg').textContent=`${short(id)} 무기한 선물을 OKX에서 찾지 못했어요`;return}
   S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);save();
-  entry=stop=null;active='en';off=0;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
+  entry=stop=null;active='en';off=-3;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   await start();
 }
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
