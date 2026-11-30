@@ -30,6 +30,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
 .chips button.on{border-color:var(--en);color:var(--en)}
+.okxb{height:30px;padding:0 9px;border-radius:9px;border:1px solid #3a3d45;background:#11141a;color:#d1d4dc;font-size:12px;font-weight:700}
+.ri .okx{font-size:11px;font-weight:700;color:#d1d4dc;border:1px solid #3a3d45;border-radius:6px;padding:1px 6px;margin-left:6px;background:#11141a}
 .last{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
 html,body{height:100%}
 .wrap{height:100%;display:flex;flex-direction:column}
@@ -131,7 +133,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="seg" id="bars">
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
-    <button class="sym" id="instL"></button>
+    <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button>
     <span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
@@ -519,7 +521,7 @@ function up(e){
   if(g.type==='yaxis'||g.type==='xaxis'){g=null;draw();return}
   if(g.type==='pan'&&g.moved){   // 관성 스크롤
     const tr=g.tr,a=tr[0],b=tr[tr.length-1],dt=b[0]-a[0];g=null;
-    if(dt>0&&performance.now()-b[0]<80)startKin((b[1]-a[1])/dt);draw();return;
+    if(e.pointerType!=='mouse'&&dt>0&&performance.now()-b[0]<80)startKin((b[1]-a[1])/dt);draw();return;   // 마우스는 놓으면 바로 멈춤 (TradingView와 같음), 터치만 관성
   }
   if(pathOn){
     const ps=paths();
@@ -636,6 +638,9 @@ async function pick(id){
   entry=stop=null;active='en';off=-3;autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   await start();
 }
+const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
+function openOKX(id){const w=window.open(okxUrl(id),'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=okxUrl(id)}
+$('okxGo').onclick=()=>openOKX(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
 $('pIn').addEventListener('keydown',e=>{if(e.key==='Enter')pick(norm($('pIn').value))});
@@ -773,9 +778,9 @@ function paintRad(){
   const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
   $('radList').innerHTML=rows.filter(x=>x.r).map(x=>{const sym=short(x.id),stock=STOCKS.has(sym);
     return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${esc(sym)}${x.hot?'<span class="tg">핫</span>':''}${stock?'<span class="tg">주식'+(open?'':' 장외')+'</span>':''}</b>
-    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span class="st ${x.r.st}">${lab[x.r.st]}</span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
+    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx" data-okx="${esc(x.id)}">OKX</button></span><span class="sub">${esc(x.r.msg)}</span></div>`}).join('')
     ||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
-  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=()=>pick(el.dataset.id));
+  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]');if(o){e.stopPropagation();openOKX(o.dataset.okx)}else pick(el.dataset.id)});
 }
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
