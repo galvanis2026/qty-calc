@@ -187,7 +187,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="pbar"><button id="tOn">／ 추세선</button><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pSty" hidden aria-label="색·굵기"><i></i></button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>완료</button></div><div class="ppop" id="ppop" hidden></div></div>
+  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="pbar"><button id="tOn">／ 추세선</button><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pSty" hidden aria-label="색·굵기"><i></i></button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>마무리</button></div><div class="ppop" id="ppop" hidden></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -454,7 +454,7 @@ function drawPaths(){
 const styleTarget=()=>{const ps=paths();return pathOn?ps[ps.length-1]:sel>=0?ps[sel]:null};
 function pathUI(){
   const ps=paths();if(sel>=ps.length)sel=-1;
-  $('pOn').hidden=pathOn;['pUndo','pNew','pDone'].forEach(id=>$(id).hidden=!pathOn);
+  $('pOn').hidden=pathOn;$('pOn').textContent=sel>=0?'✎ 이어 그리기':'✎ 경로';['pUndo','pNew','pDone'].forEach(id=>$(id).hidden=!pathOn);
   ['pSty','pDel'].forEach(id=>$(id).hidden=!(pathOn||sel>=0));
   document.querySelector('.zb').style.display=pathOn?'none':'';
   if(!pathOn&&sel<0)$('ppop').hidden=true;
@@ -465,20 +465,24 @@ function setPath(on,why){
   if(on&&(tlOn||tsel>=0)){tlOn=false;tA=null;tPrev=null;tsel=-1;tlHint()}
   pathOn=on;const ps=paths();
   if(on){
-    if(sel>=0&&sel<ps.length)ps.push(ps.splice(sel,1)[0]);sel=-1;
-    if(!ps.length)ps.push(newPath());
-    const a=ps[ps.length-1];S.pStyle={c:a.c,w:a.w};
-    msg((a.p.length?'마지막 점에서 이어 그려요. ':'')+'찍으면 점 추가 · 끌면 차트 이동 · 마지막 점을 다시 찍으면 완료'+(COARSE?'':' (오른쪽 클릭·Esc도 완료)'));
+    if(sel>=0&&sel<ps.length){ps.push(ps.splice(sel,1)[0]);delete ps[ps.length-1].done}   // 고른 선 → 그 선 끝에서 이어 그리기
+    else if(!ps.length||ps[ps.length-1].done)ps.push({...newPath()});                       // 마무리된 선 → 새 선
+    sel=-1;
+    const a=ps[ps.length-1];if(a.p.length){S.pStyle={c:a.c,w:a.w}}else{a.c=S.pStyle.c;a.w=S.pStyle.w}
+    msg((a.p.length?'이 선의 마지막 점에서 이어 그려요. ':'새 경로 — ')+'찍으면 점 추가 · 끌면 차트 이동 · 마지막 점을 다시 찍으면 마무리'+(COARSE?'':' (오른쪽 클릭·Esc도 마무리)'));
   }else{S.paths[S.inst]=ps.filter(p=>p.p.length);prev=null;msg(why||'')}
   save();pathUI();if(typeof tlUI==='function')tlUI();paint();
 }
 const pausePath=()=>setPath(false,'경로 일시 정지 — ✎ 경로를 누르면 마지막 점에서 이어 그려요');
+// 마무리: 이 선은 끝. 다음 ✎ 경로는 새 선으로 시작 (이어 그리려면 선을 눌러 고른 뒤 ✎ 이어 그리기)
+function finishPath(){const ps=paths(),a=ps[ps.length-1];if(a&&a.p.length)a.done=true;setPath(false,'경로 마무리 — 다음 ✎ 경로는 새 선으로 시작해요')}
+if(!S.pv2){Object.values(S.paths||{}).forEach(a=>a.forEach(x=>{if(!Array.isArray(x))x.done=true}));S.pv2=1;save()}   // 예전에 그린 선은 모두 마무리된 것으로
 let calcOpen=false;
 $('calcT').onclick=()=>{calcOpen=!calcOpen;$('calcBox').hidden=!calcOpen;$('calcT').classList.toggle('on',calcOpen);$('calcT').textContent=calcOpen?'계산기 ▴':'계산기 ▾';if(calcOpen&&pathOn)setPath(false);applySize();paint()};
 $('pOn').onclick=()=>setPath(true);
-$('pDone').onclick=()=>setPath(false);
+$('pDone').onclick=()=>finishPath();
 $('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.p.length){a.p.pop();save();draw()}};
-$('pNew').onclick=()=>{const ps=paths();if(!ps.length||ps[ps.length-1].p.length)ps.push(newPath());save();msg('새 경로 — 첫 꼭짓점을 찍으세요');draw()};
+$('pNew').onclick=()=>{const ps=paths();if(ps.length&&ps[ps.length-1].p.length)ps[ps.length-1].done=true;if(!ps.length||ps[ps.length-1].p.length)ps.push(newPath());save();msg('새 경로 — 첫 꼭짓점을 찍으세요');draw()};
 $('pDel').onclick=()=>{
   const ps=paths();
   if(!pathOn&&sel>=0){ps.splice(sel,1);sel=-1;save();pathUI();msg('경로를 지웠어요');draw();return}while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
@@ -589,7 +593,7 @@ $('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;ls.splice(tsel,1);tsel=-1;
 $('tOn').onclick=()=>setTL(!tlOn);
 
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(pathOn)pausePath();else if(sel>=0){sel=-1;pathUI();draw()}}
+  if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(pathOn)finishPath();else if(sel>=0){sel=-1;pathUI();draw()}}
   if((e.key==='Delete'||e.key==='Backspace')&&tsel>=0&&!tlOn&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('tbX').click();return}
   if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
 });
@@ -615,7 +619,7 @@ const isMouse=e=>e.pointerType==='mouse'&&!COARSE;
 let lastPT='';
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();pausePath()}return}
+  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
   $('ppop').hidden=true;$('tpop').hidden=true;stopKin();
   lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];
@@ -706,7 +710,7 @@ function up(e){
     const ps=paths();
     if(g.type==='pdrag'){
       if(!g.moved){
-        if(g.k===ps.length-1){g=null;setPath(false,'경로 완료 — ✎ 경로를 누르면 마지막 점에서 이어 그려요');return}   // 그리는 중인 선의 점을 다시 찍으면 마무리
+        if(g.k===ps.length-1){g=null;finishPath();return}   // 그리는 중인 선의 점을 다시 찍으면 마무리
         const a=ps.splice(g.k,1)[0];ps.push(a);msg('이 경로 끝에서 이어 그려요');
       }
       save();draw();
