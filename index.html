@@ -849,9 +849,7 @@ const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
 function openOKX(id){
   const url=okxUrl(id),b=S.okxB||(ANDROID?'app':'def');
   if(ANDROID&&b==='app'){location.href='okx://';return}  // OKX 앱 열기 (시험 4번 방식) — 앱 첫 화면으로 열림
-  // 크롬은 크롬 전용 주소(googlechrome://)로 열어야 삼성 인터넷의 '열기' 선택창이 안 뜸 (okx:// 앱 열기와 같은 원리)
-  if(ANDROID&&b==='ch'){location.href='googlechrome://navigate?url='+encodeURIComponent(url);return}
-  const COMP={};
+  const COMP={ch:'com.android.chrome/com.google.android.apps.chrome.Main'};
   if(ANDROID&&BPKG[b]){location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;'+(COMP[b]?'component='+COMP[b]+';':'')+'package='+BPKG[b]+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
   const w=window.open(url,'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=url;
 }
