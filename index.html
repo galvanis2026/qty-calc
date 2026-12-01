@@ -97,11 +97,17 @@ summary{color:var(--dim);padding:4px 0}
 .radh{display:flex;align-items:center;gap:8px}
 .radh .lbl{flex:1;font-size:12px}
 .sm2{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px}
-.ri{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer}
+.ri{display:block;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer}
+.ri .r1{display:flex;align-items:center;gap:6px}
+.ri .r1 b{flex:1 1 auto;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:3px 4px;white-space:nowrap}
+.ri .acts{flex:0 0 auto;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ri .acts .okx{margin-left:0}
+.ri .r2{font-size:12px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tg{white-space:nowrap}
 .ri:first-child{border-top:0}
 .ri b{font-size:14px}
 .ri .st{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
-.ri .sub{grid-column:1/-1;font-size:11.5px;color:var(--dim)}
+.ri .sub{font-size:11.5px;color:var(--dim);margin-top:1px;line-height:1.35}
 .ri.dim{opacity:.45}
 .sndlock{width:100%;margin:6px 0 2px;padding:8px 10px;border-radius:9px;border:1px solid #f5c400;background:#2e2814;color:#f5c400;font-weight:800;font-size:12.5px;text-align:left}
 .sndlock[hidden]{display:none}
@@ -853,8 +859,11 @@ function paintRad(){
       return{...w,r,cat:catOf(w.id)}}).filter(x=>x.r).sort((a,b)=>rank[a.r.st]-rank[b.r.st]);
   const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
   const row=x=>{const sym=short(x.id),stock=x.cat==='stock',nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'';
-    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${bellHtml(x.id)}${esc(sym)}${nm}${x.hot?'<span class="tg">핫</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}</b>
-    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span><span class="sub">${esc(x.r.msg)}</span></div>`};
+    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}">
+      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.hot?'<span class="tg">핫</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}</b>
+        <span class="acts"><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
+      <div class="r2">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</div>
+      <div class="sub">${esc(x.r.msg)}</div></div>`};
   const html=GROUPS.map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
     const live=g.filter(x=>x.r.st!=='cold').length;
     return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${open?'미국장 열림':'미국장 닫힘'}</em>`:''}</div>`+g.map(row).join('')}).join('');
