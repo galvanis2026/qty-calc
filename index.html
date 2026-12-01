@@ -253,8 +253,6 @@ summary{color:var(--dim);padding:4px 0}
       <span class="lbl">자석 시 봉 바깥 틱</span><input id="sT" type="number" inputmode="numeric" min="0">
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
-      <span class="lbl" style="grid-column:1/-1">OKX 앱 열기 시험 <small style="opacity:.7">(앱이 열리는 번호를 알려주세요)</small></span>
-      <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap" id="okxTest"><button class="okxb" data-t="1">1</button><button class="okxb" data-t="2">2</button><button class="okxb" data-t="3">3</button><button class="okxb" data-t="4">4</button><button class="okxb" data-t="5">5</button></div>
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
       <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
@@ -847,23 +845,13 @@ function openTV(id){const w=window.open(tvUrl(id),'tvChart');if(w)try{w.focus()}
 const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
 // 폰(안드로이드)에서는 로그인해 둔 브라우저 앱으로 직접 열기 — 계산기 앱 안의 창은 OKX 로그인이 따로라서
 const ANDROID=/Android/i.test(navigator.userAgent);
-// OKX 앱(com.okinc.okex.gp)으로 열기 — 앱이 이 주소를 못 받으면 브라우저로 대신 열림
-const BPKG={app:'com.okinc.okex.gp',sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
+const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
 function openOKX(id){
   const url=okxUrl(id),b=S.okxB||(ANDROID?'app':'def');
+  if(ANDROID&&b==='app'){location.href='okx://';return}  // OKX 앱 열기 (시험 4번 방식) — 앱 첫 화면으로 열림
   if(ANDROID&&BPKG[b]){location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package='+BPKG[b]+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
   const w=window.open(url,'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=url;
 }
-// OKX 앱 열기 시험 — 어떤 방식으로 앱이 열리는지 확인용 (실패하면 아무 일도 안 일어남)
-document.querySelectorAll('#okxTest [data-t]').forEach(b=>b.onclick=()=>{
-  const h='www.okx.com/trade-swap/'+String(S.inst||'BTC-USDT-SWAP').toLowerCase();
-  const T={1:'intent://'+h+'#Intent;scheme=https;package=com.okinc.okex.gp;end',
-           2:'intent://'+h+'#Intent;scheme=https;package=com.okinc.okex;end',
-           3:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end',
-           4:'okx://',
-           5:'intent://main#Intent;scheme=okx;end'};
-  location.href=T[b.dataset.t];
-});
 $('okxGo').onclick=()=>openOKX(S.inst);$('tvGo').onclick=()=>openTV(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
