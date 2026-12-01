@@ -242,7 +242,7 @@ summary{color:var(--dim);padding:4px 0}
 
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
-    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="pb">되돌림</button><button data-f="ew">주목</button></div><div id="aLogList"></div></div>
+    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="pb">되돌림</button><button data-f="ew">주목</button></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
@@ -1126,7 +1126,9 @@ function drawAlerts(){
   });
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';
 }
-$('radLog').onclick=()=>{const b=$('alogBox');b.hidden=!b.hidden;$('radLog').classList.toggle('on',!b.hidden);if(!b.hidden)paintLog()};
+function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on)paintLog()}
+$('radLog').onclick=()=>showLog($('alogBox').hidden);
+$('aLogX').onclick=()=>showLog(false);
 $('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;paintLog()});
 $('aLogMk').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();draw()};
 $('aLogClr').onclick=()=>{if(!S.alog.length)return;if(!confirm('알림 내역을 모두 지울까요?'))return;S.alog=[];alSel=null;save();paintLog();draw()};
