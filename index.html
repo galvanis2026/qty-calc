@@ -37,6 +37,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .chips button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
 .chips button.on{border-color:var(--en);color:var(--en)}
 .okxb{height:30px;padding:0 9px;border-radius:9px;border:1px solid #3a3d45;background:#11141a;color:#d1d4dc;font-size:12px;font-weight:700}
+.tvb{color:#7ea6ff!important}.ri .okx.tv{color:#7ea6ff}
 .ri .okx{font-size:11px;font-weight:700;color:#d1d4dc;border:1px solid #3a3d45;border-radius:6px;padding:1px 6px;margin-left:6px;background:#11141a}
 .last{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
 html,body{height:100%}
@@ -102,6 +103,8 @@ summary{color:var(--dim);padding:4px 0}
 .ri .st{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
 .ri .sub{grid-column:1/-1;font-size:11.5px;color:var(--dim)}
 .ri.dim{opacity:.45}
+.sndlock{width:100%;margin:6px 0 2px;padding:8px 10px;border-radius:9px;border:1px solid #f5c400;background:#2e2814;color:#f5c400;font-weight:800;font-size:12.5px;text-align:left}
+.sndlock[hidden]{display:none}
 .rgh{display:flex;align-items:center;gap:8px;margin:8px -4px 0;padding:5px 8px;border-radius:7px;font-size:12.5px;font-weight:800;letter-spacing:.02em}
 .rgh span{font-weight:600;font-size:11.5px;opacity:.8}.rgh em{margin-left:auto;font-style:normal;font-weight:600;font-size:11px;opacity:.85}
 .rg-coin{background:#1d2433;color:#8db4ff}.rg-stock{background:#2a1f33;color:#d0a8ff}.rg-cmdty{background:#2e2814;color:#e8c25a}
@@ -151,7 +154,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="seg" id="bars">
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
-    <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button>
+    <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button>
     <span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
@@ -199,6 +202,7 @@ summary{color:var(--dim);padding:4px 0}
 
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="radOn">끄기</button></div>
+    <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
       <div class="set">
@@ -225,6 +229,10 @@ summary{color:var(--dim);padding:4px 0}
     <div class="set">
       <span class="lbl">자석 시 봉 바깥 틱</span><input id="sT" type="number" inputmode="numeric" min="0">
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl">OKX 열 브라우저 (폰)</span><select id="sOkxB"><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
+      <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
+      <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
+      <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
       <span class="lbl">경로 점 번호</span><select id="sPNum"><option value="0">끄기</option><option value="1">켜기</option></select>
     </div>
   </details>
@@ -657,6 +665,10 @@ $('sT').value=S.tick;$('sMag').value=S.mag;
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
 $('sMag').onchange=()=>{S.mag=$('sMag').value;save()};
+$('sOkxB').value=S.okxB||(/Android/i.test(navigator.userAgent)?'sb':'def');$('sOkxB').onchange=()=>{S.okxB=$('sOkxB').value;save()};
+$('sTvL').value=S.tvL||'';
+const tvMsg=()=>{$('sTvMsg').textContent=S.tvL?(tvLayout()?`✓ 내 화면(${tvLayout()})으로 열려요`:'주소에서 화면 번호를 못 찾았어요. 주소창의 /chart/ 뒤 부분이 들어간 주소를 붙여 넣어 주세요'):'비워두면 새 기본 차트로 열려요'};tvMsg();
+$('sTvL').oninput=()=>{S.tvL=$('sTvL').value.trim();save();tvMsg()};
 $('sPNum').value=S.pNum||'0';$('sPNum').onchange=()=>{S.pNum=$('sPNum').value;save();draw()};
 
 /* ---------- 종목 ---------- */
@@ -675,9 +687,24 @@ async function pick(id){
   entry=stop=null;active='en';off=-3;autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   await start();
 }
+// 트레이딩뷰 OKX 무기한 선물 기호: BTC-USDT-SWAP → OKX:BTCUSDT.P (5분봉으로 열기)
+// 내 트레이딩뷰 레이아웃 주소(예: tradingview.com/chart/AbCd1234/)를 설정에 넣으면, 작도·지표·검은 바탕이 그대로인 내 화면에서 종목만 바꿔 열림
+const tvLayout=()=>{const m=String(S.tvL||'').match(/chart\/([A-Za-z0-9]{4,})/);return m?m[1]:''};
+const tvSym=id=>'OKX:'+id.replace('-SWAP','').replace(/-/g,'')+'.P';
+const tvUrl=id=>{const L=tvLayout();
+  return L?`https://www.tradingview.com/chart/${L}/?symbol=${encodeURIComponent(tvSym(id))}`
+          :'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(tvSym(id))+'&interval='+(S.bar==='1m'?'1':S.bar==='15m'?'15':'5')};
+function openTV(id){const w=window.open(tvUrl(id),'tvChart');if(w)try{w.focus()}catch(e){}else location.href=tvUrl(id)}
 const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
-function openOKX(id){const w=window.open(okxUrl(id),'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=okxUrl(id)}
-$('okxGo').onclick=()=>openOKX(S.inst);
+// 폰(안드로이드)에서는 로그인해 둔 브라우저 앱으로 직접 열기 — 계산기 앱 안의 창은 OKX 로그인이 따로라서
+const ANDROID=/Android/i.test(navigator.userAgent);
+const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
+function openOKX(id){
+  const url=okxUrl(id),b=S.okxB||(ANDROID?'sb':'def');
+  if(ANDROID&&BPKG[b]){location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package='+BPKG[b]+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
+  const w=window.open(url,'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=url;
+}
+$('okxGo').onclick=()=>openOKX(S.inst);$('tvGo').onclick=()=>openTV(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
 $('pIn').addEventListener('keydown',e=>{if(e.key==='Enter')pick(norm($('pIn').value))});
@@ -827,26 +854,39 @@ function paintRad(){
   const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
   const row=x=>{const sym=short(x.id),stock=x.cat==='stock',nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'';
     return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}"><b>${bellHtml(x.id)}${esc(sym)}${nm}${x.hot?'<span class="tg">핫</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}</b>
-    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx" data-okx="${esc(x.id)}">OKX</button></span><span class="sub">${esc(x.r.msg)}</span></div>`};
+    <span class="lbl" style="font-size:12px">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</span><span><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span><span class="sub">${esc(x.r.msg)}</span></div>`};
   const html=GROUPS.map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
     const live=g.filter(x=>x.r.st!=='cold').length;
     return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${open?'미국장 열림':'미국장 닫힘'}</em>`:''}</div>`+g.map(row).join('')}).join('');
   $('radList').innerHTML=html||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
-  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]');if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
+  $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]'),t=e.target.closest('[data-tv]');if(t){e.stopPropagation();openTV(t.dataset.tv)}else if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
 }
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
 S.al={snd:'1',vol:0.6,sys:'0',wake:'0',...(S.al||{})};
 let AC=null;
-const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().then(()=>sndState()).catch(()=>{});AC.onstatechange=()=>sndState()}catch(e){}};
 document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio);
+// 종소리: 기본음 + 배음들이 천천히 사라지는 소리 (약 1.5초). 돌파 3번, 주목 1번(높게), 되돌림 올라가는 3번
+let comp=null;
+function strike(f,t0,vol){
+  if(!comp){comp=AC.createDynamicsCompressor();comp.threshold.value=-10;comp.connect(AC.destination)}
+  [[1,1],[2.0,.5],[3.01,.28],[4.2,.18],[5.4,.1]].forEach(([m,a])=>{
+    const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';o.frequency.value=f*m;
+    const d=1.6/m+.25;gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(vol*a,t0+.006);gn.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(gn).connect(comp);o.start(t0);o.stop(t0+d+.05)});
+}
 function beep(kind){
   if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
-  const seq=kind==='pb'?[[660,0],[880,.16],[1100,.32]]:kind==='ew'?[[1320,0]]:[[880,0],[880,.22]];   // 주목: 높은 음 1번   // 되돌림: 올라가는 3음, 돌파: 같은 음 2번
-  seq.forEach(([f,t])=>{const o=AC.createOscillator(),gn=AC.createGain(),t0=AC.currentTime+t;o.type='sine';o.frequency.value=f;
-    gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(+S.al.vol,t0+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+.14);
-    o.connect(gn).connect(AC.destination);o.start(t0);o.stop(t0+.15)});
+  const play=()=>{const t=AC.currentTime+.03,v=+S.al.vol*.55;   // 크게(1.0)일 때 최대치 근처, 찢어지는 소리 없이
+    const seq=kind==='pb'?[[784,0],[988,.35],[1175,.7]]:kind==='ew'?[[1319,0]]:[[880,0],[880,.45],[880,.9]];
+    seq.forEach(([f,dt])=>strike(f,t+dt,v))};
+  if(AC.state==='running')play();else AC.resume().then(play).catch(()=>{});
+  sndState();
 }
+// 소리가 잠겨 있으면(아직 화면을 안 눌렀거나 브라우저가 멈춤) 화면에 표시
+function sndState(){const el=$('sndLock');if(!el)return;el.hidden=!(S.al.snd==='1'&&S.rad.on&&(!AC||AC.state!=='running'))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume().then(sndState).catch(()=>{})});
 function sysNote(id,r){
   if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
   const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':'돌파'}`;
@@ -872,7 +912,9 @@ $('radOn').textContent=S.rad.on?'끄기':'켜기';
 $('aSnd').value=S.al.snd;$('aVol').value=String(S.al.vol);$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save()};
 $('aVol').onchange=()=>{S.al.vol=+$('aVol').value;save();beep('bk')};
-$('aTest').onclick=()=>{unlockAudio();const was=S.al.snd;S.al.snd='1';beep('bk');setTimeout(()=>{S.al.snd='1';beep('pb');S.al.snd=was},700);S.al.snd=was};
+$('sndLock').onclick=()=>{unlockAudio();setTimeout(()=>{const w=S.al.snd;S.al.snd='1';beep('ew');S.al.snd=w},120)};
+setTimeout(sndState,800);
+$('aTest').onclick=()=>{unlockAudio();const was=S.al.snd;S.al.snd='1';beep('bk');setTimeout(()=>{S.al.snd='1';beep('pb');S.al.snd=was},1900);S.al.snd=was};
 $('aSys').onchange=async()=>{
   S.al.sys=$('aSys').value;
   if(S.al.sys==='1'){
