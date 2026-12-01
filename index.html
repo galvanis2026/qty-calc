@@ -274,6 +274,8 @@ async function loadSpec(){
 async function loadCandles(full){
   const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${S.bar}&limit=${full?300:3}`);
   const arr=d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4]})).reverse();
+  // 빠진 봉이 있으면(창이 가려졌거나 PC가 잠들었던 동안) 전체를 다시 받아 빈틈을 메움
+  if(!full&&C.length&&arr.length&&arr[0].t>C[C.length-1].t)return loadCandles(true);
   if(full)C=arr;else for(const b of arr){const i=C.findIndex(x=>x.t===b.t);if(i>=0)C[i]=b;else if(!C.length||b.t>C[C.length-1].t)C.push(b)}
   if(C.length>400)C=C.slice(-400);
   last=C.length?C[C.length-1].c:0;$('last').textContent=last?comma(last):'—';
@@ -960,6 +962,7 @@ setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadCats();setTimeout(radScan,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!g)loadCandles(true).then(paint).catch(()=>{})});
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
 }
 </script>
