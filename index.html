@@ -120,6 +120,7 @@ summary{color:var(--dim);padding:4px 0}
 .bell small{font-size:10.5px;font-weight:700}
 .bell.ring{animation:bellShake 1s ease-in-out infinite;transform-origin:50% 0}
 @keyframes bellShake{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-8deg)}}
+.st.flag{background:#173a26;color:var(--up)}.st.go{background:#2a2e39;color:#d1d4dc}.ri .lv{font-size:11.5px;color:#c9ccd4;margin-top:2px;font-variant-numeric:tabular-nums}.ri .lv b{color:#f5c400}.tg.tgy{color:#f5c400;border-color:#5a4a10}
 .st.ew{background:#f5c400;color:#1a1400}.st.bk{background:#e5191f;color:#fff}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
 .tg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
 .rset summary{font-size:13px}
@@ -247,7 +248,10 @@ summary{color:var(--dim);padding:4px 0}
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
       <div class="set">
-        <span class="lbl">핫 종목 수</span><select id="rHot"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        <span class="lbl">코인 최소 거래대금 (24시간)</span><select id="rMinC"><option value="20">2천만 USDT</option><option value="50">5천만 USDT</option><option value="100">1억 USDT</option><option value="200">2억 USDT</option></select>
+        <span class="lbl">주식·상품 최소 거래대금</span><select id="rMinS"><option value="0.5">50만 USDT</option><option value="1">100만 USDT</option><option value="3">300만 USDT</option><option value="5">500만 USDT</option></select>
+        <span class="lbl">BTC 동조 제외 (상관)</span><select id="rCorr"><option value="0.5">0.5 이상</option><option value="0.6">0.6 이상</option><option value="0.7">0.7 이상 (기본)</option><option value="0.8">0.8 이상</option><option value="9">제외 안 함</option></select>
+        <span class="lbl">돌파봉 길이</span><select id="rRngX"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option></select>
         <span class="lbl">거래량 기준</span><select id="rVol"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">돌파 기준 범위</span><select id="rRng"><option value="12">1시간</option><option value="24">2시간</option><option value="36">3시간</option></select>
         <span class="lbl">1분 조기 경보</span><select id="rEw"><option value="1">켜기</option><option value="0">끄기</option></select>
@@ -258,8 +262,10 @@ summary{color:var(--dim);padding:4px 0}
         <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span></span><button class="sm2" id="aTest" style="height:34px">소리 시험</button>
       </div>
-      <div class="lbl" style="font-size:12px;margin:6px 0 4px">고정 종목 (쉼표로 구분, 최대 30개)</div>
+      <div class="lbl" style="font-size:12px;margin:6px 0 4px">항상 볼 종목 (쉼표로 구분, 최대 30개 — 거래대금과 상관없이 감시)</div>
       <textarea id="rFix" rows="2"></textarea>
+      <div class="lbl" style="font-size:12px;margin:6px 0 4px">제외 종목 (BTC 연동주 등 — 알림·목록에서 뺌)</div>
+      <textarea id="rExc" rows="2"></textarea>
       <button class="btn2" id="rSave">저장하고 다시 감시</button>
     </details>
   </div>
@@ -388,6 +394,7 @@ function draw(){
   drawPaths();
   drawTLs();
   drawAlerts();
+  drawRadMark();
   // 십자선 (PC 마우스)
   if(hov&&!pathOn&&!tlOn&&!g&&hov.x<pw&&hov.y<H-BOT){
     const i=xToIdx(hov.x),x=Math.round(idxToX(i))+.5,y=Math.round(hov.y)+.5;
@@ -918,57 +925,98 @@ async function start(){
 const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','DOGE','NVDA','TSLA','AAPL','MSTR','COIN','QQQ','XAU']};
 S.rad={...RDEF,...(S.rad||{})};
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
-let radWatch=[],radHot=[],radHotAt=0,radState={},radBusy=false,radLast=0,radAgain=false;
+let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function usOpen(){
   const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date());
   const g=k=>p.find(x=>x.type===k).value,wd=g('weekday'),m=(+g('hour')%24)*60+(+g('minute'));
   return !['Sat','Sun'].includes(wd)&&m>=570&&m<960;
 }
-async function refreshHot(){
+/* ---------- 레이더 v2: BTC와 따로 움직이는 종목의 강한 돌파 → 플래그 진행을 관찰 ---------- */
+// 종목 범위: OKX 무기한 중 거래대금 기준 이상 전부 (+ 항상 볼 종목). BTC와 같이 움직이는 종목·제외 목록은 알림 없음
+const EXC_DEF=['MSTR','COIN','MSTU','MSTX','MSTZ','BITX','IBIT','CRCL','HOOD','MARA','RIOT','CLSK','BMNR','SBET','GLXY'];
+S.rad={minC:50,minS:1,corr:0.7,rngX:2,exc:EXC_DEF,...S.rad};
+let radLastAl={};   // 종목별 마지막 돌파 알림 (같은 방향 30분 안에는 다시 안 울림)
+let radUni=[],radUniAt=0;
+async function refreshUni(){
+  if(!Object.keys(CAT).length){try{const d=await get('/api/v5/public/instruments?instType=SWAP');for(const x of d)CAT[x.instId]=x.instCategory==='3'?'stock':x.instCategory==='4'?'cmdty':'coin'}catch(e){}}
   const t=await get('/api/v5/market/tickers?instType=SWAP');
-  const fix=new Set(S.rad.fixed.map(norm));
-  radHot=t.filter(x=>x.instId.endsWith('-USDT-SWAP')&&!fix.has(x.instId))
-    .map(x=>({id:x.instId,turn:(+x.volCcy24h)*(+x.last)})).sort((a,b)=>b.turn-a.turn).slice(0,+S.rad.hot).map(x=>x.id);
-  radHotAt=Date.now();
+  const exc=new Set((S.rad.exc||[]).map(norm));exc.add('BTC-USDT-SWAP');
+  radUni=t.filter(x=>x.instId.endsWith('-USDT-SWAP')&&!exc.has(x.instId))
+    .map(x=>({id:x.instId,turn:(+x.volCcy24h)*(+x.last),cat:catOf(x.instId)}))
+    .filter(x=>x.turn>=(x.cat==='coin'?+S.rad.minC:+S.rad.minS)*1e6)
+    .sort((a,b)=>b.turn-a.turn).slice(0,150).map(x=>x.id);
+  radUniAt=Date.now();
 }
-function analyse(c){
+function isBk(c,i,N,VOL,RX){
+  const prev=c.slice(i-N,i),b=c[i];if(prev.length<N)return null;
+  let hi=-Infinity,lo=Infinity,va=0,ra=0;for(const x of prev){if(x.h>hi)hi=x.h;if(x.l<lo)lo=x.l;va+=x.v;ra+=x.h-x.l}
+  va=va/N||1e-9;ra=ra/N||1e-9;const rg=b.h-b.l;if(rg<=0)return null;
+  if(b.v/va<VOL||rg/ra<RX)return null;
+  if(b.c>hi&&(b.h-b.c)/rg<=0.25)return{d:1,lvl:hi,vr:b.v/va,rr:rg/ra};    // 고점 근처 마감한 강한 양봉
+  if(b.c<lo&&(b.c-b.l)/rg<=0.25)return{d:-1,lvl:lo,vr:b.v/va,rr:rg/ra};   // 저점 근처 마감한 강한 음봉
+  return null;
+}
+function btcCorr(c,k,bm,W=48){
+  const xs=[],ys=[];
+  for(let i=Math.max(1,k-W);i<k;i++){const t=c[i].t,t0=c[i-1].t;if(bm.has(t)&&bm.has(t0)){xs.push(c[i].c/c[i-1].c-1);ys.push(bm.get(t)/bm.get(t0)-1)}}
+  const n=xs.length;if(n<20)return null;
+  const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sx=0,sy=0,sxy=0;
+  for(let i=0;i<n;i++){const a=xs[i]-mx,b=ys[i]-my;sx+=a*a;sy+=b*b;sxy+=a*b}
+  return sx&&sy?sxy/Math.sqrt(sx*sy):null;
+}
+const MAXB=12;   // 돌파 후 12봉(1시간) 안에 이어지지 않으면 만료
+function analyse(c,bm){
   // c: 마감된 5분봉 (과거→최신) {t,o,h,l,c,v}
-  const N=+S.rad.rng,L=c.length;let k=-1,dir=0,lvl=0;
-  for(let i=L-1;i>=Math.max(N,L-N);i--){
-    const prev=c.slice(i-N,i);const hi=Math.max(...prev.map(b=>b.h)),lo=Math.min(...prev.map(b=>b.l));
-    const va=prev.reduce((a,b)=>a+b.v,0)/N||1e-9;
-    if(c[i].v/va>=+S.rad.vol){if(c[i].c>hi){k=i;dir=1;lvl=hi;break}if(c[i].c<lo){k=i;dir=-1;lvl=lo;break}}
-  }
+  const N=+S.rad.rng,L=c.length;let k=-1,bk=null;
+  for(let i=L-1;i>=Math.max(N,L-1-MAXB);i--){bk=isBk(c,i,N,+S.rad.vol,+S.rad.rngX);if(bk){k=i;break}}
   if(k<0)return null;
-  const age=L-1-k,after=c.slice(k+1);let st='bk',msg='돌파 — 아직 진입 아님, 플래그 대기';
-  if(after.some(b=>dir>0?b.c<lvl:b.c>lvl)){st='cold';msg='돌파 실패 — 범위 안으로 되돌아옴'}
-  else{
-    let pb=0;for(let j=k+1;j<L;j++){if(dir>0?c[j].l<c[j-1].l:c[j].h>c[j-1].h){pb=j;break}}
-    if(pb){st='pb';msg=`첫 되돌림(${dir>0?'H1':'L1'}) — 계산기에서 확인`}
-    else if(age>0){st='run';msg='되돌림 없이 진행 중 — 추격 금지'}
+  const b=c[k],dir=bk.d,mid=(b.h+b.l)/2,age=L-1-k;
+  let ext=dir>0?b.h:b.l,flag=-1,st='',goAt=-1;
+  for(let j=k+1;j<L;j++){const x=c[j],p=c[j-1];
+    if(dir>0?x.c<mid:x.c>mid){st='fail';break}                               // 돌파봉 절반을 다시 넘어 마감 → 실패
+    if(flag>=0&&(dir>0?x.h>ext:x.l<ext)){st='go';goAt=j;break}               // 플래그 뒤 다시 신고가(신저가) → 이어짐
+    if(flag<0&&(dir>0?x.l<p.l:x.h>p.h))flag=j;                               // 첫 되돌림 봉 = 플래그 시작
+    if(flag<0)ext=dir>0?Math.max(ext,x.h):Math.min(ext,x.l);
   }
-  if(age>N){st='cold';msg='돌파 후 시간이 지남'}
-  return{dir,age,lvl,st,msg,t:c[k].t};
+  if(!st)st=flag>=0?'flag':age>0?'run':'bk';
+  if(age>MAXB&&st!=='fail')st='expire';
+  const fb=flag>=0?(st==='go'?goAt:L)-flag:0;
+  const corr=btcCorr(c,k,bm);
+  const msg={bk:'돌파 — 관찰 시작, 플래그를 기다리세요',run:'되돌림 없이 진행 중 — 추격 금지',
+    flag:`플래그 ${fb}봉째 — 신호봉은 직접 확인`,go:'플래그 뒤 다시 돌파 — 이미 진행됨, 추격 금지',
+    fail:'실패 — 돌파봉 절반 너머로 되돌아옴',expire:'만료 — 돌파 후 1시간 지남'}[st];
+  return{dir,age,st:st==='fail'||st==='expire'?'cold':st,why:st,msg,t:b.t,mid,bh:b.h,bl:b.l,lvl:bk.lvl,vr:bk.vr,rr:bk.rr,fb,corr,
+    btc:corr!=null&&corr>=+S.rad.corr};
 }
 async function radScan(){
   if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
   try{
-    if(Date.now()-radHotAt>6e5)await refreshHot();
+    if(Date.now()-radUniAt>6e5||!radUni.length)await refreshUni();
     const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30);
-    radWatch=[...fixed.map(id=>({id,hot:false})),...radHot.map(id=>({id,hot:true}))];
-    for(const w of radWatch){
-      try{
-        const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${+S.rad.rng*2+12}`);
-        const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
-        {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
-        const r=c.length>+S.rad.rng+2?analyse(c):null;const old=radState[w.id];
-        radState[w.id]=r;
-        if(r&&radLast&&(r.st==='bk'||r.st==='pb')&&(!old||old.st!==r.st||old.t!==r.t))notify(w.id,{...r,px:c[c.length-1].c});
-      }catch(e){}
-      await new Promise(z=>setTimeout(z,90));
-    }
-    radLast=Date.now();const tm=new Date();$('radSt').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')} 확인 · ${radWatch.length}종목`;
+    radWatch=[...fixed.map(id=>({id,fixed:true})),...radUni.filter(id=>!fixed.includes(id)).map(id=>({id,fixed:false}))];
+    const lim=Math.max(100,+S.rad.rng+70);
+    let bm=new Map();
+    try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}catch(e){}
+    const fresh=[];let qi=0;
+    const work=async()=>{
+      while(qi<radWatch.length){const w=radWatch[qi++];
+        try{
+          const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${lim}`);
+          const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
+          {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
+          const r=c.length>+S.rad.rng+2?analyse(c,bm):null;const old=radState[w.id];
+          if(r&&w.id==='BTC-USDT-SWAP'){r.corr=null;r.btc=false}
+          radState[w.id]=r;
+          if(r&&radLast&&r.st==='bk'&&!r.btc&&(!old||old.t!==r.t)){
+            const la=radLastAl[w.id],busy=old&&old.st!=='cold'&&old.dir===r.dir;           // 이미 같은 방향으로 관찰 중이면 조용히 갱신
+            if(!busy&&!(la&&la.dir===r.dir&&Date.now()-la.at<30*6e4)){radLastAl[w.id]={dir:r.dir,at:Date.now()};fresh.push({id:w.id,r:{...r,px:c[c.length-1].c}})}}
+        }catch(e){}
+        await new Promise(z=>setTimeout(z,60));
+      }};
+    await Promise.all([work(),work(),work()]);   // 3개씩 나눠 받기 (OKX 요청 한도 안)
+    radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · ${radWatch.length}종목`;
+    notifyMany(fresh);
   }catch(e){$('radSt').textContent='시세 실패'}
   radBusy=false;paintRad();
   if(radAgain){radAgain=false;radState={};radLast=0;setTimeout(radScan,50)}
@@ -979,7 +1027,8 @@ let radRange={},early={},ewBusy=false,ewReady=false;
 const fp=v=>String(+(+v).toPrecision(6));
 async function ewScan(){
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
-  for(const w of radWatch){
+  const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
+  for(const w of ewList){
     try{
       const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=33`);
       const all=d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7],done:b[8]==='1'})).reverse();
@@ -994,7 +1043,7 @@ async function ewScan(){
       if(rg){const h=Math.max(k.h,live.h),l=Math.min(k.l,live.l),t5=Math.floor(live.t/3e5)*3e5;
         if(h>rg.hi)ev={kind:'cross',dir:1,t:t5,msg:`범위 고점 ${fp(rg.hi)} 장중 돌파 — 5분 마감 전이라 아직 확정 아님`};
         else if(l<rg.lo)ev={kind:'cross',dir:-1,t:t5,msg:`범위 저점 ${fp(rg.lo)} 장중 이탈 — 5분 마감 전이라 아직 확정 아님`};}
-      if(ev&&conf&&(conf.st==='bk'||conf.st==='pb'||conf.st==='run')&&conf.dir===ev.dir&&conf.age<=2)ev=null;   // 이미 5분 확정된 방향이면 생략
+      if(ev&&conf&&(conf.st==='bk'||conf.st==='run')&&conf.dir===ev.dir&&conf.age<=2)ev=null;   // 이미 5분 확정된 방향이면 생략
       if(ev){
         const key=ev.kind+ev.dir+ev.t,old=early[w.id];
         if(!old||old.key!==key){ev.key=key;ev.at=Date.now();ev.first=old&&old.dir===ev.dir?old.first:Date.now();early[w.id]=ev;if(ewReady)notify(w.id,{st:'ew',dir:ev.dir,msg:ev.msg,px:live.c})}
@@ -1018,23 +1067,30 @@ const catOf=id=>CAT[id]||(STOCKS.has(short(id))?'stock':'coin');
 const CNAME={XAU:'금',XAG:'은',CL:'WTI 원유',BZ:'브렌트유',NG:'천연가스',XCU:'구리',XPT:'백금',XPD:'팔라듐',H100:'H100 GPU'};
 const GROUPS=[['coin','코인'],['stock','주식'],['cmdty','상품']];
 function paintRad(){
-  const rank={pb:0,ew:1,bk:2,run:3,cold:4};const open=usOpen();
+  const rank={flag:0,bk:1,ew:2,run:3,go:4,cold:5};const open=usOpen();
   const rows=radWatch.map(w=>{let r=radState[w.id];const e=early[w.id];
-      // 1분 조기 경보가 있고, 같은 방향 5분 확정이 아직 없으면 '주목'으로 보여줌
-      if(e&&!(r&&(r.st==='bk'||r.st==='pb')&&r.dir===e.dir))r={dir:e.dir,st:'ew',msg:e.msg,ago:Math.max(0,Math.round((Date.now()-e.first)/6e4))};
-      return{...w,r,cat:catOf(w.id)}}).filter(x=>x.r).sort((a,b)=>rank[a.r.st]-rank[b.r.st]);
-  const lab={ew:'주목',bk:'돌파',pb:'되돌림',run:'진행',cold:'식음'};
-  const row=x=>{const sym=short(x.id),stock=x.cat==='stock',nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'';
-    return `<div class="ri${stock&&!open?' dim':''}" data-id="${esc(x.id)}">
-      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.hot?'<span class="tg">핫</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}</b>
-        <span class="acts"><span class="st ${x.r.st}">${lab[x.r.st]}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
-      <div class="r2">${x.r.dir>0?'▲ 상향':'▼ 하향'} · ${x.r.st==='ew'?x.r.ago:x.r.age*5}분 전${x.r.st==='ew'?' · 1분봉':''}</div>
-      <div class="sub">${esc(x.r.msg)}</div></div>`};
+      // 1분 조기 경보: 같은 방향 5분 돌파가 막 나온 게 아니면 '주목'으로 보여줌
+      if(e&&!(r&&r.st==='bk'&&r.dir===e.dir))r={dir:e.dir,st:'ew',msg:e.msg,ago:Math.max(0,Math.round((Date.now()-e.first)/6e4))};
+      return{...w,r,cat:catOf(w.id)}})
+    .filter(x=>x.r&&(x.r.st!=='cold'||x.fixed)&&!(x.r.btc&&!x.fixed&&x.r.st!=='ew'))
+    .sort((a,b)=>rank[a.r.st]-rank[b.r.st]||(a.r.age||0)-(b.r.age||0));
+  // 같은 시각·같은 방향으로 함께 돌파한 종목 수 (업종 동반)
+  const same={};rows.forEach(x=>{if(x.r.t&&x.r.st!=='cold'&&!x.r.btc){const k=x.cat+x.r.t+'_'+x.r.dir;same[k]=(same[k]||0)+1}});
+  const lab={ew:'주목',bk:'돌파',run:'진행',flag:'플래그',go:'이어짐',cold:'식음'};
+  const row=x=>{const sym=short(x.id),stock=x.cat==='stock',nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'',r=x.r;
+    const n=r.t?same[x.cat+r.t+'_'+r.dir]||0:0,live=r.st!=='ew'&&r.st!=='cold';
+    const info=live?`<div class="lv">무효선 <b>${fp(r.mid)}</b> · 돌파봉 ${fp(r.bl)}–${fp(r.bh)}</div>`:'';
+    return `<div class="ri${(stock&&!open)||r.btc?' dim':''}" data-id="${esc(x.id)}">
+      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}${r.btc?`<span class="tg">BTC동조 ${r.corr.toFixed(2)}</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
+        <span class="acts"><span class="st ${r.st}">${lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
+      <div class="r2">${r.dir>0?'▲ 상향':'▼ 하향'} · ${r.st==='ew'?r.ago:r.age*5}분 전${r.st==='ew'?' · 1분봉':''}${live&&r.corr!=null&&!r.btc?` · BTC 상관 ${r.corr.toFixed(2)}`:''}</div>
+      <div class="sub">${esc(r.msg)}</div>${info}</div>`};
   const html=GROUPS.map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
     const live=g.filter(x=>x.r.st!=='cold').length;
     return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${open?'미국장 열림':'미국장 닫힘'}</em>`:''}</div>`+g.map(row).join('')}).join('');
-  $('radList').innerHTML=html||'<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요</div>';
+  $('radList').innerHTML=html||`<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요${radWatch.length?` (${radWatch.length}종목 감시 중)`:''}</div>`;
   $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]'),t=e.target.closest('[data-tv]');if(t){e.stopPropagation();openTV(t.dataset.tv)}else if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
+  if(typeof draw==='function'&&C.length)draw();
 }
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
@@ -1104,6 +1160,19 @@ async function goAlert(x){
   stopKin();off=clampOff(n-i-(plotW()/2-barW/2)/barW);autoY=true;draw();
   msg(`${short(x.id)} ${hm(x.at)} ${ALAB[x.st]||''} 알림 위치`);
 }
+function drawRadMark(){
+  if(typeof radState==='undefined')return;const r=radState[S.inst];
+  if(!r||!['bk','run','flag','go'].includes(r.st)||!C.length)return;
+  const pw=plotW(),x=idxToX(tToIdx(r.t)),col=r.dir>0?'#22b573':'#e5191f';
+  ctx.save();ctx.beginPath();ctx.rect(0,0,pw-2,H-BOT);ctx.clip();
+  const y1=pToY(r.bh),y2=pToY(r.bl),ym=pToY(r.mid);
+  ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(x-barW*0.8,y1-3,barW*1.6,y2-y1+6);
+  ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,Math.round(ym)+.5);ctx.lineTo(pw,Math.round(ym)+.5);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='bold 11px system-ui';ctx.textBaseline='bottom';ctx.textAlign='left';
+  const t=`무효선 ${fp(r.mid)} · ${r.st==='flag'?'플래그 '+r.fb+'봉째':r.st==='bk'?'돌파':r.st==='run'?'진행':'이어짐'}`,tw=ctx.measureText(t).width+6,tx=Math.min(pw-tw-4,x+barW+4);
+  ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,ym-16,tw,15);ctx.fillStyle=col;ctx.fillText(t,tx+3,ym-2);
+  ctx.restore();ctx.textBaseline='middle';
+}
 function drawAlerts(){
   if(!C.length)return;const pw=plotW(),bm=BMS[S.bar]||3e5;
   if(typeof ACOL==='undefined'||!S.alog)return;
@@ -1133,8 +1202,17 @@ $('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;
 $('aLogMk').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();draw()};
 $('aLogClr').onclick=()=>{if(!S.alog.length)return;if(!confirm('알림 내역을 모두 지울까요?'))return;S.alog=[];alSel=null;save();paintLog();draw()};
 let rang={};   // 방금 알림이 울린 종목 → 목록에 종 표시
+// 같은 스캔에서 여러 종목이 함께 돌파하면 소리는 한 번, 카드에 묶어서
+function notifyMany(L){
+  if(!L.length)return;
+  if(L.length===1){notify(L[0].id,L[0].r);return}
+  L.forEach(x=>{logAlert(x.id,x.r);rang[x.id]={at:Date.now(),st:x.r.st}});
+  const a=L[0],names=L.map(x=>short(x.id)).join(' · ');
+  notify(a.id,{...a.r,msg:`${L.length}종목 동시 돌파 — ${names}`,_nolog:1});
+  $('rcSym').textContent=`${short(a.id)} 외 ${L.length-1}`+(a.r.dir>0?' ▲':' ▼');
+}
 function notify(id,r){
-  logAlert(id,r);
+  if(!r._nolog)logAlert(id,r);
   rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
   beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':' 돌파'));
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
@@ -1144,7 +1222,7 @@ function notify(id,r){
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
-$('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rHot').value=S.rad.hot;$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
+$('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.corr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
 $('aSnd').value=S.al.snd;$('aVol').value=String(S.al.vol);$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save()};
@@ -1166,11 +1244,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});w
 $('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
 $('rSave').onclick=()=>{
   S.rad.ew=$('rEw').value;S.rad.ewVol=+$('rEwV').value;early={};ewReady=false;
-  S.rad.hot=+$('rHot').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
+  S.rad.minC=+$('rMinC').value;S.rad.minS=+$('rMinS').value;S.rad.corr=+$('rCorr').value;S.rad.rngX=+$('rRngX').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
+  S.rad.exc=$('rExc').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean);$('rExc').value=S.rad.exc.join(', ');
   S.rad.fixed=$('rFix').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean).slice(0,30);
-  $('rFix').value=S.rad.fixed.join(', ');save();radHotAt=0;radState={};radRange={};radLast=0;
+  $('rFix').value=S.rad.fixed.join(', ');save();radUniAt=0;radState={};radRange={};radLast=0;
   // 목록을 바로 새 종목으로 바꿔 보여주고, 확인 중이면 끝난 뒤 곧바로 다시 감시
-  radWatch=[...new Set(S.rad.fixed.map(norm))].slice(0,30).map(id=>({id,hot:false}));paintRad();
+  radWatch=[...new Set(S.rad.fixed.map(norm))].slice(0,30).map(id=>({id,fixed:true}));paintRad();
   $('rSave').textContent='저장됨 · 다시 감시 중…';setTimeout(()=>{$('rSave').textContent='저장하고 다시 감시'},2500);
   if(radBusy)radAgain=true;else radScan();
   setTimeout(ewScan,300);   // 1분 조기 경보도 바로 다시 확인
