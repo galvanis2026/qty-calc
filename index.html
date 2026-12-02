@@ -956,6 +956,8 @@ async function refreshUni(){
 function isBk(c,i,N,VOL,RX){
   const prev=c.slice(i-N,i),b=c[i];if(prev.length<N)return null;
   let hi=-Infinity,lo=Infinity,va=0,ra=0;for(const x of prev){if(x.h>hi)hi=x.h;if(x.l<lo)lo=x.l;va+=x.v;ra+=x.h-x.l}
+  let flat=0;for(const x of prev)if(x.h===x.l||!(x.v>0))flat++;
+  if(flat>=2)return null;   // 거래가 빈 봉(─)이 2시간 안에 2개 이상 = 거래가 얇은 시간(장외 등) → 돌파로 안 봄
   va=va/N||1e-9;ra=ra/N||1e-9;const rg=b.h-b.l;if(rg<=0)return null;
   if(b.v/va<VOL||rg/ra<RX)return null;
   if(b.c>hi&&(b.h-b.c)/rg<=0.25)return{d:1,lvl:hi,vr:b.v/va,rr:rg/ra};    // 고점 근처 마감한 강한 양봉
