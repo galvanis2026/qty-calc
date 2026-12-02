@@ -186,7 +186,10 @@ summary{color:var(--dim);padding:4px 0}
 .alog .ae .px{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
 .alog .ae .ms{grid-column:2/4;font-size:11px;color:var(--dim);line-height:1.3}
 .alog .empty{font-size:12px;color:var(--dim);padding:6px 2px}
-#aLogList{max-height:340px;overflow:auto}
+#aLogList{max-height:420px;overflow:auto}
+.alog .af2{display:flex;align-items:center;gap:8px;margin:0 0 4px}.alog .af2 span{font-size:11px;color:var(--dim)}
+.alog .ms b{font-weight:800;padding:0 5px;border-radius:4px;margin-right:2px}
+.ms-miss{background:#2a2e39;color:#c9ccd4}.rs-go{background:#173a26;color:var(--up)}.rs-fail{background:#3a1717;color:#ff6b6b}.rs-n{background:#22252c;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -243,7 +246,7 @@ summary{color:var(--dim);padding:4px 0}
 
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
-    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="pb">되돌림</button><button data-f="ew">주목</button></div><div id="aLogList"></div></div>
+    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="ew">주목</button></div><div class="af2"><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
@@ -1135,24 +1138,74 @@ var alF='all',alSel=null;
 var ALAB={bk:'돌파',pb:'되돌림',ew:'주목'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400'};
 function logAlert(id,r){
   const wk=Date.now()-7*864e5;
-  S.alog=[{id,st:r.st,dir:r.dir,px:r.px==null?null:+r.px,at:Date.now(),msg:r.msg||''},...S.alog.filter(x=>x.at>wk)].slice(0,300);
+  S.alog=[{id,st:r.st,dir:r.dir,px:r.px==null?null:+r.px,at:Date.now(),msg:r.msg||'',t:r.t||null},...S.alog.filter(x=>x.at>wk)].slice(0,1500);
   save();if(!$('alogBox').hidden)paintLog();
 }
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function paintLog(){
-  const L=S.alog.filter(x=>alF==='all'||(alF==='cur'?x.id===S.inst:x.st===alF));
+  const L=S.alog.filter(x=>alF==='all'||(alF==='cur'?x.id===S.inst:alF==='miss'?x.miss:x.st===alF));
   let day='',h='';
   L.forEach(x=>{const d=new Date(x.at),dk=`${d.getMonth()+1}월 ${d.getDate()}일`;
     if(dk!==day){day=dk;h+=`<div class="ad">${dk}</div>`}
     const on=alSel&&alSel.at===x.at&&alSel.id===x.id;
     h+=`<div class="ae${on?' on':''}" data-at="${x.at}" data-id="${esc(x.id)}"><span class="tm">${hm(x.at)}</span>
       <span class="nm">${esc(short(x.id))} ${x.dir>0?'▲':'▼'}<span class="k" style="background:${ACOL[x.st]||'#999'}">${ALAB[x.st]||x.st}</span></span>
-      <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${esc(x.msg)}</span></div>`});
-  $('aLogList').innerHTML=h||'<div class="empty">아직 울린 알림이 없어요 (계산기 화면이 켜져 있는 동안 울린 알림이 저장돼요)</div>';
+      <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${x.miss?'<b class="ms-miss">놓침</b> ':''}${x.res?`<b class="rs rs-${RCLS[x.res]||'n'}">${x.res}</b> `:''}${esc(x.msg)}</span></div>`});
+  $('aLogList').innerHTML=h||'<div class="empty">아직 알림이 없어요</div>';
+  $('aLogBf').textContent=bfBusy?'다시 찾는 중…':'지난 24시간 다시 찾기';$('aLogBfSt').textContent=bfMsg;
   $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=S.alog.find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(x)goAlert(x)});
   $('aLogMk').textContent=S.alMk==='1'?'차트 표시 켬':'차트 표시 끔';$('aLogMk').classList.toggle('on',S.alMk==='1');
   $('aLogF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===alF));
 }
+/* ---------- 놓친 돌파 다시 찾기: 화면이 꺼져 있던 동안의 돌파를 지난 시세(5분봉 300개 ≈ 25시간)로 다시 계산해 내역에 채움 ---------- */
+var bfBusy=false,bfMsg='',bfAt=0;
+var RCLS={'이어짐':'go','실패':'fail'};
+function outcome(c,i,bm,t0){
+  // 돌파봉 t0 이후 최대 13봉 동안 처음 나온 결과
+  for(let j=i+2;j<=Math.min(c.length,i+14);j++){const r=analyse(c.slice(0,j),bm);
+    if(!r||r.t!==t0)return'새 돌파';if(r.st==='go')return'이어짐';if(r.st==='cold')return r.why==='fail'?'실패':'만료'}
+  return'진행 중';
+}
+async function backfill(){
+  if(bfBusy||!S.rad.on)return;bfBusy=true;bfMsg='';if(!$('alogBox').hidden)paintLog();
+  try{
+    while(radBusy)await new Promise(z=>setTimeout(z,1000));   // 5분 스캔과 겹치지 않게 (OKX 요청 한도)
+    if(Date.now()-radUniAt>6e5||!radUni.length)await refreshUni();
+    const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30),ids=[...fixed,...radUni.filter(id=>!fixed.includes(id))];
+    const bm=new Map();
+    {const d=await get('/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=300');for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}
+    const add=[];let qi=0,done=0;
+    const work=async()=>{while(qi<ids.length){const id=ids[qi++];
+      try{
+        const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=5m&limit=300`);
+        const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
+        let old=null,last=null;
+        for(let i=+S.rad.rng+2;i<c.length;i++){
+          const r=analyse(c.slice(0,i+1),bm);
+          if(r&&id==='BTC-USDT-SWAP'){r.corr=null;r.btc=false}
+          if(r&&r.st==='bk'&&!r.btc&&(!old||old.t!==r.t)){
+            const at=c[i].t+3e5,busy=old&&old.st!=='cold'&&old.dir===r.dir;
+            if(!busy&&!(last&&last.dir===r.dir&&at-last.at<30*6e4)){
+              last={dir:r.dir,at};
+              const res=outcome(c,i,bm,r.t);
+              // 앱이 켜져 있어 이미 울린 알림이면 결과만 붙임
+              const hit=S.alog.find(x=>x.id===id&&x.st==='bk'&&Math.abs(x.at-at)<6e5);
+              if(hit)hit.res=res;
+              else add.push({id,st:'bk',dir:r.dir,px:c[i].c,at,t:r.t,miss:true,res,msg:`돌파 — 거래량 ${r.vr.toFixed(1)}배 · 봉 길이 ${r.rr.toFixed(1)}배`});
+            }}
+          old=r;
+        }
+      }catch(e){}
+      done++;if(done%10===0){bfMsg=`${done}/${ids.length}종목 확인`;if(!$('alogBox').hidden)$('aLogBfSt').textContent=bfMsg}
+      await new Promise(z=>setTimeout(z,60));}};
+    await Promise.all([work(),work(),work()]);
+    const wk=Date.now()-7*864e5;
+    S.alog=[...S.alog,...add].filter(x=>x.at>wk).sort((a,b)=>b.at-a.at).slice(0,1500);save();
+    bfAt=Date.now();const tm=new Date();bfMsg=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} · 놓친 돌파 ${add.length}건 추가`;
+  }catch(e){bfMsg='다시 찾기 실패'}
+  bfBusy=false;if(!$('alogBox').hidden)paintLog();draw();
+}
+$('aLogBf').onclick=()=>backfill();
 async function goAlert(x){
   alSel=x;paintLog();
   if(x.id!==S.inst)await pick(x.id);
@@ -1197,7 +1250,7 @@ function drawAlerts(){
   });
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';
 }
-function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on)paintLog()}
+function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}}
 $('radLog').onclick=()=>showLog($('alogBox').hidden);
 $('aLogX').onclick=()=>showLog(false);
 $('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;paintLog()});
