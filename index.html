@@ -1155,7 +1155,7 @@ function paintLog(){
       <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${x.miss?'<b class="ms-miss">놓침</b> ':''}${x.res?`<b class="rs rs-${RCLS[x.res]||'n'}">${x.res}</b> `:''}${esc(x.msg)}</span></div>`});
   $('aLogList').innerHTML=h||'<div class="empty">아직 알림이 없어요</div>';
   $('aLogBf').textContent=bfBusy?'다시 찾는 중…':'지난 24시간 다시 찾기';$('aLogBfSt').textContent=bfMsg;
-  $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=S.alog.find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(x)goAlert(x)});
+  $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=S.alog.find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(!x)return;if(alSel&&alSel.at===x.at&&alSel.id===x.id){alSel=null;paintLog();draw();return}goAlert(x)});
   $('aLogMk').textContent=S.alMk==='1'?'차트 표시 켬':'차트 표시 끔';$('aLogMk').classList.toggle('on',S.alMk==='1');
   $('aLogF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===alF));
 }
@@ -1252,7 +1252,7 @@ function drawAlerts(){
   });
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';
 }
-function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}}
+function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}else if(alSel){alSel=null;draw()}}
 $('radLog').onclick=()=>showLog($('alogBox').hidden);
 $('aLogX').onclick=()=>showLog(false);
 $('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;paintLog()});
