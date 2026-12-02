@@ -869,7 +869,7 @@ async function pick(id){
 }
 // 트레이딩뷰 OKX 무기한 선물 기호: BTC-USDT-SWAP → OKX:BTCUSDT.P (5분봉으로 열기)
 // 내 트레이딩뷰 레이아웃 주소(예: tradingview.com/chart/AbCd1234/)를 설정에 넣으면, 작도·지표·검은 바탕이 그대로인 내 화면에서 종목만 바꿔 열림
-const tvLayout=()=>{const m=String(S.tvL||'').match(/chart\/([A-Za-z0-9]{4,})/);return m?m[1]:''};
+function tvLayout(){const m=String(S.tvL||'').match(/chart\/([A-Za-z0-9]{4,})/);return m?m[1]:''}   // 함수 선언 — 설정 화면이 먼저 불러도 되게
 const tvSym=id=>'OKX:'+id.replace('-SWAP','').replace(/-/g,'')+'.P';
 // 넣어 둔 주소의 사이트(kr.tradingview.com 등)를 그대로 써서 한국어 화면으로 열림. 주소가 없으면 한국어 사이트
 const tvHost=()=>{const m=String(S.tvL||'').match(/https?:\/\/([a-z0-9-]+\.tradingview\.com)/i);return m?m[1].toLowerCase():'kr.tradingview.com'};
