@@ -1,6 +1,6 @@
 {
-  "name": "수량 계산기 · 레이더",
-  "short_name": "계산기",
+  "name": "플래그 레이더",
+  "short_name": "플래그 레이더",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
