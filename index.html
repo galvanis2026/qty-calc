@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="계산기">
-<title>수량 계산기</title>
+<meta name="apple-mobile-web-app-title" content="플래그 레이더">
+<title>플래그 레이더</title>
 <style>
 /*
 VOICE: 조용한 계기판. 숫자 하나(수량)만 크게.
@@ -154,7 +154,7 @@ summary{color:var(--dim);padding:4px 0}
 .ppop .pw button.on{border-color:#fff}
 .ppop .pw i{display:block;width:20px;background:#e9ecf1;border-radius:2px}
 .tbar{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px;background:#1e222d;border:1px solid #2a2e39;border-radius:6px;box-shadow:0 2px 10px #0008;z-index:5}
-.tbar[hidden],.tpop[hidden]{display:none}
+.tbar[hidden],.tpop[hidden],.tbar button[hidden]{display:none}
 .tbar button{height:32px;min-width:32px;padding:0 6px;border:0;border-radius:4px;background:transparent;color:#d1d4dc;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;position:relative}
 .tbar button:hover,.tbar button.on{background:#2a2e39}
 .tbar button.on{color:#2962ff}
@@ -169,7 +169,9 @@ summary{color:var(--dim);padding:4px 0}
 .tpop .row{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#d1d4dc;font-size:13px}
 .tpop .row.on,.tpop .row:hover{background:#2a2e39}
 .tpop .row i{display:block;width:28px;border-top:2px solid #d1d4dc}
-#tOn.on{border-color:#2962ff;color:#2962ff}
+#tOn.on,#rOn.on{border-color:#2962ff;color:#2962ff}
+#tbF u,#tbT u{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:var(--tc,#2962ff)}
+#tbF u{opacity:.55;height:2px;background:repeating-linear-gradient(90deg,var(--tc,#2962ff) 0 2px,transparent 2px 4px)}
 .alog{margin:6px 0 2px;border:1px solid var(--line);border-radius:9px;background:#0f1217;padding:6px 8px}
 .alog[hidden]{display:none}
 .alog .ah{display:flex;align-items:center;gap:6px;margin-bottom:4px}
@@ -208,7 +210,7 @@ summary{color:var(--dim);padding:4px 0}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="pbar"><button id="tOn">／ 추세선</button><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pSty" hidden aria-label="색·굵기"><i></i></button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>마무리</button></div><div class="ppop" id="ppop" hidden></div></div>
+  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="pbar"><button id="tOn">／ 추세선</button><button id="rOn">↕ 가격범위</button><button id="pOn">✎ 경로</button><button id="pUndo" hidden aria-label="점 하나 지우기">↶</button><button id="pSty" hidden aria-label="색·굵기"><i></i></button><button id="pNew" hidden>새 경로</button><button id="pDel" hidden>삭제</button><button id="pDone" class="on" hidden>마무리</button></div><div class="ppop" id="ppop" hidden></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -272,7 +274,7 @@ summary{color:var(--dim);padding:4px 0}
       <button class="btn2" id="rSave">저장하고 다시 감시</button>
     </details>
   </div>
-  <div class="rcard" id="rcard" hidden><div class="rct"><span class="rtag">레이더</span><b id="rcSym"></b><span class="lbl" id="rcTime"></span><button id="rcX" aria-label="닫기">✕</button></div><div id="rcMsg"></div><div class="lbl" style="font-size:12px">누르면 계산기 차트가 이 종목으로 바뀌어요</div></div>
+  <div class="rcard" id="rcard" hidden><div class="rct"><span class="rtag">레이더</span><b id="rcSym"></b><span class="lbl" id="rcTime"></span><button id="rcX" aria-label="닫기">✕</button></div><div id="rcMsg"></div><div class="lbl" style="font-size:12px">누르면 차트가 이 종목으로 바뀌어요</div></div>
 
   <details>
     <summary>설정</summary>
@@ -526,8 +528,9 @@ $('ppop').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pickStyle('c',b.
 $('ppop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>pickStyle('w',+b.dataset.w));
 $('pSty').onclick=()=>{$('ppop').hidden=!$('ppop').hidden;markStyle()};
 /* ---------- 추세선 (트레이딩뷰식: 두 번 찍기 또는 끌어서 그리기, 선택하면 떠 있는 툴바) ---------- */
-let tlOn=false,tA=null,tPrev=null,tsel=-1;
+let tlOn=false,tA=null,tPrev=null,tsel=-1,tKind='t';   // tKind: 't' 추세선, 'r' 가격범위
 S.tStyle={c:'#e2c044',w:1,d:0,...(S.tStyle||{})};
+S.rStyle={c:'#2962ff',w:2,f:'#2962ff',tc:'#ffffff',...(S.rStyle||{})};
 const tls=()=>{S.tls=S.tls||{};return S.tls[S.inst]=S.tls[S.inst]||[]};
 const TDASH=[[],[6,4],[1.5,3]];
 const TCOLS=['#ffffff','#9598a1','#f23645','#ff9800','#e2c044','#22b573','#00bcd4','#2962ff','#9c27b0','#e91e63'];
@@ -537,22 +540,39 @@ function tlLine(l,x1,y1,x2,y2,act){
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
   if(act){ring(x1,y1,5);ring(x2,y2,5)}
 }
+/* 가격범위 (트레이딩뷰 '가격 범위'와 같은 모양): 반투명 상자 + 위·아래 선 + 가운데 화살표 + 차이 라벨 */
+function hexA(h,a){const n=parseInt(String(h).slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function rngLabel(l){const dc=dec(spec.tickS),d=l.b.p-l.a.p,pct=l.a.p?d/l.a.p*100:0,tk=Math.round(d/(spec.tick||1));
+  return`${d.toLocaleString('en-US',{minimumFractionDigits:dc,maximumFractionDigits:dc})} (${pct.toFixed(2)}%) ${tk.toLocaleString('en-US')}`}
+function rngDraw(l,x1,y1,x2,y2,act){
+  const L=Math.min(x1,x2),R=Math.max(x1,x2),T=Math.min(y1,y2),B=Math.max(y1,y2),cx=(L+R)/2;
+  ctx.setLineDash([]);ctx.fillStyle=hexA(l.f||'#2962ff',.2);ctx.fillRect(L,T,R-L,B-T);
+  ctx.strokeStyle=l.c;ctx.lineWidth=l.w;ctx.lineCap='butt';ctx.beginPath();
+  ctx.moveTo(L,y1);ctx.lineTo(R,y1);ctx.moveTo(L,y2);ctx.lineTo(R,y2);ctx.moveTo(cx,y1);ctx.lineTo(cx,y2);ctx.stroke();
+  if(Math.abs(y2-y1)>8){const s=y2<y1?1:-1,h=Math.min(9,Math.abs(y2-y1)/2);ctx.lineJoin='miter';ctx.beginPath();ctx.moveTo(cx-h,y2+s*h);ctx.lineTo(cx,y2);ctx.lineTo(cx+h,y2+s*h);ctx.stroke()}
+  const txt=rngLabel(l);ctx.font='12px system-ui';ctx.textBaseline='middle';const tw=ctx.measureText(txt).width+16,th=22,up=l.b.p>=l.a.p;
+  const ly=up?T-th-6:B+6,bx=cx-tw/2;
+  ctx.fillStyle='rgba(42,46,57,.95)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,ly,tw,th,4);else ctx.rect(bx,ly,tw,th);ctx.fill();
+  ctx.fillStyle=l.tc||'#fff';ctx.textAlign='center';ctx.fillText(txt,cx,ly+th/2);ctx.textAlign='left';
+  if(act){ring(x1,y1,5);ring(x2,y2,5)}
+}
 function tlHit(x,y,R){
   const ls=tls();R=R||8;
   for(let k=ls.length-1;k>=0;k--){const[x1,y1]=ptXY(ls[k].a),[x2,y2]=ptXY(ls[k].b);
     if(k===tsel){if(Math.hypot(x1-x,y1-y)<R+4)return{k,j:0};if(Math.hypot(x2-x,y2-y)<R+4)return{k,j:1}}
+    if(ls[k].k==='r'){if(x>Math.min(x1,x2)-R/2&&x<Math.max(x1,x2)+R/2&&y>Math.min(y1,y2)-R/2&&y<Math.max(y1,y2)+R/2)return{k,j:-1};continue}
     if(segD(x,y,x1,y1,x2,y2)<R)return{k,j:-1}}
   return null;
 }
 function drawTLs(){
   const ls=tls(),pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw-2,H-BOT);ctx.clip();
-  ls.forEach((l,k)=>{const[x1,y1]=ptXY(l.a),[x2,y2]=ptXY(l.b);tlLine(l,x1,y1,x2,y2,k===tsel&&!tlOn)});
+  ls.forEach((l,k)=>{const[x1,y1]=ptXY(l.a),[x2,y2]=ptXY(l.b);(l.k==='r'?rngDraw:tlLine)(l,x1,y1,x2,y2,k===tsel&&!tlOn)});
   let mark=null;
   if(tlOn){
     const q=tPrev?pathSnap(tPrev.x,tPrev.y):null;
     if(q){const[x,y]=ptXY(q);ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(pw,Math.round(y)+.5);ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,H-BOT);ctx.stroke();ctx.setLineDash([])}
-    if(tA){const b=q||tA,[x1,y1]=ptXY(tA),[x2,y2]=ptXY(b);tlLine(S.tStyle,x1,y1,x2,y2,true);mark=[tA,b]}
+    if(tA){const b=q||tA,[x1,y1]=ptXY(tA),[x2,y2]=ptXY(b);if(tKind==='r')rngDraw({...S.rStyle,a:tA,b},x1,y1,x2,y2,true);else tlLine(S.tStyle,x1,y1,x2,y2,true);mark=[tA,b]}
     else if(q){const[x,y]=ptXY(q);ring(x,y,5);mark=[q]}
   }else if(tsel>=0&&ls[tsel])mark=[ls[tsel].a,ls[tsel].b];
   ctx.restore();
@@ -575,16 +595,21 @@ function axisMarks(m){
   });
   ctx.textAlign='left';
 }
-function tlHint(){$('hint').textContent=tlOn?(tA?'두 번째 점을 찍으세요':'추세선 — 첫 점을 찍으세요 (끌어서 그려도 돼요)'):'';}
+function tlHintTxt(){return tKind==='r'?(tA?'끝점을 찍으세요':'가격범위 — 시작점을 찍으세요 (끌어서 그려도 돼요)'):(tA?'두 번째 점을 찍으세요':'추세선 — 첫 점을 찍으세요 (끌어서 그려도 돼요)')}
+function tlHint(){$('hint').textContent=tlOn?tlHintTxt():'';}
 function tlUI(){
   const ls=tls();if(tsel>=ls.length)tsel=-1;
-  $('tOn').classList.toggle('on',tlOn);$('tOn').hidden=pathOn;
+  $('tOn').classList.toggle('on',tlOn&&tKind==='t');$('tOn').hidden=pathOn;
+  $('rOn').classList.toggle('on',tlOn&&tKind==='r');$('rOn').hidden=pathOn;
   const l=ls[tsel],bar=$('tbar');bar.hidden=!(l&&!tlOn&&!pathOn);if(bar.hidden){$('tpop').hidden=true;return}
+  const rg=l.k==='r';$('tbF').hidden=$('tbT').hidden=!rg;$('tbD').hidden=rg;$('tbC').title=rg?'선 색':'색';
+  if(rg){$('tbF').style.setProperty('--tc',l.f);$('tbT').style.setProperty('--tc',l.tc)}
   $('tbC').style.setProperty('--tc',l.c);$('tbW').querySelector('b').textContent=l.w+'px';
   $('tbD').querySelector('i').style.borderTopStyle=['solid','dashed','dotted'][l.d||0];
   $('tbL').classList.toggle('on',!!l.lock);$('tbL').innerHTML=l.lock?ICO.lock:ICO.unlock;
 }
-function setTL(on){
+function setTL(on,kind){
+  if(kind)tKind=kind;
   if(on){if(pathOn)setPath(false);sel=-1;pathUI()}
   tlOn=on;tA=null;tPrev=null;if(on)tsel=-1;$('tpop').hidden=true;tlUI();tlHint();draw();
 }
@@ -592,7 +617,7 @@ function selTL(k){tsel=k;if(k>=0&&sel>=0){sel=-1;pathUI()}$('tpop').hidden=true;
 function finishTL(q){
   const[x1,y1]=ptXY(tA),[x2,y2]=ptXY(q);
   if(Math.hypot(x2-x1,y2-y1)<4){tPrev=null;draw();return}   // 같은 자리면 두 번째 점을 기다림
-  const ls=tls();ls.push({a:tA,b:q,c:S.tStyle.c,w:S.tStyle.w,d:S.tStyle.d});
+  const ls=tls(),R=S.rStyle;ls.push(tKind==='r'?{k:'r',a:tA,b:q,c:R.c,w:R.w,f:R.f,tc:R.tc}:{a:tA,b:q,c:S.tStyle.c,w:S.tStyle.w,d:S.tStyle.d});
   tlOn=false;tA=null;tPrev=null;tsel=ls.length-1;save();tlUI();tlHint();draw();
 }
 const ICO={
@@ -600,26 +625,30 @@ const ICO={
   clone:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M12 6V4.5A1.5 1.5 0 0 0 10.5 3h-6A1.5 1.5 0 0 0 3 4.5v6A1.5 1.5 0 0 0 4.5 12H6"/></svg>',
   lock:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="8" width="10" height="7" rx="1.5"/><path d="M6 8V6a3 3 0 0 1 6 0v2"/></svg>',
   unlock:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="8" width="10" height="7" rx="1.5"/><path d="M6 8V6a3 3 0 0 1 5.8-1"/></svg>',
+  fill:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 8.5L8.5 4l5 5-4.5 4.5z"/><path d="M6.5 6L5 4.5"/><path d="M14.5 11.5s1.3 1.6 1.3 2.4a1.3 1.3 0 0 1-2.6 0c0-.8 1.3-2.4 1.3-2.4z" fill="currentColor"/></svg>',
+  text:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 4.5h10M9 4.5V15M7 15h4"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>'
 };
-$('tbar').innerHTML=`<button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbK" title="클론(복사)">${ICO.clone}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbX" title="삭제">${ICO.trash}</button>`;
-function tStyle(k,v){const l=tls()[tsel];if(!l)return;l[k]=v;S.tStyle[k]=v;save();tlUI();draw()}
+$('tbar').innerHTML=`<button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbK" title="클론(복사)">${ICO.clone}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbX" title="삭제">${ICO.trash}</button>`;
+function tStyle(k,v){const l=tls()[tsel];if(!l)return;l[k]=v;(l.k==='r'?S.rStyle:S.tStyle)[k]=v;save();tlUI();draw()}
 function tPop(kind){
   const p=$('tpop'),l=tls()[tsel];if(!l)return;
   if(!p.hidden&&p.dataset.k===kind){p.hidden=true;return}
   p.dataset.k=kind;
-  p.innerHTML=kind==='c'?'<div class="tcs">'+TCOLS.map(c=>`<button data-v="${c}" class="${c===l.c?'on':''}" style="background:${c}"></button>`).join('')+'</div>'
+  const isC=kind==='c'||kind==='f'||kind==='tc';
+  p.innerHTML=isC?'<div class="tcs">'+TCOLS.map(c=>`<button data-v="${c}" class="${c===l[kind]?'on':''}" style="background:${c}"></button>`).join('')+'</div>'
     :kind==='w'?TWS.map(w=>`<button data-v="${w}" class="row ${w===l.w?'on':''}"><i style="border-top-width:${w}px"></i>${w}px</button>`).join('')
     :['라인','대쉬 라인','도트 라인'].map((n,d)=>`<button data-v="${d}" class="row ${d===(l.d||0)?'on':''}"><i style="border-top-style:${['solid','dashed','dotted'][d]}"></i>${n}</button>`).join('');
-  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{tStyle(kind,kind==='c'?b.dataset.v:+b.dataset.v);p.hidden=true});
-  const r=$('tb'+{c:'C',w:'W',d:'D'}[kind]).getBoundingClientRect(),f=$('fig').getBoundingClientRect();
+  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{tStyle(kind,isC?b.dataset.v:+b.dataset.v);p.hidden=true});
+  const r=$('tb'+{c:'C',w:'W',d:'D',f:'F',tc:'T'}[kind]).getBoundingClientRect(),f=$('fig').getBoundingClientRect();
   p.style.left=Math.max(4,r.left-f.left)+'px';p.hidden=false;
 }
-$('tbC').onclick=()=>tPop('c');$('tbW').onclick=()=>tPop('w');$('tbD').onclick=()=>tPop('d');
+$('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=()=>tPop('tc');$('tbW').onclick=()=>tPop('w');$('tbD').onclick=()=>tPop('d');
 $('tbK').onclick=()=>{const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,sh=q=>({t:q.t+3*bm,p:q.p});ls.push({...l,a:sh(l.a),b:sh(l.b),lock:false});selTL(ls.length-1);save();msg('복사본을 만들었어요 — 끌어서 옮기세요')};
 $('tbL').onclick=()=>{const l=tls()[tsel];if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
-$('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg('추세선을 지웠어요')};
-$('tOn').onclick=()=>setTL(!tlOn);
+$('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;const rg=ls[tsel].k==='r';ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg(rg?'가격범위를 지웠어요':'추세선을 지웠어요')};
+$('tOn').onclick=()=>setTL(!(tlOn&&tKind==='t'),'t');
+$('rOn').onclick=()=>setTL(!(tlOn&&tKind==='r'),'r');
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(pathOn)finishPath();else if(sel>=0){sel=-1;pathUI();draw()}}
@@ -791,7 +820,7 @@ function paint(){
   $('rowE').classList.toggle('act',armed==='en');$('rowS').classList.toggle('act',armed==='sl');$('aE').classList.toggle('on',armed==='en');$('aS').classList.toggle('on',armed==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=tlOn?(tA?'두 번째 점을 찍으세요':'추세선 — 첫 점을 찍으세요 (끌어서 그려도 돼요)'):pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'진입 찍기 / 손절 찍기를 누른 뒤 차트를 찍으세요';
+  $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'진입 찍기 / 손절 찍기를 누른 뒤 차트를 찍으세요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
   if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
