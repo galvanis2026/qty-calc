@@ -36,6 +36,16 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
 .chips button.on{border-color:var(--en);color:var(--en)}
+.chips .ch{width:100%;display:flex;align-items:center;gap:8px;font-size:12px;color:#8b92a0;margin-top:2px}
+.chips .ch:first-child{margin-top:0}
+.chips .ch .sp{flex:1}
+.chips .ch button{height:26px;padding:0 10px;font-size:12px;color:#c9ced8}
+.chips .ch button.edon{border-color:#f5c400;color:#f5c400}
+.chips button.fav{border-color:#5a4a12}
+.chips.ed button[data-id]{border-style:dashed}
+.chips.ed button.fav[data-id]::after{content:' ×';color:#ff6b6b}
+.chips.ed button.rec[data-id]::after{content:' ★';color:#f5c400}
+.chips .none{font-size:12px;color:#6b7280;padding:6px 2px}
 .okxb{height:30px;padding:0 9px;border-radius:9px;border:1px solid #3a3d45;background:#11141a;color:#d1d4dc;font-size:12px;font-weight:700}
 .top button{white-space:nowrap}@media (max-width:480px){.top{gap:4px}.okxb{padding:0 6px}.seg button{padding:0 6px}.sym{padding:0 6px}}.tvb{color:#7ea6ff!important}.prb{color:#f5b301!important;border-color:#5a4a1a!important}.ri .okx.tv{color:#7ea6ff}
 .ri .okx{font-size:11px;font-weight:700;color:#d1d4dc;border:1px solid #3a3d45;border-radius:6px;padding:1px 6px;margin-left:6px;background:#11141a}
@@ -1043,13 +1053,28 @@ $('sTvL').oninput=()=>{S.tvL=$('sTvL').value.trim();save();tvMsg()};
 $('sPNum').value=S.pNum||'0';$('sPNum').onchange=()=>{S.pNum=$('sPNum').value;save();draw()};
 
 /* ---------- 종목 ---------- */
-const DEFSYM=['BTC','ETH','SOL','XRP','DOGE'];
+// 즐겨찾기(★)는 직접 넣고 빼는 고정 목록, 그 아래 최근 본 종목
+let favEd=false;
 const norm=v=>{v=v.trim().toUpperCase().replace(/\s+/g,'');if(!v)return'';if(v.endsWith('-SWAP'))return v;if(v.includes('-'))return v+'-SWAP';return v+'-USDT-SWAP'};
 const short=id=>id.replace('-USDT-SWAP','').replace('-SWAP','');
 function chips(){
-  const list=[...new Set([...(S.recent||[]),...DEFSYM.map(norm)])].slice(0,10);
-  $('pChips').innerHTML=list.map(id=>`<button data-id="${id}" class="${id===S.inst?'on':''}">${short(id)}</button>`).join('');
-  $('pChips').querySelectorAll('button').forEach(b=>b.onclick=()=>pick(b.dataset.id));
+  if(!Array.isArray(S.fav))S.fav=['BTC-USDT-SWAP'];
+  const fav=S.fav,rec=(S.recent||[]).filter(x=>!fav.includes(x)).slice(0,6);
+  const btn=(id,k)=>`<button data-id="${id}" class="${k}${id===S.inst?' on':''}">${short(id)}</button>`;
+  const box=$('pChips');box.classList.toggle('ed',favEd);
+  box.innerHTML=
+    `<div class="ch"><span>★ 즐겨찾기</span><span class="sp"></span><button id="favEd" class="${favEd?'edon':''}">${favEd?'완료':'편집'}</button></div>`+
+    (fav.length?fav.map(id=>btn(id,'fav')).join(''):'<div class="none">편집을 눌러 최근 종목을 ★로 넣으세요</div>')+
+    (rec.length?`<div class="ch"><span>최근 본 종목</span><span class="sp"></span>${favEd?'<button id="recClr">최근 비우기</button>':''}</div>`+rec.map(id=>btn(id,'rec')).join(''):'')+
+    (favEd?'<div class="none">편집 중 — ★ 종목을 누르면 빼고, 최근 종목을 누르면 ★에 넣어요</div>':'');
+  box.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;
+    if(!favEd){pick(id);return}
+    if(S.fav.includes(id))S.fav=S.fav.filter(x=>x!==id);else S.fav=[...S.fav,id];
+    save();chips();
+  });
+  $('favEd').onclick=()=>{favEd=!favEd;chips()};
+  if($('recClr'))$('recClr').onclick=()=>{S.recent=S.recent.filter(x=>x===S.inst);save();chips()};
 }
 async function pick(id){
   if(!id)return;const prev=S.inst;S.inst=id;$('pMsg').textContent='불러오는 중…';
