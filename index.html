@@ -37,7 +37,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .chips button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
 .chips button.on{border-color:var(--en);color:var(--en)}
 .okxb{height:30px;padding:0 9px;border-radius:9px;border:1px solid #3a3d45;background:#11141a;color:#d1d4dc;font-size:12px;font-weight:700}
-.tvb{color:#7ea6ff!important}.ri .okx.tv{color:#7ea6ff}
+.top button{white-space:nowrap}@media (max-width:480px){.top{gap:4px}.okxb{padding:0 6px}.seg button{padding:0 6px}.sym{padding:0 6px}}.tvb{color:#7ea6ff!important}.prb{color:#f5b301!important;border-color:#5a4a1a!important}.ri .okx.tv{color:#7ea6ff}
 .ri .okx{font-size:11px;font-weight:700;color:#d1d4dc;border:1px solid #3a3d45;border-radius:6px;padding:1px 6px;margin-left:6px;background:#11141a}
 .last{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
 html,body{height:100%}
@@ -232,7 +232,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
     <div class="seg" id="bars">
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
-    <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button>
+    <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍 ↗</button>
     <span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
@@ -1079,6 +1079,13 @@ function openOKX(id){
   if(ANDROID&&BPKG[b]){location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;'+(COMP[b]?'component='+COMP[b]+';':'')+'package='+BPKG[b]+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
   const w=window.open(url,'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=url;
 }
+// 프랍(Breakout) 터미널 — 폰은 로그인 유지되는 크롬으로 열기
+const PROP_URL='https://trade.breakoutprop.com/';
+function openProp(){
+  if(ANDROID){location.href='intent://'+PROP_URL.replace(/^https:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(PROP_URL)+';end';return}
+  const w=window.open(PROP_URL,'breakoutProp');if(w)try{w.focus()}catch(e){}else location.href=PROP_URL;
+}
+$('propGo').onclick=openProp;
 $('okxGo').onclick=()=>openOKX(S.inst);$('tvGo').onclick=()=>openTV(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
