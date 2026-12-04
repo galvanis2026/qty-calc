@@ -335,6 +335,8 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <span class="lbl">화면 배치</span><select id="sLay"><option value="auto">자동 (넓으면 좌우)</option><option value="row">좌우 (차트 | 레이더)</option><option value="col">위아래 (차트 위, 레이더 아래)</option></select>
       <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱</option><option value="appc">OKX 앱 + 종목명 복사</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
       <span class="lbl">TV 열 곳 (폰)</span><select id="sTvB"><option value="app">트레이딩뷰 앱</option><option value="web">브라우저 (예전 방식)</option></select>
+      <span class="lbl" style="grid-column:1/-1">OKX 크롬 열기 시험 <small style="opacity:.7">(왼쪽에 크롬 OKX를 띄우고 1~4 — 지금 차트 종목으로)</small></span>
+      <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap" id="okxTest"><button class="okxb" data-t="1">1</button><button class="okxb" data-t="2">2</button><button class="okxb" data-t="3">3</button><button class="okxb" data-t="4">4</button></div>
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
       <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
@@ -1211,6 +1213,15 @@ function openProp(){
   const w=window.open(PROP_URL,'breakoutProp');if(w)try{w.focus()}catch(e){}else location.href=PROP_URL;
 }
 $('propGo').onclick=openProp;
+// OKX 크롬 열기 시험 (12/5) — 레이더(크롬 설치 앱) 안 작은 창이 아니라 진짜 크롬으로 보내기. 성공 번호 확인 후 지울 것
+document.querySelectorAll('#okxTest [data-t]').forEach(b=>b.onclick=()=>{
+  const url=okxUrl(S.inst||'BTC-USDT-SWAP'),h=url.replace(/^https:\/\//,''),F='launchFlags=0x10000000;';
+  const T={1:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'component=com.android.chrome/com.google.android.apps.chrome.Main;package=com.android.chrome;end',
+           2:'googlechrome://navigate?url='+encodeURIComponent(url),
+           3:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'package=com.android.chrome;S.com.android.browser.application_id=flagradar;end',
+           4:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'package=com.sec.android.app.sbrowser;end'};
+  location.href=T[b.dataset.t];
+});
 $('okxGo').onclick=()=>openOKX(S.inst);$('tvGo').onclick=()=>openTV(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
