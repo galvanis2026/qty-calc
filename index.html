@@ -233,7 +233,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 #aLogList{max-height:420px;overflow:auto}
 .alog .af2{display:flex;align-items:center;gap:8px;margin:0 0 4px}.alog .af2 span{font-size:11px;color:var(--dim)}
 .alog .ms b{font-weight:800;padding:0 5px;border-radius:4px;margin-right:2px}
-.ms-miss{background:#2a2e39;color:#c9ccd4}.rs-go{background:#173a26;color:var(--up)}.rs-fail{background:#3a1717;color:#ff6b6b}.rs-n{background:#22252c;color:var(--dim)}
+.ms-miss{background:#2a2e39;color:#c9ccd4}.ms-srv{background:#1c2a44;color:#7fa7ff}.rs-go{background:#173a26;color:var(--up)}.rs-fail{background:#3a1717;color:#ff6b6b}.rs-n{background:#22252c;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -290,7 +290,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
-    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="ew">주목</button></div><div class="af2"><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
+    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
@@ -1395,7 +1395,38 @@ function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on
 /* ---------- 알림 내역: 울린 알림을 저장해 두고, 누르면 그 종목 차트의 그 시각·가격으로 이동 ---------- */
 S.alog=S.alog||[];S.alMk=S.alMk||'1';
 var alF='all',alSel=null;
-var ALAB={bk:'돌파',pb:'되돌림',ew:'주목'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400'};
+var ALAB={bk:'돌파',pb:'되돌림',ew:'주목',st:'계단',flag:'플래그',mood:'분위기'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400',st:'#ff9800',flag:'#2962ff',mood:'#9598a1'};
+/* ---------- 서버 레이더 기록: 24시간 도는 서버(AWS)의 기록을 받아 알림 내역·차트에 함께 표시 ---------- */
+S.srv=S.srv||'https://15-165-81-116.sslip.io';
+var SV=[],svTs=0,svAt=0,svErr='',svBusy=false;
+function svMap(e){
+  const st={bk:'bk',stair:'st',flag:'flag',mood:'mood',ew:'ew'}[e.kind];if(!st||!e.id)return null;
+  const at=(st==='bk'||st==='st'||st==='mood')&&e.bt?e.bt+3e5:e.ts*1000;
+  const msg=st==='bk'?`돌파 — 거래량 ${(+e.vr||0).toFixed(1)}배 · 봉 길이 ${(+e.rr||0).toFixed(1)}배${e.top?' · 변동률 상위':''}`
+    :st==='st'?`계단 ${e.dir>0?'상승':'하락'} — 이동 ${e.mv??'?'}배${e.mood?' · BTC 판단용':''}`
+    :st==='flag'?'플래그 시작 — 신호봉은 직접 확인':st==='mood'?'분위기 돌파 — BTC 판단용':(e.msg||'1분 조기 경보')+(e.sent?' · 텔레그램 보냄':'');
+  return{id:e.id,st,dir:e.dir,px:e.px==null?null:+e.px,at,msg,t:e.bt||null,srv:1,k:`${e.ts}|${e.kind}|${e.id}`};
+}
+async function svFetch(){
+  if(!S.srv||svBusy)return;svBusy=true;
+  try{
+    const since=svTs?svTs-60:Math.floor(Date.now()/1000)-7*86400;
+    const r=await fetch(S.srv.replace(/\/$/,'')+'/api/history?since='+since,{cache:'no-store'});const j=await r.json();
+    const have=new Set(SV.map(x=>x.k)),wk=Date.now()-7*864e5;
+    (j.events||[]).forEach(e=>{const m=svMap(e);if(m&&!have.has(m.k)){SV.push(m);have.add(m.k)}if(e.ts>svTs)svTs=e.ts});
+    SV=SV.filter(x=>x.at>wk).sort((a,b)=>b.at-a.at).slice(0,4000);svAt=Date.now();svErr='';
+  }catch(e){svErr='서버 연결 안 됨'}
+  svBusy=false;if(!$('alogBox').hidden)paintLog();draw();
+}
+// 앱 기록 + 서버 기록 (같은 알림이 겹치면 앱 기록을 남김 — 1시간 결과가 붙어 있어서)
+function allLog(){
+  if(!SV.length)return S.alog;
+  const loc=S.alog,dup=x=>loc.some(a=>a.id===x.id&&a.st===x.st&&Math.abs(a.at-x.at)<(x.st==='ew'?3*6e4:6e5));
+  return[...loc,...SV.filter(x=>!dup(x))].sort((a,b)=>b.at-a.at);
+}
+setInterval(()=>{if(!document.hidden)svFetch()},6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)svFetch()});
+setTimeout(svFetch,1500);
 function logAlert(id,r){
   const wk=Date.now()-7*864e5;
   S.alog=[{id,st:r.st,dir:r.dir,px:r.px==null?null:+r.px,at:Date.now(),msg:r.msg||'',t:r.t||null},...S.alog.filter(x=>x.at>wk)].slice(0,1500);
@@ -1403,17 +1434,18 @@ function logAlert(id,r){
 }
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function paintLog(){
-  const L=S.alog.filter(x=>alF==='all'||(alF==='cur'?x.id===S.inst:alF==='miss'?x.miss:x.st===alF));
+  const L=allLog().filter(x=>alF==='all'||(alF==='cur'?x.id===S.inst:alF==='miss'?x.miss:x.st===alF));
   let day='',h='';
   L.forEach(x=>{const d=new Date(x.at),dk=`${d.getMonth()+1}월 ${d.getDate()}일`;
     if(dk!==day){day=dk;h+=`<div class="ad">${dk}</div>`}
     const on=alSel&&alSel.at===x.at&&alSel.id===x.id;
     h+=`<div class="ae${on?' on':''}" data-at="${x.at}" data-id="${esc(x.id)}"><span class="tm">${hm(x.at)}</span>
       <span class="nm">${esc(short(x.id))} ${x.dir>0?'▲':'▼'}<span class="k" style="background:${ACOL[x.st]||'#999'}">${ALAB[x.st]||x.st}</span></span>
-      <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${x.miss?'<b class="ms-miss">놓침</b> ':''}${x.res?`<b class="rs rs-${RCLS[x.res]||'n'}">${x.res}</b> `:''}${esc(x.msg)}</span></div>`});
+      <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${x.srv?'<b class="ms-srv">서버</b> ':''}${x.miss?'<b class="ms-miss">놓침</b> ':''}${x.res?`<b class="rs rs-${RCLS[x.res]||'n'}">${x.res}</b> `:''}${esc(x.msg)}</span></div>`});
   $('aLogList').innerHTML=h||'<div class="empty">아직 알림이 없어요</div>';
   $('aLogBf').textContent=bfBusy?'다시 찾는 중…':'지난 24시간 다시 찾기';$('aLogBfSt').textContent=bfMsg;
-  $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=S.alog.find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(!x)return;if(alSel&&alSel.at===x.at&&alSel.id===x.id){alSel=null;paintLog();draw();return}goAlert(x)});
+  $('aLogSv').textContent=svErr?'⚠ '+svErr:svAt?`서버 기록 ${hm(svAt)} 받음 · ${SV.length}건`:'서버 기록 받는 중…';$('aLogSv').style.color=svErr?'#f23645':'#22b573';
+  $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=allLog().find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(!x)return;if(alSel&&alSel.at===x.at&&alSel.id===x.id){alSel=null;paintLog();draw();return}goAlert(x)});
   $('aLogMk').textContent=S.alMk==='1'?'차트 표시 켬':'차트 표시 끔';$('aLogMk').classList.toggle('on',S.alMk==='1');
   $('aLogF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===alF));
 }
@@ -1491,7 +1523,7 @@ function drawRadMark(){
 function drawAlerts(){
   if(!C.length)return;const pw=plotW(),bm=BMS[S.bar]||3e5;
   if(typeof ACOL==='undefined'||!S.alog)return;
-  const L=S.alog.filter(x=>x.id===S.inst&&x.at>=C[0].t&&x.at<=C[C.length-1].t+bm&&(S.alMk==='1'||(alSel&&alSel.at===x.at)));
+  const L=allLog().filter(x=>x.id===S.inst&&x.at>=C[0].t&&x.at<=C[C.length-1].t+bm&&(S.alMk==='1'||(alSel&&alSel.at===x.at)));
   if(!L.length)return;
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw-2,H-BOT);ctx.clip();
   L.forEach(x=>{
@@ -1510,7 +1542,7 @@ function drawAlerts(){
   });
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';
 }
-function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}else if(alSel){alSel=null;draw()}}
+function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();svFetch();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}else if(alSel){alSel=null;draw()}}
 $('radLog').onclick=()=>showLog($('alogBox').hidden);
 $('aLogX').onclick=()=>showLog(false);
 $('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;paintLog()});
