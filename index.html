@@ -334,6 +334,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">화면 배치</span><select id="sLay"><option value="auto">자동 (넓으면 좌우)</option><option value="row">좌우 (차트 | 레이더)</option><option value="col">위아래 (차트 위, 레이더 아래)</option></select>
       <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
+      <span class="lbl">TV 열 곳 (폰)</span><select id="sTvB"><option value="app">트레이딩뷰 앱</option><option value="web">브라우저 (예전 방식)</option></select>
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
       <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
@@ -1138,6 +1139,7 @@ $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
 $('sMag').onchange=()=>{S.mag=$('sMag').value;save()};
 if(!S.okxB2){S.okxB2=1;if(/Android/i.test(navigator.userAgent))S.okxB='app';try{save()}catch(e){}}
 $('sOkxB').value=S.okxB||(/Android/i.test(navigator.userAgent)?'app':'def');$('sOkxB').onchange=()=>{S.okxB=$('sOkxB').value;save()};
+$('sTvB').value=S.tvB||(/Android/i.test(navigator.userAgent)?'app':'web');$('sTvB').onchange=()=>{S.tvB=$('sTvB').value;save()};
 $('sTvL').value=S.tvL||'';
 const tvMsg=()=>{$('sTvMsg').textContent=S.tvL?(tvLayout()?`✓ 내 화면(${tvLayout()})으로 열려요`:'주소에서 화면 번호를 못 찾았어요. 주소창의 /chart/ 뒤 부분이 들어간 주소를 붙여 넣어 주세요'):'비워두면 새 기본 차트로 열려요'};tvMsg();
 $('sTvL').oninput=()=>{S.tvL=$('sTvL').value.trim();save();tvMsg()};
@@ -1183,7 +1185,13 @@ const tvHost=()=>{const m=String(S.tvL||'').match(/https?:\/\/([a-z0-9-]+\.tradi
 const tvUrl=id=>{const L=tvLayout(),h=tvHost();
   return L?`https://${h}/chart/${L}/?symbol=${encodeURIComponent(tvSym(id))}`
           :`https://${h}/chart/?symbol=`+encodeURIComponent(tvSym(id))+'&interval='+(S.bar==='1m'?'1':S.bar==='15m'?'15':'5')};
-function openTV(id){const w=window.open(tvUrl(id),'tvChart');if(w)try{w.focus()}catch(e){}else location.href=tvUrl(id)}
+// 폰: 트레이딩뷰 앱으로 보내기 — 분할화면 반대쪽에 트뷰 앱이 떠 있으면 그 창이 이 종목으로 바뀜 (앱이 없으면 브라우저로)
+const TV_PKG='com.tradingview.tradingviewapp';
+function openTV(id){
+  const url=tvUrl(id);
+  if(ANDROID&&(S.tvB||'app')==='app'){const u=url.replace(/^https:\/\/[a-z0-9-]+\.tradingview\.com/i,'www.tradingview.com');
+    location.href='intent://'+u+'#Intent;scheme=https;action=android.intent.action.VIEW;package='+TV_PKG+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
+  const w=window.open(url,'tvChart');if(w)try{w.focus()}catch(e){}else location.href=url}
 const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
 // 폰(안드로이드)에서는 로그인해 둔 브라우저 앱으로 직접 열기 — 계산기 앱 안의 창은 OKX 로그인이 따로라서
 const ANDROID=/Android/i.test(navigator.userAgent);
