@@ -926,7 +926,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY<H-BOT?'ns-resize':e.offsetY>H-BOT?'ew-resize':'crosshair'}
-  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor='default'}   // 작도 위·끝점 위·끄는 중 모두 기본 화살표 (트레이딩뷰와 같음)
+  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(bAt(e.offsetX,e.offsetY));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
@@ -945,7 +945,7 @@ cv.addEventListener('pointermove',e=>{
   if(g.type==='pmove'&&g.moved){const a=paths()[g.k],bm=BMS[S.bar]||3e5,di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/PH();
     if(a){a.p=g.orig.map(q=>({t:q.t+di*bm,p:rt(q.p+dp)}));draw()}return}
   if(g.type==='tdraw'){tPrev={x:e.offsetX,y:e.offsetY};if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;draw();return}
-  if(g.type==='tmove'||g.type==='tend'){cv.style.cursor='default';
+  if(g.type==='tmove'||g.type==='tend'){cv.style.cursor=g.type==='tmove'?'pointer':'default';
     if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<=4)return;g.moved=true;const l=tls()[g.k];if(!l)return;
     if(g.type==='tend')l[g.j?'b':'a']=pathSnap(e.offsetX,e.offsetY);
     else{const di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/PH();shiftDraw(l,di,dp,{a:g.a0,b:g.b0,pts:g.pts0})}
