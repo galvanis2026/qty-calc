@@ -333,10 +333,8 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <span class="lbl">자석 시 봉 바깥 틱</span><input id="sT" type="number" inputmode="numeric" min="0">
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">화면 배치</span><select id="sLay"><option value="auto">자동 (넓으면 좌우)</option><option value="row">좌우 (차트 | 레이더)</option><option value="col">위아래 (차트 위, 레이더 아래)</option></select>
-      <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱</option><option value="appc">OKX 앱 + 종목명 복사</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
+      <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱 (종목명 복사)</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
       <span class="lbl">TV 열 곳 (폰)</span><select id="sTvB"><option value="app">트레이딩뷰 앱</option><option value="web">브라우저 (예전 방식)</option></select>
-      <span class="lbl" style="grid-column:1/-1">OKX 크롬 열기 시험 <small style="opacity:.7">(왼쪽에 크롬 OKX를 띄우고 1~4 — 지금 차트 종목으로)</small></span>
-      <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap" id="okxTest"><button class="okxb" data-t="1">1</button><button class="okxb" data-t="2">2</button><button class="okxb" data-t="3">3</button><button class="okxb" data-t="4">4</button></div>
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
       <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
@@ -1191,7 +1189,8 @@ const tvUrl=id=>{const L=tvLayout(),h=tvHost();
 const TV_PKG='com.tradingview.tradingviewapp';
 function openTV(id){
   const url=tvUrl(id);
-  if(ANDROID&&(S.tvB||'app')==='app'){const u=url.replace(/^https:\/\/[a-z0-9-]+\.tradingview\.com/i,'www.tradingview.com');
+  // 앱에는 레이아웃 주소(/chart/ID/)를 주면 '뷰 온리 모드'로 열림 → 레이아웃 없이 종목만 넘겨서 지금 보던 차트의 종목만 바꾸기
+  if(ANDROID&&(S.tvB||'app')==='app'){const u='www.tradingview.com/chart/?symbol='+encodeURIComponent(tvSym(id));
     location.href='intent://'+u+'#Intent;scheme=https;action=android.intent.action.VIEW;package='+TV_PKG+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
   const w=window.open(url,'tvChart');if(w)try{w.focus()}catch(e){}else location.href=url}
 const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
@@ -1200,8 +1199,8 @@ const ANDROID=/Android/i.test(navigator.userAgent);
 const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
 function openOKX(id){
   const url=okxUrl(id),b=S.okxB||(ANDROID?'app':'def');
-  if(ANDROID&&b==='appc'){const nm=id.replace(/-USDT-SWAP$/,'');try{navigator.clipboard.writeText(nm)}catch(e){}msg(nm+' 복사됨 — OKX 앱 검색창에 붙여넣기');location.href='okx://';return}
-  if(ANDROID&&b==='app'){location.href='okx://';return}  // OKX 앱 열기 (시험 4번 방식) — 앱 첫 화면으로 열림
+  // OKX 앱: 종목 화면으로 바로 가는 주소가 없어서(12/5 시험 모두 실패) 종목명을 복사해 두고 앱을 엶 → 앱 검색창에 붙여넣기
+  if(ANDROID&&(b==='app'||b==='appc')){const nm=id.replace(/-USDT-SWAP$/,'');try{navigator.clipboard.writeText(nm)}catch(e){}msg(nm+' 복사됨 — OKX 앱 검색창에 붙여넣기');location.href='okx://';return}  // OKX 앱 열기 (시험 4번 방식) — 앱 첫 화면으로 열림
   const COMP={ch:'com.android.chrome/com.google.android.apps.chrome.Main'};
   if(ANDROID&&BPKG[b]){location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;'+(COMP[b]?'component='+COMP[b]+';':'')+'package='+BPKG[b]+';S.browser_fallback_url='+encodeURIComponent(url)+';end';return}
   const w=window.open(url,'okxTrade');if(w)try{w.focus()}catch(e){}else location.href=url;
@@ -1213,15 +1212,6 @@ function openProp(){
   const w=window.open(PROP_URL,'breakoutProp');if(w)try{w.focus()}catch(e){}else location.href=PROP_URL;
 }
 $('propGo').onclick=openProp;
-// OKX 크롬 열기 시험 (12/5) — 레이더(크롬 설치 앱) 안 작은 창이 아니라 진짜 크롬으로 보내기. 성공 번호 확인 후 지울 것
-document.querySelectorAll('#okxTest [data-t]').forEach(b=>b.onclick=()=>{
-  const url=okxUrl(S.inst||'BTC-USDT-SWAP'),h=url.replace(/^https:\/\//,''),F='launchFlags=0x10000000;';
-  const T={1:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'component=com.android.chrome/com.google.android.apps.chrome.Main;package=com.android.chrome;end',
-           2:'googlechrome://navigate?url='+encodeURIComponent(url),
-           3:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'package=com.android.chrome;S.com.android.browser.application_id=flagradar;end',
-           4:'intent://'+h+'#Intent;scheme=https;action=android.intent.action.VIEW;'+F+'package=com.sec.android.app.sbrowser;end'};
-  location.href=T[b.dataset.t];
-});
 $('okxGo').onclick=()=>openOKX(S.inst);$('tvGo').onclick=()=>openTV(S.inst);
 $('instL').onclick=()=>{$('picker').classList.toggle('open');chips();if($('picker').classList.contains('open'))$('pIn').focus()};
 $('pGo').onclick=()=>pick(norm($('pIn').value));
