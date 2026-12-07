@@ -24,7 +24,7 @@ LAYOUT: 팝업 창 한 기둥 — 차트, 두 가격 줄, 결과.
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:440px;margin:0 auto;padding:6px 6px 8px}
 .top{display:flex;gap:6px;align-items:center;margin-bottom:6px;position:relative}
-.sndp{background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;margin:6px 0;display:flex;flex-direction:column;gap:8px;font-size:13px}.sndr{display:flex;gap:8px;align-items:center}.sndr input[type=range]{flex:1}.sndr b,.sndr i{min-width:42px;text-align:right;font-style:normal}.sndk span{min-width:92px;color:#9598a1}#sndBtn.on{color:#f5d10b}
+.rad{position:relative}.sndp{position:absolute;top:40px;right:8px;z-index:70;width:250px;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:12px;box-shadow:0 8px 24px #000a}.sndp[hidden]{display:none}.sndh{display:flex;align-items:center;gap:6px}.sndh b{flex:1}.sndx{background:none;border:0;color:#9598a1;font-size:15px;cursor:pointer;padding:0 2px}.sndr{display:flex;gap:6px;align-items:center}.sndr input[type=range]{flex:1;min-width:0;height:18px}.sndr b,.sndr i{min-width:34px;text-align:right;font-style:normal}.sndk span{min-width:66px;color:#9598a1}.sndt button{flex:1;padding:3px 0;font-size:11px}#sndBtn.on{color:#f5d10b}
 .imenu{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;min-width:200px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px}.imh{font-weight:700;margin-bottom:8px}.imr{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.imb{margin-top:8px;width:100%}.iset .tr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}.iset input[type=number]{width:70px}.ibtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ibtn .ok{background:#2962ff;color:#fff}
 .seg{display:flex;background:#11141a;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
@@ -304,12 +304,12 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
     <div class="sndp" id="sndPop" hidden>
-      <div class="sndr"><button class="sm2" id="sndMute"></button><input type="range" id="sndRng" min="0" max="200" step="5"><b id="sndPct"></b></div>
-      <div class="sndr sndk"><span>돌파</span><input type="range" data-sk="bk" min="0" max="200" step="5"><i data-sv="bk"></i></div>
-      <div class="sndr sndk"><span>플래그·되돌림</span><input type="range" data-sk="pb" min="0" max="200" step="5"><i data-sv="pb"></i></div>
-      <div class="sndr sndk"><span>주목 (1분)</span><input type="range" data-sk="ew" min="0" max="200" step="5"><i data-sv="ew"></i></div>
-      <div class="sndr"><button class="sm2" id="sndT1">돌파 듣기</button><button class="sm2" id="sndT2">플래그 듣기</button><button class="sm2" id="sndT3">주목 듣기</button></div>
-      <div class="lbl" style="font-size:11px">전체 크기 × 종류별 크기. 100% = 예전 「크게」. 휴대폰·PC 자체 볼륨도 함께 확인하세요.</div>
+      <div class="sndh"><b>알림 소리</b><button class="sm2" id="sndMute"></button><button class="sndx" id="sndX" aria-label="닫기">✕</button></div>
+      <div class="sndr"><span style="min-width:66px">전체</span><input type="range" id="sndRng" min="0" max="100" step="1"><b id="sndPct"></b></div>
+      <div class="sndr sndk"><span>돌파</span><input type="range" data-sk="bk" min="0" max="100" step="1"><i data-sv="bk"></i></div>
+      <div class="sndr sndk"><span>플래그</span><input type="range" data-sk="pb" min="0" max="100" step="1"><i data-sv="pb"></i></div>
+      <div class="sndr sndk"><span>주목 1분</span><input type="range" data-sk="ew" min="0" max="100" step="1"><i data-sv="ew"></i></div>
+      <div class="sndr sndt"><button class="sm2" id="sndT1">돌파</button><button class="sm2" id="sndT2">플래그</button><button class="sm2" id="sndT3">주목</button></div>
     </div>
     <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
@@ -325,7 +325,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
         <span class="lbl">1분 조기 경보</span><select id="rEw"><option value="1">켜기</option><option value="0">끄기</option></select>
         <span class="lbl">조기 경보 거래량</span><select id="rEwV"><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">알림 소리</span><select id="aSnd"><option value="1">켜기</option><option value="0">끄기</option></select>
-        <span class="lbl">소리 크기</span><span style="display:flex;gap:6px;align-items:center"><input type="range" id="aVol" min="0" max="200" step="5" style="flex:1"><b id="aVolP" style="min-width:42px;text-align:right"></b></span>
+        <span class="lbl">소리 크기</span><span style="display:flex;gap:6px;align-items:center"><input type="range" id="aVol" min="0" max="100" step="1" style="flex:1"><b id="aVolP" style="min-width:42px;text-align:right"></b></span>
         <span class="lbl">알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span></span><button class="sm2" id="aTest" style="height:34px">소리 시험</button>
@@ -1875,7 +1875,7 @@ function paintRad(){
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
 S.al={snd:'1',vol:0.6,sys:'0',wake:'0',...(S.al||{})};
-if(S.al.vp==null)S.al.vp=Math.round((+S.al.vol||0.6)*100);   // 예전 작게 0.3/보통 0.6/크게 1 → 30/60/100%
+if(S.al.v2==null){S.al.v2=1;S.al.vp=40;S.al.vk={bk:100,pb:100,ew:100}}   // 12/7 크기 곡선 바꿈 → 40%에서 다시 시작
 S.al.vk={bk:100,pb:100,ew:100,...(S.al.vk||{})};
 let AC=null;
 const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().then(()=>sndState()).catch(()=>{});AC.onstatechange=()=>sndState()}catch(e){}};
@@ -1883,7 +1883,7 @@ document.addEventListener('pointerdown',unlockAudio,{passive:true});document.add
 // 종소리: 기본음 + 배음들이 천천히 사라지는 소리 (약 1.5초). 돌파 3번, 주목 1번(높게), 되돌림 올라가는 3번
 let comp=null;
 function strike(f,t0,vol){
-  if(!comp){comp=AC.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=6;comp.ratio.value=8;comp.connect(AC.destination)}   // 크게 올려도 찢어지지 않게
+  if(!comp){comp=AC.createGain();comp.gain.value=1;comp.connect(AC.destination)}   // 압축기를 빼야 크기 밀대가 고르게 먹음 (최대 크기에서도 찢어지지 않는 범위로 맞춤)
   [[1,1],[2.0,.5],[3.01,.28],[4.2,.18],[5.4,.1]].forEach(([m,a])=>{
     const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';o.frequency.value=f*m;
     const d=1.6/m+.25;gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(vol*a,t0+.006);gn.gain.exponentialRampToValueAtTime(.0001,t0+d);
@@ -1891,7 +1891,7 @@ function strike(f,t0,vol){
 }
 function beep(kind){
   if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
-  const kk=kind==='pb'?'pb':kind==='ew'?'ew':'bk',v=.55*(+S.al.vp||0)/100*(+(S.al.vk[kk]??100))/100;if(v<=0)return;   // 100% = 예전 「크게」
+  const kk=kind==='pb'?'pb':kind==='ew'?'ew':'bk',g=x=>Math.pow(Math.max(0,Math.min(100,+x||0))/100,3),v=.42*g(S.al.vp)*g(S.al.vk[kk]??100);if(v<=0)return;   // 귀는 로그로 들음 → 세제곱 곡선이라 50% ≈ 체감 절반
   const play=()=>{const t=AC.currentTime+.03;
     const seq=kind==='pb'?[[784,0],[988,.35],[1175,.7]]:kind==='ew'?[[1319,0]]:[[880,0],[880,.45],[880,.9]];
     seq.forEach(([f,dt])=>strike(f,t+dt,v))};
@@ -2093,16 +2093,17 @@ $('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save();sndUI()};
 // 소리 크기 조절: 설정 밀대 + 레이더 머리줄 🔔 단추(작은 창)
 function sndUI(){const on=S.al.snd==='1',p=+S.al.vp||0;
-  $('sndBtn').textContent=(on&&p>0?(p>=120?'🔊':p>=50?'🔉':'🔈'):'🔇')+' '+(on?p+'%':'끔');$('sndBtn').classList.toggle('on',on&&p>0);
-  $('aVol').value=p;$('aVolP').textContent=p+'%';$('sndRng').value=p;$('sndPct').textContent=p+'%';$('sndMute').textContent=on?'🔔 켜짐':'🔕 꺼짐';
+  $('sndBtn').textContent=(on&&p>0?(p>=70?'🔊':p>=35?'🔉':'🔈'):'🔇')+' '+(on?p+'%':'끔');$('sndBtn').classList.toggle('on',on&&p>0);
+  $('aVol').value=p;$('aVolP').textContent=p+'%';$('sndRng').value=p;$('sndPct').textContent=p+'%';$('sndMute').textContent=on?'🔔 켬':'🔕 끔';
   document.querySelectorAll('#sndPop [data-sk]').forEach(el=>{el.value=S.al.vk[el.dataset.sk];document.querySelector(`#sndPop [data-sv="${el.dataset.sk}"]`).textContent=S.al.vk[el.dataset.sk]+'%'});
   $('aSnd').value=S.al.snd}
 let sndT=null;const sndTry=k=>{clearTimeout(sndT);sndT=setTimeout(()=>{const w=S.al.snd;S.al.snd='1';beep(k);S.al.snd=w},250)};   // 밀대를 멈추면 한 번 들려줌
-const setVp=v=>{S.al.vp=Math.max(0,Math.min(200,Math.round(+v)));S.al.vol=S.al.vp/100;if(S.al.vp>0&&S.al.snd!=='1')S.al.snd='1';save();sndUI()};
+const setVp=v=>{S.al.vp=Math.max(0,Math.min(100,Math.round(+v)));S.al.vol=S.al.vp/100;if(S.al.vp>0&&S.al.snd!=='1')S.al.snd='1';save();sndUI()};
 $('aVol').oninput=()=>{setVp($('aVol').value);sndTry('bk')};
 $('sndRng').oninput=()=>{setVp($('sndRng').value);sndTry('bk')};
 document.querySelectorAll('#sndPop [data-sk]').forEach(el=>el.oninput=()=>{S.al.vk[el.dataset.sk]=+el.value;save();sndUI();sndTry(el.dataset.sk)});
 $('sndMute').onclick=()=>{S.al.snd=S.al.snd==='1'?'0':'1';save();sndUI();sndState()};
+$('sndX').onclick=()=>{$('sndPop').hidden=true};
 $('sndBtn').onclick=e=>{e.stopPropagation();unlockAudio();$('sndPop').hidden=!$('sndPop').hidden};
 document.addEventListener('pointerdown',e=>{const pp=$('sndPop');if(!pp.hidden&&!pp.contains(e.target)&&e.target.id!=='sndBtn')pp.hidden=true});
 for(const[id,k]of[['sndT1','bk'],['sndT2','pb'],['sndT3','ew']])$(id).onclick=()=>{unlockAudio();const w=S.al.snd;S.al.snd='1';beep(k);S.al.snd=w};
