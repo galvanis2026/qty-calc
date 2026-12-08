@@ -650,6 +650,7 @@ function valTag(y, text, bg, top, bot) {
 }
 function drawFlow() {
   const ph = paneH();
+  $('#legend').style.bottom = (AXIS_H + 6 + ph) + 'px';
   if (!ph) { flowPts = []; return; }
   calcFlow();
   const y0 = plotH(), h1 = Math.round(ph * 0.6), h2 = ph - h1;
