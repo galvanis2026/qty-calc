@@ -83,9 +83,9 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15시 실측, $30 칸 상위 10% / 0.5%: 합산 280/496, 바이낸스 251/460, OKX 95/132 BTC)
-const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [280, 500], okx: [90, 135], bin: [250, 460] }, book: true, big: 10, lv: true };
+const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [300, 480], okx: [85, 115], bin: [265, 450] }, thv: 2, book: true, big: 10, lv: true };
 let S = Object.assign({}, DEF);
-try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, o.th || {}); } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
 const saveS = () => { try { localStorage.setItem('hm.set', JSON.stringify(S)); } catch (e) {} };
 
