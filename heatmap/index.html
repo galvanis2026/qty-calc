@@ -77,7 +77,7 @@ const BAR_MS = 300e3;                               // 5분봉
 const GAP_MS = 5 * 60e3;                            // 이 시간까지는 직전 호가로 이어 칠함 (창이 뒤에 있을 때 대비)
 const AXIS_W = 70, AXIS_H = 22;
 
-const DEF = { g: 3, mode: 'd', lo: 40, hi: 110, book: true, big: 10 };
+const DEF = { g: 3, mode: 'd', lo: 85, hi: 135, book: true, big: 5 };   // OKX 단독 기준 (12/8 실측: $30 칸 상위 10% ≈ 87, 상위 0.5% ≈ 135 BTC)
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('hm.set') || '{}')); } catch (e) {}
 const saveS = () => { try { localStorage.setItem('hm.set', JSON.stringify(S)); } catch (e) {} };
@@ -159,8 +159,8 @@ async function loadCandles(limit) {
 }
 
 // ───────── 체결 (웹소켓) ─────────
-// 큰 체결 후보는 5 BTC 이상만 저장 → 보여줄 때 설정 기준으로 거름
-const STORE_MIN = 5;
+// 큰 체결 후보는 1 BTC 이상만 저장 → 보여줄 때 설정 기준으로 거름
+const STORE_MIN = 1;
 let ws = null, wsOK = false, wsPing = null;
 function openWS() {
   try { ws = new WebSocket(WS); } catch (e) { setTimeout(openWS, 5000); return; }
@@ -375,7 +375,7 @@ function drawCandles() {
 let tradeHits = [];
 function drawTrades() {
   tradeHits = [];
-  const t0 = view.t1 - view.span, min = +S.big || 10;
+  const t0 = view.t1 - view.span, min = +S.big || 5;
   const vis = trades.filter(r => r.q >= min && r.t >= t0 && r.t <= view.t1 && r.p >= view.p0 && r.p <= view.p1);
   if (!vis.length) return;
   vis.sort((a, b) => b.q - a.q);
@@ -537,7 +537,7 @@ function renderStatus() {
   const n = snaps.length, from = n ? fmtT(snaps[0].t) : '-';
   const ok = Date.now() - okAt < POLL_MS * 4;
   $('#dot').className = ok ? 'ok' : (okAt ? 'bad' : '');
-  const nb = trades.filter(r => r.q >= (+S.big || 10)).length;
+  const nb = trades.filter(r => r.q >= (+S.big || 5)).length;
   $('#st').textContent = (errMsg ? '⚠ ' + errMsg + ' · ' : '') + (n ? `기록 ${from}부터` : '기록 시작 전') +
     ` · 큰 체결 ${nb}` + (wsOK ? '' : ' · 체결 연결 중') + (fullOK ? '' : ' · 400호가 모드') + (normInfo && S.mode === 'a' ? ` · 자동 ${normInfo}` : '');
 }
