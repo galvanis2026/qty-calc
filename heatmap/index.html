@@ -63,7 +63,7 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
     <div class="row" data-d><div><b>가장 밝은 값</b><small>이 수량 이상은 노랑으로 보여줘요</small></div><div><input id="sHi" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="row"><div><b>지지·저항 자동 표시</b><small>최근 15분 동안 버틴 두꺼운 벽 — 현재가 위는 저항, 아래는 지지. 가장 밝은 값 이상이면 「벽」(노랑)</small></div><label class="chk"><input id="sLv" type="checkbox">보기</label></div>
     <div class="row"><div><b>순롱 · 순숏 · 미결제약정 칸</b><small>OI 변화를 시장가 매수/매도 방향으로 나눠 누적 (OKX+바이낸스, 위에서 고른 거래소)</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
-    <div class="row"><div><b>누적 시작 시각</b><small>비우면 화면 왼쪽 끝부터. 서버엔 약 이틀치가 있음</small></div><div style="display:flex;gap:4px;align-items:center"><input id="sFa" type="datetime-local" style="width:150px;text-align:left"><button id="sFaX" style="padding:4px 6px">비움</button></div></div>
+    <div class="row"><div><b>누적 시작 시각</b><small>「전체」= 서버 기록 처음부터(4일치로 시작해 최대 14일까지 쌓임), 「화면」= 화면 왼쪽 끝부터</small></div><div class="seg" style="display:flex;gap:4px;align-items:center"><input id="sFa" type="datetime-local" style="width:150px;text-align:left"><button id="sFaA" style="padding:4px 6px">전체</button><button id="sFaX" style="padding:4px 6px">화면</button></div></div>
     <div class="row"><div><b>오른쪽 호가 막대</b><small>지금 호가를 매도 빨강 · 매수 초록으로</small></div><label class="chk"><input id="sBook" type="checkbox">보기</label></div>
     <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원으로 표시 (파랑 매수 · 분홍 매도)</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="foot"><button id="sDef">기본값으로</button><button id="sClose">닫기</button></div>
@@ -85,7 +85,7 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: 0 };
+const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1 };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
@@ -619,17 +619,18 @@ function mergeFlow(rows) {
   const m = new Map(flow.map(r => [r.t, r]));
   for (const [t, oi, b, s] of rows) m.set(t, { t, oi, b, s });
   flow = [...m.values()].sort((a, b) => a.t - b.t);
-  const cut = Date.now() - KEEP_MS * 2;
+  const cut = Date.now() - 15 * 86400e3;
   while (flow.length && flow[0].t < cut) flow.shift();
 }
 async function loadFlow(full) {
-  const since = full ? Date.now() - KEEP_MS * 2 : Date.now() - 40 * 60e3;
+  const since = full ? Date.now() - 15 * 86400e3 : Date.now() - 40 * 60e3;
   const j = await srvGet(`/hm/flow?since=${since}&ex=${S.ex}`);
   if (full) flow = [];
   mergeFlow(j.rows); flowLive = j.live_oi;
 }
 function flowStart() {   // 누적 시작 시각: 설정한 시각, 없으면 화면 왼쪽 끝
   const fa = +S.fa || 0;
+  if (fa < 0) return flow.length ? flow[0].t : 0;   // 전체 기록부터
   return fa > 0 ? fa : view.t1 - view.span;
 }
 function calcFlow() {
@@ -717,7 +718,7 @@ function drawFlow() {
 // ───────── 표시 설정 창 ─────────
 const setEl = $('#set');
 function fillSet() {
-  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; $('#sBig').value = S.big;
+  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; if (typeof faMark === 'function') faMark(); $('#sBig').value = S.big;
   $('#mD').classList.toggle('on', S.mode === 'd'); $('#mA').classList.toggle('on', S.mode === 'a');
   setEl.querySelectorAll('[data-d]').forEach(r => r.style.opacity = S.mode === 'd' ? 1 : .4);
 }
@@ -734,6 +735,8 @@ $('#sLv').onchange = e => { S.lv = e.target.checked; saveS(); draw(); };
 $('#sFlow').onchange = e => { S.flow = e.target.checked; saveS(); resize(); };
 $('#sFa').onchange = e => { const v = e.target.value ? new Date(e.target.value).getTime() : 0; S.fa = isFinite(v) ? v : 0; saveS(); draw(); };
 $('#sFaX').onclick = () => { S.fa = 0; saveS(); fillSet(); draw(); };
+$('#sFaA').onclick = () => { S.fa = -1; saveS(); fillSet(); draw(); };
+const faMark = () => { $('#sFaA').classList.toggle('on', +S.fa < 0); $('#sFaX').classList.toggle('on', !(+S.fa)); };
 $('#sBook').onchange = e => { S.book = e.target.checked; saveS(); if (follow) view.t1 = Date.now() + rpad(); draw(); };
 
 // ───────── 상태 표시 ─────────
