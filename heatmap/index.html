@@ -80,8 +80,8 @@ const BAR_MS = 300e3;                               // 5분봉
 const GAP_MS = 5 * 60e3;                            // 이 시간까지는 직전 호가로 이어 칠함 (창이 뒤에 있을 때 대비)
 const AXIS_W = 70, AXIS_H = 22;
 
-// 색 기준은 거래소 선택마다 따로 (12/8 실측: OKX $30 칸 상위 10% ≈ 87, 상위 0.5% ≈ 135 BTC)
-const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [200, 450], okx: [85, 135], bin: [150, 350] }, book: true, big: 10 };
+// 색 기준은 거래소 선택마다 따로 (12/8 15시 실측, $30 칸 상위 10% / 0.5%: 합산 280/496, 바이낸스 251/460, OKX 95/132 BTC)
+const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [280, 500], okx: [90, 135], bin: [250, 460] }, book: true, big: 10 };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, o.th || {}); } catch (e) {}
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
