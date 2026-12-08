@@ -62,7 +62,8 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
     <div class="row" data-d><div><b>색칠 시작값</b><small>이 수량 이상인 칸부터 칠해요 (합산·OKX·바이낸스 따로 저장)</small></div><div><input id="sLo" type="number" min="0" step="1"><span class="unit">BTC</span></div></div>
     <div class="row" data-d><div><b>가장 밝은 값</b><small>이 수량 이상은 노랑으로 보여줘요</small></div><div><input id="sHi" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="row"><div><b>지지·저항 자동 표시</b><small>최근 15분 동안 버틴 두꺼운 벽 — 현재가 위는 저항, 아래는 지지. 가장 밝은 값 이상이면 「벽」(노랑)</small></div><label class="chk"><input id="sLv" type="checkbox">보기</label></div>
-    <div class="row"><div><b>순롱·순숏 · OI 칸</b><small>아래 칸 두 개. 순롱·순숏은 화면 왼쪽 끝 시각부터 누적 (OI 변화 + 시장가 매수/매도로 나눔)</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
+    <div class="row"><div><b>순롱 · 순숏 · 미결제약정 칸</b><small>OI 변화를 시장가 매수/매도 방향으로 나눠 누적 (OKX+바이낸스, 위에서 고른 거래소)</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
+    <div class="row"><div><b>누적 시작 시각</b><small>비우면 화면 왼쪽 끝부터. 서버엔 약 이틀치가 있음</small></div><div style="display:flex;gap:4px;align-items:center"><input id="sFa" type="datetime-local" style="width:150px;text-align:left"><button id="sFaX" style="padding:4px 6px">비움</button></div></div>
     <div class="row"><div><b>오른쪽 호가 막대</b><small>지금 호가를 매도 빨강 · 매수 초록으로</small></div><label class="chk"><input id="sBook" type="checkbox">보기</label></div>
     <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원으로 표시 (파랑 매수 · 분홍 매도)</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="foot"><button id="sDef">기본값으로</button><button id="sClose">닫기</button></div>
@@ -84,7 +85,7 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true };
+const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: 0 };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
@@ -237,7 +238,7 @@ function resize() {
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   draw();
 }
-const paneH = () => (S.flow !== false && srvMode) ? Math.round(H * 0.32) : 0;   // 아래 칸 두 개(순롱·순숏 60%, OI 40%)
+const paneH = () => (S.flow !== false && srvMode) ? Math.round(H * 0.38) : 0;   // 아래 칸 세 개: 순롱 · 순숏 · 미결제약정
 const plotW = () => W - AXIS_W, plotH = () => H - AXIS_H - paneH(), axisY = () => H - AXIS_H;
 const tx = t => (t - (view.t1 - view.span)) / view.span * plotW();
 const xt = x => view.t1 - view.span + x / plotW() * view.span;
@@ -627,13 +628,17 @@ async function loadFlow(full) {
   if (full) flow = [];
   mergeFlow(j.rows); flowLive = j.live_oi;
 }
+function flowStart() {   // 누적 시작 시각: 설정한 시각, 없으면 화면 왼쪽 끝
+  const fa = +S.fa || 0;
+  return fa > 0 ? fa : view.t1 - view.span;
+}
 function calcFlow() {
   flowPts = [];
-  const t0 = view.t1 - view.span;
-  let i = flow.findIndex(r => r.t >= t0);
+  const st = flowStart();
+  let i = flow.findIndex(r => r.t >= st);
   if (i < 0) return;
   let L = 0, Sx = 0;
-  for (; i < flow.length && flow[i].t <= view.t1; i++) {
+  for (; i < flow.length; i++) {
     const r = flow[i], nx = flow[i + 1];
     let o2 = nx && nx.t === r.t + FLOW_BAR ? nx.oi : (i === flow.length - 1 ? flowLive : null);
     const dOI = (r.oi != null && o2 != null) ? o2 - r.oi : 0, d = (r.b || 0) - (r.s || 0);
@@ -642,76 +647,66 @@ function calcFlow() {
     flowPts.push({ t: r.t, L, S: Sx, dOI, d, oi: o2 != null ? o2 : r.oi });
   }
 }
-function valTag(y, text, bg, top, bot) {
+const fmtSK = v => (v < 0 ? '-' : '') + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(2) + 'K' : Math.round(Math.abs(v)) + '');
+const fmtD = t => { const d = new Date(t); return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${fmtT(t)}`; };
+function valTag(y, text, bg, top, bot, fg) {
   y = Math.max(top + 9, Math.min(bot - 9, y));
   ctx.fillStyle = bg; ctx.fillRect(plotW() + 1, y - 9, AXIS_W - 1, 18);
-  ctx.fillStyle = '#fff'; ctx.fillText(text, plotW() + 6, y);
-  return y;
+  ctx.fillStyle = fg || '#0b0d12'; ctx.font = 'bold 11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+  ctx.fillText(text, plotW() + 6, y);
+  ctx.font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+}
+// 칸 하나: 계단식 선, 오르면 초록 · 내리면 빨강 (K-Wall과 같은 모양). 보라 한 색(OI)은 col 지정
+function drawPane(y0, h, title, key, col, valFmt, tagBg) {
+  const font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+  ctx.strokeStyle = '#262a33'; ctx.beginPath(); ctx.moveTo(0, y0 + .5); ctx.lineTo(W, y0 + .5); ctx.stroke();
+  const t0 = view.t1 - view.span;
+  const vis = flowPts.filter(q => q.t + FLOW_BAR >= t0 && q.t <= view.t1 && q[key] != null);
+  ctx.font = font; ctx.textBaseline = 'middle';
+  let tx0 = 8;
+  const seg = (txt, c) => { ctx.fillStyle = c; ctx.fillText(txt, tx0, y0 + 12); tx0 += ctx.measureText(txt).width + 6; };
+  for (const [txt, c] of title) seg(txt, c);
+  if (!vis.length) { ctx.fillStyle = '#5c6370'; ctx.fillText(flow.length ? '이 구간 기록 없음' : '불러오는 중…', 8, y0 + 32); return; }
+  let mn = Infinity, mx = -Infinity;
+  for (const q of vis) { mn = Math.min(mn, q[key]); mx = Math.max(mx, q[key]); }
+  const pad = Math.max(1, (mx - mn) * 0.1), A0 = mn - pad, A1 = mx + pad, top = y0 + 24, hh = h - 30;
+  const y = v => top + (A1 - v) / (A1 - A0) * hh;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
+  ctx.lineWidth = 1.6;
+  let px = null, pv = null;
+  for (const q of vis) {
+    const x1 = tx(q.t + FLOW_BAR), v = q[key];
+    if (px === null) { px = tx(q.t); pv = v; continue; }
+    ctx.strokeStyle = col || (v > pv ? '#26c281' : v < pv ? '#ef5350' : '#8b93a1');
+    ctx.beginPath(); ctx.moveTo(px, y(pv)); ctx.lineTo(px, y(v)); ctx.lineTo(x1, y(v)); ctx.stroke();
+    px = x1; pv = v;
+  }
+  ctx.restore(); ctx.lineWidth = 1;
+  // 가격축: 위·아래 값, 지금 값 상자
+  ctx.fillStyle = '#8b93a1';
+  ctx.fillText(valFmt(mx), plotW() + 6, top + 4); ctx.fillText(valFmt(mn), plotW() + 6, top + hh - 2);
+  const last = vis[vis.length - 1][key];
+  valTag(y(last), valFmt(last), tagBg, y0, y0 + h);
 }
 function drawFlow() {
   const ph = paneH();
   $('#legend').style.bottom = (AXIS_H + 6 + ph) + 'px';
   if (!ph) { flowPts = []; return; }
   calcFlow();
-  const y0 = plotH(), h1 = Math.round(ph * 0.6), h2 = ph - h1;
-  const font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+  const y0 = plotH(), h1 = Math.round(ph * 0.35), h2 = Math.round(ph * 0.35), h3 = ph - h1 - h2;
   ctx.save();
   ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, y0, plotW(), ph);
-  ctx.strokeStyle = '#262a33'; ctx.beginPath();
-  for (const yy of [y0, y0 + h1]) { ctx.moveTo(0, yy + .5); ctx.lineTo(W, yy + .5); }
-  ctx.stroke();
-  // 시간 격자 이어 그리기
+  ctx.fillStyle = '#141821'; ctx.fillRect(plotW(), y0, AXIS_W, ph);
   ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.beginPath();
   const ts = timeStep(), t0 = view.t1 - view.span;
   for (let t = Math.ceil(t0 / ts) * ts; t < view.t1; t += ts) { const x = Math.round(tx(t)) + .5; ctx.moveTo(x, y0); ctx.lineTo(x, axisY()); }
   ctx.stroke();
-  ctx.font = font; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#8b93a1';
-  ctx.fillText('순롱·순숏 (화면 시작부터, BTC)', 8, y0 + 11);
-  ctx.fillText('미결제약정 OI (BTC)', 8, y0 + h1 + 11);
-  const pts = flowPts;
-  if (pts.length) {
-    ctx.beginPath(); ctx.rect(0, y0, plotW(), ph); ctx.clip();
-    // 순롱·순숏
-    let mn = 0, mx = 0;
-    for (const q of pts) { mn = Math.min(mn, q.L, q.S); mx = Math.max(mx, q.L, q.S); }
-    const padA = Math.max(1, (mx - mn) * 0.12), A0 = mn - padA, A1 = mx + padA;
-    const ya = v => y0 + 20 + (A1 - v) / (A1 - A0) * (h1 - 26);
-    ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.moveTo(0, ya(0) + .5); ctx.lineTo(plotW(), ya(0) + .5); ctx.stroke(); ctx.setLineDash([]);
-    for (const [k, c] of [['L', '#26c281'], ['S', '#ef5350']]) {
-      ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(tx(pts[0].t), ya(0));
-      for (const q of pts) ctx.lineTo(tx(q.t + FLOW_BAR), ya(q[k]));
-      ctx.stroke();
-    }
-    // OI
-    const ois = pts.map(q => q.oi).filter(v => v != null);
-    if (ois.length) {
-      const o0 = Math.min(...ois), o1 = Math.max(...ois), pb = Math.max(1, (o1 - o0) * 0.12), B0 = o0 - pb, B1 = o1 + pb;
-      const yb = v => y0 + h1 + 20 + (B1 - v) / (B1 - B0) * (h2 - 26);
-      ctx.strokeStyle = '#e8c547'; ctx.lineWidth = 1.6; ctx.beginPath();
-      let st = false;
-      for (const q of pts) if (q.oi != null) { const x = tx(q.t + FLOW_BAR), y = yb(q.oi); st ? ctx.lineTo(x, y) : ctx.moveTo(x, y); st = true; }
-      ctx.stroke(); ctx.lineWidth = 1;
-      pts._ob = { yb, first: ois[0], last: ois[ois.length - 1] };
-    }
-    ctx.restore(); ctx.save();
-    ctx.font = font; ctx.textBaseline = 'middle';
-    // 오른쪽 값 상자
-    const last = pts[pts.length - 1];
-    const yL = ya(last.L), yS = ya(last.S);
-    let a = valTag(yL, '롱 ' + sgn(last.L), '#1f8f5f', y0, y0 + h1);
-    let b2 = yS; if (Math.abs(b2 - a) < 19) b2 = a + (yS >= yL ? 19 : -19);
-    valTag(b2, '숏 ' + sgn(last.S), '#b8393c', y0, y0 + h1);
-    if (pts._ob) {
-      const { yb, first, last: ol } = pts._ob, ch = (ol - first) / first * 100;
-      valTag(yb(ol), fmtK(ol), '#8a7420', y0 + h1, axisY());
-      ctx.fillStyle = ch >= 0 ? '#26c281' : '#ef5350';
-      ctx.fillText(`${ch >= 0 ? '+' : ''}${ch.toFixed(2)}% (${sgn(ol - first)})`, 150, y0 + h1 + 11);
-    }
-  } else {
-    ctx.fillStyle = '#5c6370'; ctx.fillText('불러오는 중…', 8, y0 + 30);
-  }
-  // 십자선
+  const st = flow.length ? Math.max(flowStart(), flow[0].t) : flowStart();
+  const from = `누적(${fmtD(st)}부터)`, last = flowPts[flowPts.length - 1];
+  drawPane(y0, h1, [['순롱', '#e9ecf1'], [from, '#8b93a1'], [last ? fmtSK(last.L) : '', '#26c281'], ['BTC', '#8b93a1']], 'L', null, fmtSK, '#26c281');
+  drawPane(y0 + h1, h2, [['순숏', '#e9ecf1'], [from, '#8b93a1'], [last ? fmtSK(last.S) : '', '#ef5350'], ['BTC', '#8b93a1']], 'S', null, fmtSK, '#26c281');
+  const ch = last ? last.dOI : 0;
+  drawPane(y0 + h1 + h2, h3, [['미결제약정', '#e9ecf1'], [last && last.oi ? fmtSK(last.oi) : '', '#b58cff'], ['변화', '#26c281'], [(ch >= 0 ? '' : '') + ch.toFixed(2), ch >= 0 ? '#26c281' : '#ef5350'], ['BTC', '#8b93a1']], 'oi', '#b58cff', fmtSK, '#b58cff');
   if (mouse.in && mouse.x < plotW()) {
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(mouse.x + .5, y0); ctx.lineTo(mouse.x + .5, axisY()); ctx.stroke(); ctx.setLineDash([]);
@@ -722,7 +717,7 @@ function drawFlow() {
 // ───────── 표시 설정 창 ─────────
 const setEl = $('#set');
 function fillSet() {
-  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sBig').value = S.big;
+  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; $('#sBig').value = S.big;
   $('#mD').classList.toggle('on', S.mode === 'd'); $('#mA').classList.toggle('on', S.mode === 'a');
   setEl.querySelectorAll('[data-d]').forEach(r => r.style.opacity = S.mode === 'd' ? 1 : .4);
 }
@@ -737,6 +732,8 @@ const thNum = (id, k) => $(id).addEventListener('input', e => { const v = +e.tar
 thNum('#sLo', 0); thNum('#sHi', 1);
 $('#sLv').onchange = e => { S.lv = e.target.checked; saveS(); draw(); };
 $('#sFlow').onchange = e => { S.flow = e.target.checked; saveS(); resize(); };
+$('#sFa').onchange = e => { const v = e.target.value ? new Date(e.target.value).getTime() : 0; S.fa = isFinite(v) ? v : 0; saveS(); draw(); };
+$('#sFaX').onclick = () => { S.fa = 0; saveS(); fillSet(); draw(); };
 $('#sBook').onchange = e => { S.book = e.target.checked; saveS(); if (follow) view.t1 = Date.now() + rpad(); draw(); };
 
 // ───────── 상태 표시 ─────────
