@@ -42,7 +42,9 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
 <body>
 <div id="bar">
   <b>히트맵</b><span id="dot"></span>
-  <span id="sym">BTC-USDT-SWAP · OKX · 5분</span>
+  <span id="sym">BTC 무기한 · 5분</span>
+  <span class="sep"></span>
+  <span id="exs"><button data-ex="all">합산</button> <button data-ex="okx">OKX</button> <button data-ex="bin">바이낸스</button></span>
   <span class="sep"></span>
   <button id="follow" class="on" title="최신 봉 따라가기">따라가기</button>
   <button id="reset" title="화면 처음 상태로">맞춤</button>
@@ -57,7 +59,7 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
     <div class="sub">히트맵 색과 가격 칸이에요. 바꾸면 바로 차트에 반영돼요.</div>
     <div class="row"><div><b>가격 칸 묶음</b><small>3이면 30달러씩 한 줄로 합쳐 보여줘요</small></div><div><input id="sG" type="number" min="1" max="20" step="1"><span class="unit">× 10달러</span></div></div>
     <div class="row"><div><b>색 기준</b><small>자동은 화면 안 칸 중 큰 순서로 정해요</small></div><div class="seg"><button id="mD">직접</button><button id="mA">자동</button></div></div>
-    <div class="row" data-d><div><b>색칠 시작값</b><small>이 수량 이상인 칸부터 칠해요</small></div><div><input id="sLo" type="number" min="0" step="1"><span class="unit">BTC</span></div></div>
+    <div class="row" data-d><div><b>색칠 시작값</b><small>이 수량 이상인 칸부터 칠해요 (합산·OKX·바이낸스 따로 저장)</small></div><div><input id="sLo" type="number" min="0" step="1"><span class="unit">BTC</span></div></div>
     <div class="row" data-d><div><b>가장 밝은 값</b><small>이 수량 이상은 노랑으로 보여줘요</small></div><div><input id="sHi" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="row"><div><b>오른쪽 호가 막대</b><small>지금 호가를 매도 빨강 · 매수 초록으로</small></div><label class="chk"><input id="sBook" type="checkbox">보기</label></div>
     <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원으로 표시 (파랑 매수 · 분홍 매도)</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
@@ -69,6 +71,7 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
 // ───────── 고정 설정 ─────────
 const INST = 'BTC-USDT-SWAP', CT_VAL = 0.01;      // 계약 1개 = 0.01 BTC
 const API = 'https://www.okx.com', WS = 'wss://ws.okx.com:8443/ws/v5/public';
+const SRV = 'https://15-165-81-116.sslip.io';    // 서버 기록기 (OKX + 바이낸스 24시간)
 const POLL_MS = 3000;                               // 호가 받는 간격
 const KEEP_MS = 12 * 3600e3;                        // 보관: 12시간
 const RANGE_PCT = 0.025;                            // 현재가 ±2.5% 안의 호가만 저장
@@ -77,9 +80,11 @@ const BAR_MS = 300e3;                               // 5분봉
 const GAP_MS = 5 * 60e3;                            // 이 시간까지는 직전 호가로 이어 칠함 (창이 뒤에 있을 때 대비)
 const AXIS_W = 70, AXIS_H = 22;
 
-const DEF = { g: 3, mode: 'd', lo: 85, hi: 135, book: true, big: 5 };   // OKX 단독 기준 (12/8 실측: $30 칸 상위 10% ≈ 87, 상위 0.5% ≈ 135 BTC)
+// 색 기준은 거래소 선택마다 따로 (12/8 실측: OKX $30 칸 상위 10% ≈ 87, 상위 0.5% ≈ 135 BTC)
+const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [200, 450], okx: [85, 135], bin: [150, 350] }, book: true, big: 10 };
 let S = Object.assign({}, DEF);
-try { Object.assign(S, JSON.parse(localStorage.getItem('hm.set') || '{}')); } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, o.th || {}); } catch (e) {}
+const TH = () => S.th[S.ex] || DEF.th[S.ex];
 const saveS = () => { try { localStorage.setItem('hm.set', JSON.stringify(S)); } catch (e) {} };
 
 const $ = s => document.querySelector(s);
@@ -270,7 +275,7 @@ function drawHeat() {
   for (let i = a; i < snaps.length && snaps[i].t <= view.t1; i++) vis.push(snaps[i]);
   if (!vis.length) return;
   let lo, hi;
-  if (S.mode === 'd') { lo = +S.lo || 0; hi = Math.max(lo + 1, +S.hi || 1); }
+  if (S.mode === 'd') { lo = +TH()[0] || 0; hi = Math.max(lo + 1, +TH()[1] || 1); }
   else {   // 자동: 보이는 칸들 중 상위 15%부터 칠하고 상위 0.5%를 가장 밝게
     const sample = [];
     for (let i = 0; i < vis.length; i += Math.max(1, Math.floor(vis.length / 200))) {
@@ -375,8 +380,8 @@ function drawCandles() {
 let tradeHits = [];
 function drawTrades() {
   tradeHits = [];
-  const t0 = view.t1 - view.span, min = +S.big || 5;
-  const vis = trades.filter(r => r.q >= min && r.t >= t0 && r.t <= view.t1 && r.p >= view.p0 && r.p <= view.p1);
+  const t0 = view.t1 - view.span, min = +S.big || 10;
+  const vis = trades.filter(r => trOK(r) && r.q >= min && r.t >= t0 && r.t <= view.t1 && r.p >= view.p0 && r.p <= view.p1);
   if (!vis.length) return;
   vis.sort((a, b) => b.q - a.q);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW(), plotH()); ctx.clip();
@@ -419,8 +424,8 @@ function drawAxes() {
     ctx.fillStyle = '#2a3142'; ctx.fillRect(plotW() + 1, mouse.y - 9, AXIS_W - 1, 18);
     ctx.fillStyle = '#fff'; ctx.fillText(fmtP(yp(mouse.y)), plotW() + 6, mouse.y);
   }
-  $('#lgL').textContent = S.mode === 'd' ? `${S.lo} BTC` : '얇음';
-  $('#lgR').textContent = S.mode === 'd' ? `${S.hi} BTC↑` : '두꺼운 벽';
+  $('#lgL').textContent = S.mode === 'd' ? `${TH()[0]} BTC` : '얇음';
+  $('#lgR').textContent = S.mode === 'd' ? `${TH()[1]} BTC↑` : '두꺼운 벽';
 }
 
 // ───────── 마우스·터치 ─────────
@@ -440,7 +445,7 @@ function showTip() {
   const hit = tradeHits.find(h => (h.x - mouse.x) ** 2 + (h.y - mouse.y) ** 2 <= (h.rad + 2) ** 2);
   if (hit) {
     const r = hit.r;
-    html = `<b style="color:${r.s > 0 ? '#5fb0ff' : '#ff7ab3'}">큰 체결 ${r.s > 0 ? '매수' : '매도'} ${r.q.toFixed(2)} BTC</b> · ${fmtP(r.p)} · ${fmtTs(r.t)}`;
+    html = `<b style="color:${r.s > 0 ? '#5fb0ff' : '#ff7ab3'}">큰 체결 ${r.s > 0 ? '매수' : '매도'} ${r.q.toFixed(2)} BTC</b> · ${fmtP(r.p)} · ${fmtTs(r.t)} · ${r.ex === 'b' ? '바이낸스' : 'OKX'}`;
   } else {
     const w = wallAt(mouse.x, mouse.y);
     if (!w) { tip.style.display = 'none'; return; }
@@ -518,7 +523,7 @@ $('#reset').onclick = resetView;
 // ───────── 표시 설정 창 ─────────
 const setEl = $('#set');
 function fillSet() {
-  $('#sG').value = S.g; $('#sLo').value = S.lo; $('#sHi').value = S.hi; $('#sBook').checked = !!S.book; $('#sBig').value = S.big;
+  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sBig').value = S.big;
   $('#mD').classList.toggle('on', S.mode === 'd'); $('#mA').classList.toggle('on', S.mode === 'a');
   setEl.querySelectorAll('[data-d]').forEach(r => r.style.opacity = S.mode === 'd' ? 1 : .4);
 }
@@ -528,7 +533,9 @@ $('#sDef').onclick = () => { S = Object.assign({}, DEF); saveS(); fillSet(); dra
 $('#mD').onclick = () => { S.mode = 'd'; saveS(); fillSet(); draw(); };
 $('#mA').onclick = () => { S.mode = 'a'; saveS(); fillSet(); draw(); };
 const num = (id, k, min) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= min) { S[k] = v; saveS(); draw(); } });
-num('#sG', 'g', 1); num('#sLo', 'lo', 0); num('#sHi', 'hi', 1); num('#sBig', 'big', 1);
+num('#sG', 'g', 1); num('#sBig', 'big', 1);
+const thNum = (id, k) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= 0) { S.th[S.ex] = TH().slice(); S.th[S.ex][k] = v; saveS(); draw(); } });
+thNum('#sLo', 0); thNum('#sHi', 1);
 $('#sBook').onchange = e => { S.book = e.target.checked; saveS(); if (follow) view.t1 = Date.now() + rpad(); draw(); };
 
 // ───────── 상태 표시 ─────────
@@ -537,13 +544,61 @@ function renderStatus() {
   const n = snaps.length, from = n ? fmtT(snaps[0].t) : '-';
   const ok = Date.now() - okAt < POLL_MS * 4;
   $('#dot').className = ok ? 'ok' : (okAt ? 'bad' : '');
-  const nb = trades.filter(r => r.q >= (+S.big || 5)).length;
-  $('#st').textContent = (errMsg ? '⚠ ' + errMsg + ' · ' : '') + (n ? `기록 ${from}부터` : '기록 시작 전') +
-    ` · 큰 체결 ${nb}` + (wsOK ? '' : ' · 체결 연결 중') + (fullOK ? '' : ' · 400호가 모드') + (normInfo && S.mode === 'a' ? ` · 자동 ${normInfo}` : '');
+  const nb = trades.filter(r => trOK(r) && r.q >= (+S.big || 5)).length;
+  $('#st').textContent = (errMsg ? '⚠ ' + errMsg + ' · ' : '') + (srvMode ? '서버 ' : '이 창 ') + (n ? `기록 ${from}부터` : '기록 시작 전') +
+    ` · 큰 체결 ${nb}` + (srvMode ? (srvInfo ? ' · ' + srvInfo : '') : (wsOK ? '' : ' · 체결 연결 중') + (fullOK ? '' : ' · 400호가 모드')) +
+    (normInfo && S.mode === 'a' ? ` · 자동 ${normInfo}` : '');
 }
+
+// ───────── 서버 기록 ─────────
+let srvMode = false, srvInfo = '', lastSrvT = 0, lastTrT = 0;
+const trOK = r => S.ex === 'all' || (r.ex || 'o') === (S.ex === 'bin' ? 'b' : 'o');
+async function srvGet(p) {
+  const r = await fetch(SRV + p, { cache: 'no-store' });
+  if (!r.ok) throw new Error('서버 ' + r.status);
+  return r.json();
+}
+function dec16(b64) {
+  const bin = atob(b64), n = bin.length >> 1, v = new Float32Array(n);
+  for (let i = 0; i < n; i++) v[i] = (bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8)) / 10;
+  return v;
+}
+const decRows = rows => rows.map(([t, lo, b64]) => ({ t, step: STEP, lo, v: dec16(b64) }));
+const decTr = r => ({ t: r[0], p: r[1], q: r[2], s: r[3], ex: r[4] });
+async function srvLoadAll() {
+  const now = Date.now();
+  const [sn, tr] = await Promise.all([srvGet(`/hm/snaps?since=${now - KEEP_MS}&res=15&ex=${S.ex}`), srvGet(`/hm/trades?since=${now - KEEP_MS}&min=2`)]);
+  snaps = decRows(sn.rows); trades = tr.rows.map(decTr);
+  lastSrvT = snaps.length ? snaps[snaps.length - 1].t : now - 60e3;
+  lastTrT = trades.length ? trades[trades.length - 1].t : now - 60e3;
+}
+async function srvTick() {
+  const [sn, tr, bk, stt] = await Promise.all([
+    srvGet(`/hm/snaps?since=${lastSrvT}&ex=${S.ex}`), srvGet(`/hm/trades?since=${lastTrT}&min=2`),
+    S.book ? srvGet(`/hm/book?ex=${S.ex}`).catch(() => null) : null, srvGet('/hm/status').catch(() => null)]);
+  for (const r of decRows(sn.rows)) { snaps.push(r); lastSrvT = r.t; }
+  for (const r of tr.rows) { trades.push(decTr(r)); lastTrT = r[0]; }
+  if (bk) { lastBook = { lo: bk.lo, b: dec16(bk.b), a: dec16(bk.a) }; lastPx = bk.mid; }
+  if (stt) srvInfo = `바이낸스 호가 ${stt.bin_synced ? stt.bin_levels.toLocaleString() + '개' : '연결 중'}`;
+  const cut = Date.now() - KEEP_MS;
+  while (snaps.length && snaps[0].t < cut) snaps.shift();
+  while (trades.length && trades[0].t < cut) trades.shift();
+}
+function markEx() { document.querySelectorAll('#exs button').forEach(b => b.classList.toggle('on', b.dataset.ex === S.ex)); }
+document.querySelectorAll('#exs button').forEach(b => b.onclick = async () => {
+  if (!srvMode && b.dataset.ex !== 'okx') { errMsg = '서버에 연결돼야 합산·바이낸스를 볼 수 있어요'; renderStatus(); return; }
+  S.ex = b.dataset.ex; saveS(); markEx(); fillSet();
+  if (srvMode) { try { await srvLoadAll(); await srvTick(); } catch (e) { errMsg = e.message; } }
+  renderStatus(); draw();
+});
 
 // ───────── 시작 ─────────
 async function tick() {
+  if (srvMode) {
+    try { await Promise.all([srvTick(), loadCandles(3)]); okAt = Date.now(); errMsg = ''; }
+    catch (e) { errMsg = '서버 받기 실패: ' + e.message; }
+    renderStatus(); draw(); showTip(); return;
+  }
   try {
     await Promise.all([pollBook(), loadCandles(3)]);
     okAt = Date.now(); errMsg = '';
@@ -554,14 +609,21 @@ async function tick() {
 (async () => {
   window.addEventListener('resize', resize);
   resize();
-  await dbOpen();
-  snaps = (await dbLoad('snaps', r => ({ t: r.t, step: r.step, lo: r.lo, v: new Float32Array(r.v) }))).sort((a, b) => a.t - b.t);
-  trades = (await dbLoad('trades', r => r)).sort((a, b) => a.t - b.t);
+  markEx();
+  try { await srvGet('/hm/status'); srvMode = true; } catch (e) { srvMode = false; }
+  if (srvMode) {
+    try { await srvLoadAll(); } catch (e) { errMsg = e.message; }
+  } else {   // 서버가 안 되면 이 창에서 OKX만 직접 받음
+    S.ex = 'okx'; markEx();
+    await dbOpen();
+    snaps = (await dbLoad('snaps', r => ({ t: r.t, step: r.step, lo: r.lo, v: new Float32Array(r.v) }))).sort((a, b) => a.t - b.t);
+    trades = (await dbLoad('trades', r => r)).sort((a, b) => a.t - b.t);
+    openWS();
+  }
   try { await loadCandles(300); } catch (e) { errMsg = '봉 받기 실패: ' + e.message; }
   draw(); renderStatus();
-  openWS();
   await tick();
-  setInterval(tick, POLL_MS);
+  setInterval(tick, srvMode ? 5000 : POLL_MS);
   setInterval(() => { draw(); }, 1000);
   setInterval(() => loadCandles(300).catch(() => {}), 10 * 60e3);
 })();
