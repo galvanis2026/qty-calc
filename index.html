@@ -543,10 +543,10 @@ function draw(){
   const sd=Math.max(dec(spec.tickS),st<1?dec(String(+st.toFixed(10))):0);
   for(const p of pTicks){const y=pToY(p);if(y>PT()+6&&y<PB()-6)ctx.fillText(Number(p).toLocaleString('en-US',{minimumFractionDigits:Math.min(sd,dec(spec.tickS)),maximumFractionDigits:dec(spec.tickS)}),pw+5,y)}
   // 현재가 (마지막 봉 색 + 봉 마감까지 남은 시간)
-  {const k=C[C.length-1],col=k.c>=k.o?'#22b573':'#e5484d',y=pToY(last);
+  {const k=C[C.length-1],col=k.c>=k.o?'#22b573':'#e5484d',lp=k.c||last,y=pToY(lp);
    if(y>=PT()&&y<=PB()){ctx.save();ctx.setLineDash([1,2]);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(pw,Math.round(y)+.5);ctx.stroke();ctx.restore();
      const left=Math.max(0,Math.floor((k.t+bm-Date.now())/1000));
-     ctx.fillStyle=col;ctx.fillRect(pw,y-9,AX,30);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(comma(last),pw+4,y);
+     ctx.fillStyle=col;ctx.fillRect(pw,y-9,AX,30);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(comma(lp),pw+4,y);
      ctx.font='10px system-ui';ctx.fillText(pad2(Math.floor(left/60))+':'+pad2(left%60),pw+4,y+13)}}
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),W,PB()-PT());ctx.clip();
   // 익절·진입·손절
@@ -2143,6 +2143,35 @@ setInterval(()=>{const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=Math.floor((Date.now()-8000)/3e5);if(b>radBar&&!radBusy){radBar=b;radScan()}}});
 
 new ResizeObserver(resize).observe($('fig'));
+/* ---------- 실시간 체결 (OKX 웹소켓) — 체결마다 마지막 봉을 고쳐 부드럽게 움직임. 2초 REST는 그대로 두고 값 보정 ---------- */
+let rtWS=null,rtInst='',rtPend=false,rtLast=0,rtPx=0;
+function rtOpen(){
+  const old=rtWS;rtWS=null;try{old&&old.close()}catch(e){}
+  rtInst=S.inst;let ws,ping;
+  try{ws=new WebSocket('wss://ws.okx.com:8443/ws/v5/public')}catch(e){setTimeout(rtOpen,5000);return}
+  rtWS=ws;
+  ws.onopen=()=>{ws.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:rtInst}]}));ping=setInterval(()=>{try{ws.send('ping')}catch(e){}},25000)};
+  ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(!m.data||!m.arg||m.arg.instId!==S.inst)return;for(const r of m.data)rtTick(+r.px,+r.sz,+r.ts)};
+  ws.onclose=()=>{clearInterval(ping);if(rtWS===ws)setTimeout(rtOpen,3000)};
+  ws.onerror=()=>{try{ws.close()}catch(x){}};
+}
+function rtTick(px,sz,ts){
+  if(!C.length||!(px>0))return;
+  const L=C[C.length-1],ms=TFMS[S.bar];
+  if(ts<L.t)return;
+  const q=(sz||0)*(spec.ctVal||0);
+  if(!ms||ts<L.t+ms){if(px>L.h)L.h=px;if(px<L.l)L.l=px;L.c=px;L.vb+=q;L.v+=q*px}
+  else{const bt=Math.floor(ts/ms)*ms;C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
+  rtPx=px;rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
+}
+function rtDraw(){   // 최대 초당 약 16번 다시 그림
+  if(rtPend)return;rtPend=true;
+  requestAnimationFrame(()=>{rtPend=false;const now=performance.now(),w=60-(now-rtLast);
+    if(w>0){rtPend=true;setTimeout(()=>{rtPend=false;rtDraw()},w);return}
+    rtLast=now;if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}});
+}
+setInterval(()=>{if(rtInst!==S.inst||!rtWS)rtOpen()},1000);
 setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
 setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
