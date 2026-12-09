@@ -70,6 +70,8 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
     <div class="row"><div><b>순롱 · 순숏 · 미결제약정 칸</b><small>OI 변화를 시장가 매수/매도 방향으로 나눠 누적 (OKX+바이낸스, 위에서 고른 거래소)</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
     <div class="row"><div><b>누적 시작 시각</b><small>「전체」= 서버 기록 처음부터(4일치로 시작해 최대 14일까지 쌓임), 「화면」= 화면 왼쪽 끝부터</small></div><div class="seg" style="display:flex;gap:4px;align-items:center"><input id="sFa" type="datetime-local" style="width:150px;text-align:left"><button id="sFaA" style="padding:4px 6px">전체</button><button id="sFaX" style="padding:4px 6px">화면</button></div></div>
     <div class="row"><div><b>오른쪽 호가 막대</b><small>지금 호가를 매도 빨강 · 매수 초록으로</small></div><label class="chk"><input id="sBook" type="checkbox">보기</label></div>
+    <div class="row"><div><b>거래량 프로필 · POC</b><small>왼쪽에 화면 구간 가격대별 거래량(초록 매수 · 빨강 매도), 가장 많이 거래된 가격 = POC 점선</small></div><label class="chk"><input id="sVp" type="checkbox">보기</label></div>
+    <div class="row"><div><b>큰 체결 원</b><small>끄면 캔들 위 동그라미가 안 보여요</small></div><label class="chk"><input id="sTr" type="checkbox">보기</label></div>
     <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원으로 표시 (파랑 매수 · 분홍 매도)</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="foot"><button id="sDef">기본값으로</button><button id="sClose">닫기</button></div>
   </div>
@@ -92,7 +94,7 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1 };
+const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1, vp: true, tr: true };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 if (!TFS[S.tf]) S.tf = 5;
@@ -281,6 +283,7 @@ function draw() {
   drawHeat();
   drawGrid();
   if (S.book) drawBook();
+  drawVP();
   drawCandles();
   drawTrades();
   levels = (S.lv !== false) ? findLevels() : [];
@@ -400,10 +403,67 @@ function drawCandles() {
   ctx.restore();
 }
 
+// ───────── 거래량 프로필 · POC ─────────
+// 화면에 보이는 구간의 5분봉마다 (서버 흐름) 시장가 매수·매도량을 그 봉의 고가~저가 칸에 고르게 나눠 쌓음.
+// 선택한 거래소(합산/OKX/바이낸스) 기준. 가장 많이 쌓인 칸 = 거래량 POC
+let vpPOC = null;
+function calcVP() {
+  vpPOC = null;
+  if (S.vp === false || !flow.length || !candles.length) return null;
+  const G = Math.max(1, Math.round(S.g)), gs = G * STEP, t0 = view.t1 - view.span;
+  const m = new Map(), F = 300e3;
+  const add = (c, b, sl) => {
+    const k0 = Math.floor(c.l / gs), k1 = Math.floor(c.h / gs), n = k1 - k0 + 1;
+    for (let k = k0; k <= k1; k++) { const e = m.get(k) || { b: 0, s: 0 }; e.b += b / n; e.s += sl / n; m.set(k, e); }
+  };
+  // 5분 흐름 하나를 그 5분과 겹치는 봉(1분봉이면 5개, 5분 이상이면 1개)에 나눠 줌
+  let ci = 0;
+  for (const r of flow) {
+    if (r.t + F < t0 || r.t > view.t1) continue;
+    while (ci < candles.length && candles[ci].t + BAR_MS <= r.t) ci++;
+    const cs = [];
+    for (let i = ci; i < candles.length && candles[i].t < r.t + F; i++) cs.push(candles[i]);
+    if (!cs.length) continue;
+    for (const c of cs) add(c, (r.b || 0) / cs.length, (r.s || 0) / cs.length);
+  }
+  if (!m.size) return null;
+  let best = null, mx = 0;
+  for (const [k, e] of m) { const v = e.b + e.s; if (v > mx) { mx = v; best = k; } }
+  vpPOC = { p: best * gs + gs / 2, p0: best * gs, v: mx };
+  return { m, mx, gs };
+}
+function drawVP() {
+  const r = calcVP(); if (!r) return;
+  const maxW = plotW() * 0.16;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW(), plotH()); ctx.clip();
+  for (const [k, e] of r.m) {
+    const p = k * r.gs; if (p + r.gs < view.p0 || p > view.p1) continue;
+    const y1 = py(p + r.gs), h = Math.max(1, py(p) - y1 - 0.5);
+    const wb = e.b / r.mx * maxW, ws = e.s / r.mx * maxW;
+    ctx.fillStyle = 'rgba(38,194,129,.38)'; ctx.fillRect(0, y1, wb, h);
+    ctx.fillStyle = 'rgba(229,72,77,.38)'; ctx.fillRect(wb, y1, ws, h);
+  }
+  const y = Math.round(py(vpPOC.p)) + .5;
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(230,230,235,.7)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW(), y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif'; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(230,230,235,.85)'; ctx.fillText('거래량 POC', maxW + 6, y - 2);
+  ctx.restore();
+}
+function drawPOCTag() {
+  if (!vpPOC) return;
+  const y = py(vpPOC.p); if (y < 8 || y > plotH() - 8) return;
+  ctx.fillStyle = '#c9ccd3'; ctx.fillRect(plotW() + 1, y - 9, AXIS_W - 1, 18);
+  ctx.fillStyle = '#0b0d12'; ctx.font = 'bold 11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillText('POC ' + fmtP(vpPOC.p0 + Math.max(1, Math.round(S.g)) * STEP / 2), plotW() + 5, y);
+  ctx.font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+}
+
 // 큰 체결: 같은 봉·같은 방향은 크기 순으로 그림 (작은 게 위로 안 덮이게)
 let tradeHits = [];
 function drawTrades() {
   tradeHits = [];
+  if (S.tr === false) return;
   const t0 = view.t1 - view.span, min = +S.big || 10;
   const vis = trades.filter(r => trOK(r) && r.q >= min && r.t >= t0 && r.t <= view.t1 && r.p >= view.p0 && r.p <= view.p1);
   if (!vis.length) return;
@@ -470,6 +530,7 @@ function drawLevelLines() {
 function drawLevelTags() {
   // 가격축 위에 라벨 상자. 현재가 상자·서로 겹치면 살짝 밀어냄
   const taken = [];
+  if (vpPOC) taken.push(py(vpPOC.p));
   if (candles.length) taken.push(py(candles[candles.length - 1].c));
   const tags = levels.map(l => ({ l, y: py(l.p) })).filter(t => t.y > 8 && t.y < plotH() - 8).sort((a, b) => a.y - b.y);
   for (const t of tags) {
@@ -504,6 +565,7 @@ function drawAxes() {
     ctx.fillRect(plotW() + 1, y - 9, AXIS_W - 1, 18);
     ctx.fillStyle = '#fff'; ctx.fillText(fmtP(c.c), plotW() + 6, y);
   }
+  drawPOCTag();
   if (levels.length) drawLevelTags();
   if (mouse.in && mouse.x < plotW() && mouse.y < plotH()) {
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]);
@@ -754,7 +816,7 @@ function drawFlow() {
 // ───────── 표시 설정 창 ─────────
 const setEl = $('#set');
 function fillSet() {
-  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; if (typeof faMark === 'function') faMark(); $('#sBig').value = S.big;
+  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; if (typeof faMark === 'function') faMark(); $('#sBig').value = S.big; $('#sVp').checked = S.vp !== false; $('#sTr').checked = S.tr !== false;
   $('#mD').classList.toggle('on', S.mode === 'd'); $('#mA').classList.toggle('on', S.mode === 'a');
   setEl.querySelectorAll('[data-d]').forEach(r => r.style.opacity = S.mode === 'd' ? 1 : .4);
 }
@@ -765,6 +827,8 @@ $('#mD').onclick = () => { S.mode = 'd'; saveS(); fillSet(); draw(); };
 $('#mA').onclick = () => { S.mode = 'a'; saveS(); fillSet(); draw(); };
 const num = (id, k, min) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= min) { S[k] = v; saveS(); draw(); } });
 num('#sG', 'g', 1); num('#sBig', 'big', 1);
+$('#sVp').onchange = e => { S.vp = e.target.checked; saveS(); draw(); };
+$('#sTr').onchange = e => { S.tr = e.target.checked; saveS(); draw(); };
 const thNum = (id, k) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= 0) { S.th[S.ex] = TH().slice(); S.th[S.ex][k] = v; saveS(); draw(); } });
 thNum('#sLo', 0); thNum('#sHi', 1);
 $('#sLv').onchange = e => { S.lv = e.target.checked; saveS(); draw(); };
