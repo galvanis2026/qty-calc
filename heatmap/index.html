@@ -603,7 +603,16 @@ cv.addEventListener('wheel', e => {
   }
   draw(); showTip();
 }, { passive: false });
-cv.addEventListener('dblclick', () => resetView());
+// 더블클릭: 가격축 위 = 가격 눈금만 자동으로 (트레이딩뷰처럼), 차트 안 = 화면 전체 처음 상태로
+function dblAt(x) { if (x > plotW()) { view.autoP = true; draw(); } else resetView(); }
+cv.addEventListener('dblclick', e => dblAt(e.offsetX));
+let lastTap = null;   // 터치는 dblclick이 잘 안 와서 두 번 탭을 직접 잼
+cv.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch') return;
+  const now = Date.now();
+  if (lastTap && now - lastTap.t < 350 && Math.abs(e.offsetX - lastTap.x) < 30 && Math.abs(e.offsetY - lastTap.y) < 30) { lastTap = null; dblAt(e.offsetX); }
+  else lastTap = { t: now, x: e.offsetX, y: e.offsetY };
+});
 
 function pinchStart() {
   const [a, b] = [...pts.values()];
