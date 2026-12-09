@@ -42,7 +42,8 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
 <body>
 <div id="bar">
   <b>히트맵</b><span id="dot"></span>
-  <span id="sym">BTC 무기한 · 5분</span>
+  <span id="sym">BTC 무기한</span>
+  <span id="tfs"><button data-tf="1">1분</button> <button data-tf="5">5분</button> <button data-tf="15">15분</button> <button data-tf="60">1시간</button></span>
   <span class="sep"></span>
   <span id="exs"><button data-ex="all">합산</button> <button data-ex="okx">OKX</button> <button data-ex="bin">바이낸스</button></span>
   <span class="sep"></span>
@@ -79,15 +80,19 @@ const POLL_MS = 3000;                               // 호가 받는 간격
 const KEEP_MS = 12 * 3600e3;                        // 보관: 12시간
 const RANGE_PCT = 0.025;                            // 현재가 ±2.5% 안의 호가만 저장
 const STEP = 10;                                    // 저장은 10달러 칸 (보여줄 때 묶음)
-const BAR_MS = 300e3;                               // 5분봉
+const TFS = { 1: '1m', 5: '5m', 15: '15m', 60: '1H' };   // 봉 길이(분) → OKX bar
+const TF_SPAN = { 1: 1.5, 5: 3, 15: 9, 60: 12 };        // 봉 길이별 처음 화면 폭(시간)
+let BAR_MS = 300e3;                                 // 지금 봉 길이 (설정 S.tf)
 const GAP_MS = 5 * 60e3;                            // 이 시간까지는 직전 호가로 이어 칠함 (창이 뒤에 있을 때 대비)
 const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1 };
+const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1 };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
+if (!TFS[S.tf]) S.tf = 5;
+BAR_MS = S.tf * 60e3;
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
 const saveS = () => { try { localStorage.setItem('hm.set', JSON.stringify(S)); } catch (e) {} };
 
@@ -158,7 +163,14 @@ async function pollBook() {
 }
 
 async function loadCandles(limit) {
-  const d = await getJSON(`/api/v5/market/candles?instId=${INST}&bar=5m&limit=${limit}`);
+  const bar = TFS[S.tf], tf0 = S.tf;
+  let d = await getJSON(`/api/v5/market/candles?instId=${INST}&bar=${bar}&limit=${Math.min(limit, 300)}`);
+  // 1분봉은 12시간(720봉)을 채우려고 이전 봉을 더 받음
+  for (let k = 0; limit > 300 && d.length && d.length < limit && k < 5; k++) {
+    const old = await getJSON(`/api/v5/market/history-candles?instId=${INST}&bar=${bar}&limit=100&after=${d[d.length - 1][0]}`).catch(() => []);
+    if (!old.length) break; d = d.concat(old);
+  }
+  if (tf0 !== S.tf) return;   // 받는 사이 봉 길이가 바뀜
   const rows = d.map(b => ({ t: +b[0], o: +b[1], h: +b[2], l: +b[3], c: +b[4] })).reverse();
   if (limit > 10 || !candles.length) { candles = rows; return; }
   for (const r of rows) {
@@ -227,7 +239,7 @@ function dbLoad(store, map) {
 }
 
 // ───────── 화면 상태 ─────────
-let view = { t1: Date.now() + 4 * BAR_MS, span: 3 * 3600e3, p0: 0, p1: 0, autoP: true };
+let view = { t1: Date.now() + 4 * BAR_MS, span: TF_SPAN[S.tf] * 3600e3, p0: 0, p1: 0, autoP: true };
 let follow = true;
 const rpad = () => S.book ? view.span * 0.2 : Math.min(4 * BAR_MS, view.span * 0.1);   // 호가 막대 자리만큼 오른쪽 여백
 
@@ -384,7 +396,7 @@ function drawCandles() {
   ctx.restore();
 }
 
-// 큰 체결: 같은 5분봉·같은 방향은 크기 순으로 그림 (작은 게 위로 안 덮이게)
+// 큰 체결: 같은 봉·같은 방향은 크기 순으로 그림 (작은 게 위로 안 덮이게)
 let tradeHits = [];
 function drawTrades() {
   tradeHits = [];
@@ -515,7 +527,7 @@ function showTip() {
     const t = xt(mouse.x); let b = null;
     for (const q of flowPts) if (q.t <= t) b = q;
     if (b) {
-      tip.innerHTML = `${fmtT(b.t)}–${fmtT(b.t + FLOW_BAR)} · <b style="color:#26c281">순롱 ${sgn(b.L)}</b> · <b style="color:#ef5350">순숏 ${sgn(b.S)}</b> · 이 봉 OI ${sgn(b.dOI)} · 시장가 매수−매도 ${sgn(b.d)} BTC` + (b.oi ? ` · OI ${fmtK(b.oi)} BTC` : '');
+      tip.innerHTML = `${fmtT(b.t)}–${fmtT(b.t + FB())} · <b style="color:#26c281">순롱 ${sgn(b.L)}</b> · <b style="color:#ef5350">순숏 ${sgn(b.S)}</b> · 이 봉 OI ${sgn(b.dOI)} · 시장가 매수−매도 ${sgn(b.d)} BTC` + (b.oi ? ` · OI ${fmtK(b.oi)} BTC` : '');
       tip.style.display = 'block';
       const tw = tip.offsetWidth;
       tip.style.left = Math.max(4, Math.min(mouse.x + 14, plotW() - tw - 4)) + 'px';
@@ -602,7 +614,7 @@ function pinchMove() {
 }
 
 function setFollow(v) { follow = v; $('#follow').classList.toggle('on', v); }
-function resetView() { view.span = 3 * 3600e3; view.autoP = true; setFollow(true); draw(); }
+function resetView() { view.span = TF_SPAN[S.tf] * 3600e3; view.autoP = true; setFollow(true); draw(); }
 $('#follow').onclick = () => { setFollow(!follow); view.autoP = true; draw(); };
 $('#reset').onclick = resetView;
 
@@ -611,7 +623,8 @@ $('#reset').onclick = resetView;
 //  OI↑ + 매수 우위 = 롱 진입(순롱↑) / OI↑ + 매도 우위 = 숏 진입(순숏↑)
 //  OI↓ + 매수 우위 = 숏 청산(순숏↓) / OI↓ + 매도 우위 = 롱 청산(순롱↓)
 // 화면 왼쪽 끝 시각부터 0에서 누적 (K-Wall의 「기간 시작 시각부터」와 같은 뜻)
-const FLOW_BAR = 300e3;
+const FLOW_BAR = 300e3;   // 서버 기록 단위(5분)
+const FB = () => Math.max(BAR_MS, FLOW_BAR);   // 화면 칸 단위: 15분·1시간이면 5분 기록을 묶음
 let flow = [], flowLive = null, flowPts = [];
 const sgn = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString('en-US');
 const fmtK = v => v >= 1000 ? (v / 1000).toFixed(1) + 'K' : Math.round(v) + '';
@@ -633,15 +646,25 @@ function flowStart() {   // 누적 시작 시각: 설정한 시각, 없으면 �
   if (fa < 0) return flow.length ? flow[0].t : 0;   // 전체 기록부터
   return fa > 0 ? fa : view.t1 - view.span;
 }
+function aggFlow() {   // 5분 기록을 봉 길이(FB)로 묶기: OI는 칸 처음 값, 매수·매도는 합
+  const fb = FB(); if (fb === FLOW_BAR) return flow;
+  const out = []; let cur = null;
+  for (const r of flow) {
+    const t = Math.floor(r.t / fb) * fb;
+    if (!cur || cur.t !== t) { cur = { t, oi: r.oi, b: 0, s: 0 }; out.push(cur); }
+    cur.b += r.b || 0; cur.s += r.s || 0; if (cur.oi == null) cur.oi = r.oi;
+  }
+  return out;
+}
 function calcFlow() {
   flowPts = [];
-  const st = flowStart();
-  let i = flow.findIndex(r => r.t >= st);
+  const st = flowStart(), fl = aggFlow(), fb = FB();
+  let i = fl.findIndex(r => r.t >= st);
   if (i < 0) return;
   let L = 0, Sx = 0;
-  for (; i < flow.length; i++) {
-    const r = flow[i], nx = flow[i + 1];
-    let o2 = nx && nx.t === r.t + FLOW_BAR ? nx.oi : (i === flow.length - 1 ? flowLive : null);
+  for (; i < fl.length; i++) {
+    const r = fl[i], nx = fl[i + 1];
+    let o2 = nx && nx.t === r.t + fb ? nx.oi : (i === fl.length - 1 ? flowLive : null);
     const dOI = (r.oi != null && o2 != null) ? o2 - r.oi : 0, d = (r.b || 0) - (r.s || 0);
     if (dOI > 0) { if (d >= 0) L += dOI; else Sx += dOI; }
     else if (dOI < 0) { if (d >= 0) Sx += dOI; else L += dOI; }
@@ -662,7 +685,7 @@ function drawPane(y0, h, title, key, col, valFmt, tagBg) {
   const font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
   ctx.strokeStyle = '#262a33'; ctx.beginPath(); ctx.moveTo(0, y0 + .5); ctx.lineTo(W, y0 + .5); ctx.stroke();
   const t0 = view.t1 - view.span;
-  const vis = flowPts.filter(q => q.t + FLOW_BAR >= t0 && q.t <= view.t1 && q[key] != null);
+  const vis = flowPts.filter(q => q.t + FB() >= t0 && q.t <= view.t1 && q[key] != null);
   ctx.font = font; ctx.textBaseline = 'middle';
   let tx0 = 8;
   const seg = (txt, c) => { ctx.fillStyle = c; ctx.fillText(txt, tx0, y0 + 12); tx0 += ctx.measureText(txt).width + 6; };
@@ -676,7 +699,7 @@ function drawPane(y0, h, title, key, col, valFmt, tagBg) {
   ctx.lineWidth = 1.6;
   let px = null, pv = null;
   for (const q of vis) {
-    const x1 = tx(q.t + FLOW_BAR), v = q[key];
+    const x1 = tx(q.t + FB()), v = q[key];
     if (px === null) { px = tx(q.t); pv = v; continue; }
     ctx.strokeStyle = col || (v > pv ? '#26c281' : v < pv ? '#ef5350' : '#8b93a1');
     ctx.beginPath(); ctx.moveTo(px, y(pv)); ctx.lineTo(px, y(v)); ctx.lineTo(x1, y(v)); ctx.stroke();
@@ -788,6 +811,14 @@ async function srvTick() {
   while (snaps.length && snaps[0].t < cut) snaps.shift();
   while (trades.length && trades[0].t < cut) trades.shift();
 }
+function markTf() { document.querySelectorAll('#tfs button').forEach(b => b.classList.toggle('on', +b.dataset.tf === S.tf)); }
+document.querySelectorAll('#tfs button').forEach(b => b.onclick = async () => {
+  const tf = +b.dataset.tf; if (tf === S.tf) return;
+  S.tf = tf; BAR_MS = tf * 60e3; saveS(); markTf();
+  candles = []; resetView();
+  try { await loadCandles(Math.ceil(KEEP_MS / BAR_MS) + 5); errMsg = ''; } catch (e) { errMsg = '봉 받기 실패: ' + e.message; }
+  renderStatus(); draw();
+});
 function markEx() { document.querySelectorAll('#exs button').forEach(b => b.classList.toggle('on', b.dataset.ex === S.ex)); }
 document.querySelectorAll('#exs button').forEach(b => b.onclick = async () => {
   if (!srvMode && b.dataset.ex !== 'okx') { errMsg = '서버에 연결돼야 합산·바이낸스를 볼 수 있어요'; renderStatus(); return; }
@@ -813,7 +844,7 @@ async function tick() {
 (async () => {
   window.addEventListener('resize', resize);
   resize();
-  markEx();
+  markEx(); markTf();
   try { await srvGet('/hm/status'); srvMode = true; } catch (e) { srvMode = false; }
   if (srvMode) {
     try { await srvLoadAll(); } catch (e) { errMsg = e.message; }
@@ -824,12 +855,12 @@ async function tick() {
     trades = (await dbLoad('trades', r => r)).sort((a, b) => a.t - b.t);
     openWS();
   }
-  try { await loadCandles(300); } catch (e) { errMsg = '봉 받기 실패: ' + e.message; }
+  try { await loadCandles(Math.ceil(KEEP_MS / BAR_MS) + 5); } catch (e) { errMsg = '봉 받기 실패: ' + e.message; }
   draw(); renderStatus();
   await tick();
   setInterval(tick, srvMode ? 5000 : POLL_MS);
   setInterval(() => { draw(); }, 1000);
-  setInterval(() => loadCandles(300).catch(() => {}), 10 * 60e3);
+  setInterval(() => loadCandles(Math.ceil(KEEP_MS / BAR_MS) + 5).catch(() => {}), 10 * 60e3);
 })();
 </script>
 </body>
