@@ -367,6 +367,11 @@ const $=id=>document.getElementById(id);
 const DEF={R:20,tick:1,mag:'1',inst:'BTC-USDT-SWAP',bar:'5m'};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('qtyCalc')||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem('qtyCalc',JSON.stringify(S))}catch(e){}};
+// 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
+// → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
+window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
+  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip'])if(k in o)S[k]=o[k];
+  try{if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t};
 
