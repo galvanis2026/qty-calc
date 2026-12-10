@@ -339,6 +339,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
         <span class="lbl">소리 크기</span><span style="display:flex;gap:6px;align-items:center"><input type="range" id="aVol" min="0" max="100" step="1" style="flex:1"><b id="aVolP" style="min-width:42px;text-align:right"></b></span>
         <span class="lbl">알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
+        <span class="lbl">차트 배경 종목 표시</span><select id="aWm"><option value="1">켜기</option><option value="0">끄기</option></select>
         <span></span><button class="sm2" id="aTest" style="height:34px">소리 시험</button>
       </div>
       <div class="lbl" style="font-size:12px;margin:6px 0 4px">항상 볼 종목 (쉼표로 구분, 최대 30개 — 거래대금과 상관없이 감시)</div>
@@ -538,6 +539,11 @@ function draw(){
   for(let i=xToIdx(-barW);i<=xToIdx(pw+barW);i++){const t=idxToT(i),lm=Math.round(t/6e4)-tz;if(lm%stepM===0)tTicks.push([i,t,lm])}
   for(const[i]of tTicks){const x=Math.round(idxToX(i))+.5;ctx.moveTo(x,0);ctx.lineTo(x,H-BOT)}
   ctx.stroke();
+  // (12/10) 차트 배경에 종목·시간봉 크게 희미하게 (설정에서 끄기 가능)
+  if(S.wm!==0){const t=`${String(S.inst||'').replace('-USDT-SWAP','').replace('-SWAP','')} · ${S.bar==='1m'?'1분':S.bar==='15m'?'15분':'5분'}`,cy=(PT()+PB())/2;
+    let fs=Math.min(120,Math.max(28,(PB()-PT())*0.28));ctx.save();ctx.font=`800 ${fs}px system-ui,sans-serif`;
+    const tw=ctx.measureText(t).width;if(tw>pw*0.85){fs*=pw*0.85/tw;ctx.font=`800 ${fs}px system-ui,sans-serif`}
+    ctx.fillStyle='rgba(255,255,255,0.06)';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,pw/2,cy);ctx.restore()}
   // 캔들
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-1,PB()-PT());ctx.clip();
   const bw=Math.max(1,barW*0.7);
@@ -2177,7 +2183,8 @@ function notify(id,r){
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
 $('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.shr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
-$('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
+$('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;$('aWm').value=S.wm===0?'0':'1';
+$('aWm').onchange=()=>{S.wm=+$('aWm').value;save();draw()};
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save();sndUI()};
 // 소리 크기 조절: 설정 밀대 + 레이더 머리줄 🔔 단추(작은 창)
 function sndUI(){const on=S.al.snd==='1',p=+S.al.vp||0;
