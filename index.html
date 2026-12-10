@@ -323,7 +323,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <div class="set">
         <span class="lbl">코인 최소 거래대금 (24시간)</span><select id="rMinC"><option value="20">2천만 USDT</option><option value="50">5천만 USDT</option><option value="100">1억 USDT</option><option value="200">2억 USDT</option></select>
         <span class="lbl">주식·상품 최소 거래대금</span><select id="rMinS"><option value="0.5">50만 USDT</option><option value="1">100만 USDT</option><option value="3">300만 USDT</option><option value="5">500만 USDT</option></select>
-        <span class="lbl">BTC 동조 제외 (상관)</span><select id="rCorr"><option value="0.5">0.5 이상</option><option value="0.6">0.6 이상</option><option value="0.7">0.7 이상 (기본)</option><option value="0.8">0.8 이상</option><option value="9">제외 안 함</option></select>
+        <span class="lbl">시장 따라간 움직임 제외 (코인=BTC, 주식=QQQ 기준)</span><select id="rCorr"><option value="0.4">설명되는 몫 40% 이상</option><option value="0.5">50% 이상 (기본)</option><option value="0.6">60% 이상</option><option value="0.7">70% 이상</option><option value="9">제외 안 함</option></select>
         <span class="lbl">돌파봉 길이</span><select id="rRngX"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option></select>
         <span class="lbl">거래량 기준</span><select id="rVol"><option value="1.5">평소의 1.5배</option><option value="2">평소의 2배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">돌파 기준 범위</span><select id="rRng"><option value="12">1시간</option><option value="24">2시간</option><option value="36">3시간</option></select>
@@ -1737,7 +1737,7 @@ function usOpen(){
 /* ---------- 레이더 v2: BTC와 따로 움직이는 종목의 강한 돌파 → 플래그 진행을 관찰 ---------- */
 // 종목 범위: OKX 무기한 중 거래대금 기준 이상 전부 (+ 항상 볼 종목). BTC와 같이 움직이는 종목·제외 목록은 알림 없음
 const EXC_DEF=[];   // (12/10) 기본 제외 없음 — BTC와 같이 움직일 땐 상관 필터가 걸러 주고, 혼자 튈 때는 잡히게
-S.rad={minC:50,minS:1,corr:0.7,rngX:2,topN:15,exc:EXC_DEF,...S.rad};
+S.rad={minC:50,minS:1,corr:0.7,shr:0.5,rngX:2,topN:15,exc:EXC_DEF,...S.rad};
 // 12/10 정리: 제외 종목(MSTR·COIN)이 항상 볼 종목에도 있던 겹침 제거 + DOGE는 거래 안 함 → 제외 (저장된 설정에 한 번만 적용)
 if(!S.rad.fix1210){
   const up=x=>String(x).toUpperCase().replace('-USDT-SWAP','');
@@ -1807,8 +1807,31 @@ function analyse(c,bm){
     flag:`플래그 ${fb}봉째 — 신호봉은 직접 확인`,go:'플래그 뒤 다시 돌파 — 이미 진행됨, 추격 금지',
     fail:'실패 — 돌파봉 절반 너머로 되돌아옴',expire:'만료 — 돌파 후 1시간 지남'}[st];
   return{dir,age,st:st==='fail'||st==='expire'?'cold':st,why:st,msg,t:b.t,mid,bh:b.h,bl:b.l,lvl:bk.lvl,vr:bk.vr,rr:bk.rr,fb,corr,
-    btc:corr!=null&&corr>=+S.rad.corr};
+    btc:false};
 }
+/* (12/10) 시장 따라간 움직임 판단 — 과거 상관이 아니라 '그 봉에서 기준(코인=BTC, 주식=QQQ)이 뭘 했나'로 봄
+   ① 기준 종목이 그 봉에서 평소 몸통의 1.5배 이상 움직였고
+   ② (기준 움직임 × 평소 따라가는 비율 β)가 실제 움직임의 절반 이상을 설명하면 → 시장 따라간 것 (알림 안 함)
+   코인은 β가 흔들릴 때를 대비해 'BTC와 같은 방향 + 움직임이 BTC의 2.5배 미만'도 따라간 것으로 봄
+   기준이 조용하거나 반대로 가면, 평소 상관이 높던 종목이라도 혼자 튄 것으로 보고 알림 */
+const MOOD_SET=new Set(['QQQ','SPY','TQQQ','SQQQ','US100','US500']);
+function benchOf(id){const s=short(id),k=catOf(id);if(k==='coin')return s==='BTC'?null:'BTC';if(k==='stock')return MOOD_SET.has(s)?null:'QQQ';return null}
+function mktStat(c,k,bmap,W){
+  const B=bmap&&bmap.get(c[k].t);if(!B)return null;
+  let s=0,n=0;for(let j=Math.max(0,k-W);j<k;j++){const x=bmap.get(c[j].t);if(x){s+=Math.abs(x.c-x.o)/x.o;n++}}
+  if(n<Math.max(12,W/2))return null;
+  const xs=[],ys=[];for(let j=Math.max(1,k-2*W);j<k;j++){const a=bmap.get(c[j].t),a0=bmap.get(c[j-1].t);if(a&&a0){xs.push(a.c/a0.c-1);ys.push(c[j].c/c[j-1].c-1)}}
+  let beta=null,corr=null;if(xs.length>=Math.max(20,W*2/3)){const N=xs.length,mx=xs.reduce((a,b)=>a+b,0)/N,my=ys.reduce((a,b)=>a+b,0)/N;let vx=0,vy=0,cv=0;
+    for(let i=0;i<N;i++){const a=xs[i]-mx,b=ys[i]-my;vx+=a*a;vy+=b*b;cv+=a*b}if(vx&&vy){beta=cv/vx;corr=cv/Math.sqrt(vx*vy)}}
+  return{rb:(B.c-B.o)/B.o,ri:(c[k].c-c[k].o)/c[k].o,zb:((B.c-B.o)/B.o)/(s/n||1e-9),beta,corr};
+}
+function mktDriven(d,m,coin){
+  const sh=+S.rad.shr;if(!m||!(sh<=1)||Math.abs(m.zb)<1.5||!m.ri)return false;
+  if(coin&&m.rb*d>0&&Math.abs(m.ri)<2.5*Math.abs(m.rb))return true;
+  if(m.beta==null||Math.abs(m.corr)<0.3)return false;
+  const e=m.beta*m.rb;return e*d>0&&e/m.ri>=sh;
+}
+const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]});return m};
 async function radScan(){
   if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
   try{
@@ -1816,8 +1839,9 @@ async function radScan(){
     const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30);
     radWatch=[...fixed.map(id=>({id,fixed:true})),...radUni.filter(id=>!fixed.includes(id)&&radTop.has(id)).map(id=>({id,fixed:false}))];
     const lim=Math.max(100,+S.rad.rng+70);
-    let bm=new Map();
-    try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}catch(e){}
+    let bm=new Map();const BM5={};
+    try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4]);BM5.BTC=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
+    try{const d=await get(`/api/v5/market/candles?instId=QQQ-USDT-SWAP&bar=5m&limit=${lim}`);BM5.QQQ=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
     const fresh=[];let qi=0;
     const work=async()=>{
       while(qi<radWatch.length){const w=radWatch[qi++];
@@ -1827,6 +1851,7 @@ async function radScan(){
           {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
           const r=c.length>+S.rad.rng+2?analyse(c,bm):null;const old=radState[w.id];
           if(r&&w.id==='BTC-USDT-SWAP'){r.corr=null;r.btc=false}
+          {const bn=benchOf(w.id);if(r&&bn){const k=c.findIndex(x=>x.t===r.t);if(k>0){const m=mktStat(c,k,BM5[bn],24);r.bn=bn;if(mktDriven(r.dir,m,bn==='BTC'))r.btc=true}}}
           radState[w.id]=r;
           if(r&&radLast&&r.st==='bk'&&!r.btc&&(!old||old.t!==r.t)){
             const la=radLastAl[w.id],busy=old&&old.st!=='cold'&&old.dir===r.dir;           // 이미 같은 방향으로 관찰 중이면 조용히 갱신
@@ -1835,11 +1860,6 @@ async function radScan(){
         await new Promise(z=>setTimeout(z,60));
       }};
     await Promise.all([work(),work(),work()]);   // 3개씩 나눠 받기 (OKX 요청 한도 안)
-    // (12/10) BTC가 같은(또는 바로 옆) 5분봉에 같은 방향으로 돌파했으면, 코인은 평소 상관이 낮아도 BTC 따라간 것으로 봄 → 알림 안 함
-    {const bR=radState['BTC-USDT-SWAP'];
-     if(bR&&bR.t)for(const id in radState){const r=radState[id];
-       if(r&&id!=='BTC-USDT-SWAP'&&catOf(id)==='coin'&&r.t&&r.dir===bR.dir&&Math.abs(r.t-bR.t)<=3e5){r.btc=true;r.bsame=true}}
-     for(let i=fresh.length-1;i>=0;i--){const r=radState[fresh[i].id];if(r&&r.btc)fresh.splice(i,1)}}
     radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · 고정 ${fixed.length} + 변동률 상위 ${radWatch.length-fixed.length}`;
     notifyMany(fresh);
   }catch(e){$('radSt').textContent='시세 실패'}
@@ -1853,9 +1873,11 @@ const fp=v=>String(+(+v).toPrecision(6));
 async function ewScan(){
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
   const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
+  const BM1={};   // (12/10) 기준 종목 1분봉 — 그 1분에 시장(BTC·QQQ)이 뭘 했는지 비교
+  for(const[k,id]of[['BTC','BTC-USDT-SWAP'],['QQQ','QQQ-USDT-SWAP']]){try{BM1[k]=toBMap(await get(`/api/v5/market/candles?instId=${id}&bar=1m&limit=130`))}catch(e){}}
   for(const w of ewList){
     try{
-      const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=33`);
+      const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=130`);
       const all=d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7],done:b[8]==='1'})).reverse();
       const cl=all.filter(b=>b.done);if(cl.length<20)continue;
       const k=cl[cl.length-1],live=all[all.length-1],p=cl.slice(-31,-1);
@@ -1869,6 +1891,7 @@ async function ewScan(){
         if(h>rg.hi)ev={kind:'cross',dir:1,t:t5,msg:`범위 고점 ${fp(rg.hi)} 장중 돌파 — 5분 마감 전이라 아직 확정 아님`};
         else if(l<rg.lo)ev={kind:'cross',dir:-1,t:t5,msg:`범위 저점 ${fp(rg.lo)} 장중 이탈 — 5분 마감 전이라 아직 확정 아님`};}
       if(ev&&conf&&(conf.st==='bk'||conf.st==='run')&&conf.dir===ev.dir&&conf.age<=2)ev=null;   // 이미 5분 확정된 방향이면 생략
+      {const bn=benchOf(w.id);if(ev&&bn){const arr=ev.kind==='cross'?all:cl,m=mktStat(arr,arr.length-1,BM1[bn],60);if(mktDriven(ev.dir,m,bn==='BTC'))ev=null}}   // 시장 따라간 1분이면 생략
       if(ev){
         const key=ev.kind+ev.dir+ev.t,old=early[w.id];
         if(!old||old.key!==key){ev.key=key;ev.at=Date.now();ev.first=old&&old.dir===ev.dir?old.first:Date.now();early[w.id]=ev;if(ewReady)notify(w.id,{st:'ew',dir:ev.dir,msg:ev.msg,px:live.c})}
@@ -1906,7 +1929,7 @@ function paintRad(){
     const n=r.t?same[x.cat+r.t+'_'+r.dir]||0:0,live=r.st!=='ew'&&r.st!=='cold';
     const info=live?`<div class="lv">무효선 <b>${fp(r.mid)}</b> · 돌파봉 ${fp(r.bl)}–${fp(r.bh)}</div>`:'';
     return `<div class="ri${(stock&&!open)||r.btc?' dim':''}" data-id="${esc(x.id)}">
-      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}${r.btc?`<span class="tg">BTC동조 ${r.bsame?'(같은 봉)':r.corr!=null?r.corr.toFixed(2):''}</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
+      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}${r.btc?`<span class="tg">${r.bn||'BTC'} 따라감</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
         <span class="acts"><span class="st ${r.st}">${lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
       <div class="r2">${r.dir>0?'▲ 상향':'▼ 하향'} · ${r.st==='ew'?r.ago:r.age*5}분 전${r.st==='ew'?' · 1분봉':''}${live&&r.corr!=null&&!r.btc?` · BTC 상관 ${r.corr.toFixed(2)}`:''}</div>
       <div class="sub">${esc(r.msg)}</div>${info}</div>`};
@@ -2137,7 +2160,7 @@ function notify(id,r){
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
-$('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.corr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
+$('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.shr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
 $('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save();sndUI()};
@@ -2175,7 +2198,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});w
 $('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
 $('rSave').onclick=()=>{
   S.rad.ew=$('rEw').value;S.rad.ewVol=+$('rEwV').value;early={};ewReady=false;
-  S.rad.minC=+$('rMinC').value;S.rad.minS=+$('rMinS').value;S.rad.corr=+$('rCorr').value;S.rad.rngX=+$('rRngX').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
+  S.rad.minC=+$('rMinC').value;S.rad.minS=+$('rMinS').value;S.rad.shr=+$('rCorr').value;S.rad.rngX=+$('rRngX').value;S.rad.vol=+$('rVol').value;S.rad.rng=+$('rRng').value;
   S.rad.exc=$('rExc').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean);$('rExc').value=S.rad.exc.join(', ');
   S.rad.fixed=$('rFix').value.split(/[,\s]+/).map(x=>x.trim().toUpperCase().replace('-USDT-SWAP','')).filter(Boolean).slice(0,30);
   $('rFix').value=S.rad.fixed.join(', ');save();radUniAt=0;radState={};radRange={};radLast=0;
