@@ -236,6 +236,12 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .tpop .row i{display:block;width:28px;border-top:2px solid #d1d4dc}
 #tbF u,#tbT u{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:var(--tc,#2962ff)}
 #tbF u{opacity:.55;height:2px;background:repeating-linear-gradient(90deg,var(--tc,#2962ff) 0 2px,transparent 2px 4px)}
+.rhelp{margin:6px 0 2px;border:1px solid #3a4150;border-radius:9px;background:#0f1217;padding:8px 10px;font-size:12.5px;line-height:1.55;color:#d6dbe4}
+.rhelp .hh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.rhelp .hh b{flex:1;font-size:14px;color:#fff}
+.rhelp details{border-top:1px solid var(--line);padding:5px 0}.rhelp summary{cursor:pointer;font-weight:800;color:#fff;font-size:13px;padding:3px 0}
+.rhelp summary::marker{color:#f5c400}.rhelp dl{margin:4px 0 2px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.rhelp dt{font-weight:800;white-space:nowrap}.rhelp dd{margin:0;color:#c3c9d4}.rhelp p{margin:4px 0}.rhelp .t{display:inline-block;font-size:11px;font-weight:800;padding:0 6px;border-radius:99px;border:1px solid #3a4150;color:#cfd6e2}
+.rhelp .k{font-size:11px;font-weight:800;padding:0 6px;border-radius:99px;color:#111}.rhelp em{font-style:normal;color:#f5c400;font-weight:700}
 .alog{margin:6px 0 2px;border:1px solid var(--line);border-radius:9px;background:#0f1217;padding:6px 8px}
 .alog[hidden]{display:none}
 .alog .ah{display:flex;align-items:center;gap:6px;margin-bottom:4px}
@@ -312,7 +318,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
   <div id="msg"></div>
 
   <div class="rad" id="rad">
-    <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
+    <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radHelpBtn" title="레이더 용어 설명">❓ 설명</button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
     <div class="sndp" id="sndPop" hidden>
       <div class="sndh"><b>알림 소리</b><button class="sm2" id="sndMute"></button><button class="sndx" id="sndX" aria-label="닫기">✕</button></div>
       <div class="sndr"><span style="min-width:66px">전체</span><input type="range" id="sndRng" min="0" max="100" step="1"><b id="sndPct"></b></div>
@@ -321,6 +327,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <div class="sndr sndk"><span>주목 1분</span><input type="range" data-sk="ew" min="0" max="100" step="1"><i data-sv="ew"></i></div>
       <div class="sndr sndt"><button class="sm2" id="sndT1">돌파</button><button class="sm2" id="sndT2">플래그</button><button class="sm2" id="sndT3">주목</button></div>
     </div>
+    <div class="rhelp" id="radHelp" hidden></div>
     <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div class="rtabs" id="radTabs"></div>
@@ -2183,6 +2190,59 @@ function notify(id,r){
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
 $('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.shr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
+/* (12/11) 레이더 설명서 — 지금 설정값을 넣어서 보여 줌 */
+function radHelpHtml(){
+  const R=S.rad,rng=+R.rng||24,hrs=rng*5/60,vol=+R.vol||2,rx=+R.rngX||2,ewv=+R.ewVol||2.5,sh=+R.shr,top=+R.topN||15;
+  const H=v=>Number.isInteger(v)?v:v.toFixed(1);
+  return `<div class="hh"><b>❓ 레이더 설명서</b><button class="sm2" id="radHelpX">✕ 닫기</button></div>
+  <p>레이더는 <em>강한 돌파 → 첫 되돌림(플래그) → 신호봉 → 스탑 진입</em> 순서를 기다리게 도와줘요. 알림은 "보라"는 신호이고 진입 신호가 아니에요. 아래 숫자는 지금 레이더 설정값이에요.</p>
+  <details open><summary>범위 · 범위 고점/저점</summary><dl>
+   <dt>범위</dt><dd>직전 <em>${rng}봉</em>(5분봉 기준 <em>${H(hrs)}시간</em>) 동안의 가격 폭이에요. 지금 막 마감한 봉은 빼고 그 앞 ${rng}봉만 봐요.</dd>
+   <dt>범위 고점</dt><dd>그 ${rng}봉의 고가 중 가장 높은 값.</dd>
+   <dt>범위 저점</dt><dd>그 ${rng}봉의 저가 중 가장 낮은 값.</dd>
+   <dd style="grid-column:1/3">설정 '돌파 기준 범위'(1·2·3시간)를 바꾸면 이 범위가 바뀌어요.</dd></dl></details>
+  <details><summary>돌파 (빨간 카드, 딩딩딩 3번)</summary><p>5분봉이 마감할 때 아래를 <em>모두</em> 맞추면 돌파예요.</p><dl>
+   <dt>① 범위 밖 마감</dt><dd>범위 고점 위(상향) 또는 범위 저점 아래(하향)에서 종가가 마감.</dd>
+   <dt>② 거래량</dt><dd>그 봉 거래량이 직전 ${rng}봉 평균의 <em>${vol}배</em> 이상.</dd>
+   <dt>③ 봉 길이</dt><dd>고가−저가가 직전 ${rng}봉 평균 길이의 <em>${rx}배</em> 이상.</dd>
+   <dt>④ 끝에서 마감</dt><dd>상향이면 고가 쪽, 하향이면 저가 쪽 <em>25%</em> 안에서 마감 (꼬리 긴 봉 제외).</dd>
+   <dt>⑤ 거래 있는 시간</dt><dd>직전 범위 안에 거래 없는 빈 봉이 2개 이상이면 제외.</dd>
+   <dt>⑥ 시장 따라감 아님</dt><dd>아래 'BTC·QQQ 따라감'에 걸리지 않아야 해요.</dd></dl>
+   <p>같은 종목·같은 방향은 30분 안에 다시 안 울려요.</p></details>
+  <details><summary>주목 (노란 카드, 띵 1번)</summary><p>1분마다 확인하는 <em>미리 보기</em>예요. 5분봉 마감 전이라 확정이 아니에요.</p><dl>
+   <dt>1분 급증</dt><dd>방금 마감한 1분봉 거래량이 최근 30분 평균의 <em>${ewv}배</em> 이상이고, 몸통이 평소 1분봉 길이의 2배 이상.</dd>
+   <dt>범위 장중 돌파</dt><dd>지금 진행 중인 봉이 5분봉 범위 고점/저점을 장중에 넘음. 5분봉이 그 밖에서 마감해야 '돌파'가 돼요.</dd>
+   <dd style="grid-column:1/3">대상은 고정 종목과 지금 돌파가 진행 중인 종목이에요. 그 1분에 BTC·QQQ가 같이 움직인 거면 안 울려요.</dd></dl></details>
+  <details><summary>상태 배지 (오른쪽)</summary><dl>
+   <dt>주목</dt><dd>1분봉 조기 경보. 차트만 열어 둬요.</dd>
+   <dt>돌파</dt><dd>방금 5분봉 돌파 확정. 관찰 시작, 진입 아님.</dd>
+   <dt>진행</dt><dd>돌파 뒤 되돌림 없이 계속 감. <em>추격 금지</em>.</dd>
+   <dt>플래그 n봉째</dt><dd>돌파 뒤 첫 되돌림이 나옴 (상향이면 직전 봉 저가 아래로 내려온 봉). <em>여기서 신호봉을 찾아요</em>.</dd>
+   <dt>이어짐</dt><dd>플래그 뒤 돌파 이후 고점(하향이면 저점)을 다시 넘음. 첫 진입 자리는 지났어요.</dd>
+   <dt>실패</dt><dd>5분봉이 무효선 반대쪽에서 마감. 접어요.</dd>
+   <dt>만료</dt><dd>돌파 후 12봉(1시간) 안에 이어지지 않음.</dd></dl></details>
+  <details><summary>무효선 · 돌파봉 가격</summary><dl>
+   <dt>무효선</dt><dd>돌파봉 고가와 저가의 <em>딱 중간</em>. 상향 돌파 뒤 이 아래에서(하향이면 위에서) 5분봉이 마감하면 실패예요. 손절 자리 참고용.</dd>
+   <dt>돌파봉 a–b</dt><dd>돌파봉의 저가–고가.</dd></dl></details>
+  <details><summary>줄 앞 태그</summary><dl>
+   <dt><span class="t">고정</span></dt><dd>설정의 '항상 볼 종목'. 움직임과 상관없이 감시.</dd>
+   <dt>표시 없음</dt><dd>그날 24시간 변동률(절댓값) 상위 <em>${top}위</em> 안에 든 종목. 고정이 아닌 종목은 이 안에 들어야 감시해요.</dd>
+   <dt><span class="t">BTC 따라감</span><br><span class="t">QQQ 따라감</span></dt><dd>그 봉에서 기준 종목(코인=BTC, 주식=QQQ)이 평소 몸통의 1.5배 이상 같은 방향으로 움직였고, 그걸로 이 종목 움직임의 <em>${sh<=1?Math.round(sh*100)+'%':'—'}</em> 이상이 설명되면 붙어요. 알림 안 울리고 흐리게. 기준이 조용했는데 혼자 튀면 평소 상관이 높아도 알림이 와요.</dd>
+   <dt><span class="t">동시 n</span></dt><dd>같은 종류(코인끼리·주식끼리)에서 같은 5분봉·같은 방향으로 n개가 함께 돌파. 숫자가 크면 시장 전체 움직임. '따라감' 종목은 안 세요.</dd>
+   <dt><span class="t">프리마켓</span> 등</dt><dd>미국 주식의 지금 세션 (23/5, 한국 겨울 기준): 프리 18:00~23:30 · 정규 23:30~06:00(표시 없음) · 애프터 06:00~10:00 · 정비 휴식 10:00~11:00 · 야간 11:00~18:00 · 주말 휴장. 야간·정비·주말은 흐리게.</dd>
+   <dt><span class="t">장외</span></dt><dd>한국·일본(09:00~15:30), 홍콩·중국(10:30~17:00) 종목의 본장이 닫힌 시간.</dd>
+   <dt>🔔 시각</dt><dd>15분 안에 알림이 울린 종목과 울린 시각.</dd></dl></details>
+  <details><summary>버튼 · 보기</summary><dl>
+   <dt>전체·코인·주식·상품</dt><dd>목록을 종류별로 보기. 노란 ●는 그 종류에 움직임이 있다는 뜻.</dd>
+   <dt>알림 내역</dt><dd>지난 알림 기록. '이 종목'은 지금 차트 종목만, '놓친 것'은 앱이 꺼져 있던 동안의 돌파.</dd>
+   <dt>차트 표시</dt><dd>알림 내역의 알림을 차트 위에 '주목 17:27'처럼 표시. 켬/끔.</dd>
+   <dt>지난 24시간 다시 찾기</dt><dd>앱이 꺼져 있던 동안의 돌파를 지난 시세로 다시 계산해 내역에 추가.</dd>
+   <dt>계단</dt><dd>서버(텔레그램) 레이더만 찾는 알림. 작은 봉이 5개 연속 한 방향으로 밀리는 구간.</dd></dl></details>
+  <details><summary>감시 범위 · 앱과 텔레그램</summary><p>감시 대상 = <em>고정 종목 + 24시간 변동률 상위 ${top}위</em>. 24시간 거래대금이 코인 ${(+R.minC||50)*100}만·주식/상품 ${(+R.minS||1)*100}만 USDT 미만인 종목은 처음부터 빼요. 맨 위 '고정 15 + 변동률 상위 12'처럼 나오는 건 상위 15위 중 고정과 겹치는 종목을 뺀 숫자예요.</p>
+   <p>24시간 서버 레이더도 같은 규칙으로 돌며 텔레그램으로 보내요. 다만 1분 주목은 텔레그램으로 BTC와 봇에게 <em>/ew 종목</em>으로 고른 종목만 와요.</p></details>`;
+}
+function radHelpToggle(show){const el=$('radHelp');if(show==null)show=el.hidden;el.hidden=!show;if(show){el.innerHTML=radHelpHtml();$('radHelpX').onclick=()=>radHelpToggle(false);$('radHelpBtn').textContent='❓ 설명 닫기'}else $('radHelpBtn').textContent='❓ 설명'}
+$('radHelpBtn').onclick=()=>radHelpToggle();
 $('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;$('aWm').value=S.wm===0?'0':'1';
 $('aWm').onchange=()=>{S.wm=+$('aWm').value;save();draw()};
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save();sndUI()};
