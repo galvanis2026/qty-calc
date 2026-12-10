@@ -1711,6 +1711,19 @@ S.rad={...RDEF,...(S.rad||{})};
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
 let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// (12/10) 종목별 본장 시간 — 한국·일본·홍콩/중국 종목은 자기 시장 기준, 상장 전 종목은 장외 없음, 나머지는 미국 정규장
+const MKT_KR=new Set(['SKHYNIX','SAMSUNG','HYUNDAI','HANMI','LGELECTRONICS','NAVER','KR200']);
+const MKT_JP=new Set(['KIOXIA','SOFTBANK','SONY','MURATA','JP225']);
+const MKT_HK=new Set(['MINIMAX','ZHIPU','UNITREE','TENCENT','XIAOMI','MEITUAN','KUAISHOU','POPMART','WUXIBIO','ZHONGJI','GIGADEV','CXMT','CSOPSAMSUNG2L','CSOPSKHYNIX2L']);
+const MKT_24=new Set(['ANTHROPIC','OPENAI']);
+function kstOpen(a,b){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date());
+  const g=k=>p.find(x=>x.type===k).value,m=(+g('hour')%24)*60+(+g('minute'));return!['Sat','Sun'].includes(g('weekday'))&&m>=a&&m<b}
+function mktOpen(sym){sym=short(sym);
+  if(MKT_24.has(sym))return true;
+  if(MKT_KR.has(sym)||MKT_JP.has(sym))return kstOpen(540,930);    // 09:00~15:30
+  if(MKT_HK.has(sym))return kstOpen(630,1020);                      // 10:30~17:00 (홍콩·중국)
+  return usOpen();
+}
 function usOpen(){
   const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date());
   const g=k=>p.find(x=>x.type===k).value,wd=g('weekday'),m=(+g('hour')%24)*60+(+g('minute'));
@@ -1874,7 +1887,7 @@ const catOf=id=>CAT[id]||(STOCKS.has(short(id))?'stock':'coin');
 const CNAME={XAU:'금',XAG:'은',CL:'WTI 원유',BZ:'브렌트유',NG:'천연가스',XCU:'구리',XPT:'백금',XPD:'팔라듐',H100:'H100 GPU'};
 const GROUPS=[['coin','코인'],['stock','주식'],['cmdty','상품']];
 function paintRad(){
-  const rank={flag:0,bk:1,ew:2,run:3,go:4,cold:5};const open=usOpen();
+  const rank={flag:0,bk:1,ew:2,run:3,go:4,cold:5};
   const rows=radWatch.map(w=>{let r=radState[w.id];const e=early[w.id];
       // 1분 조기 경보: 같은 방향 5분 돌파가 막 나온 게 아니면 '주목'으로 보여줌
       if(e&&!(r&&r.st==='bk'&&r.dir===e.dir))r={dir:e.dir,st:'ew',msg:e.msg,ago:Math.max(0,Math.round((Date.now()-e.first)/6e4))};
@@ -1884,7 +1897,7 @@ function paintRad(){
   // 같은 시각·같은 방향으로 함께 돌파한 종목 수 (업종 동반)
   const same={};rows.forEach(x=>{if(x.r.t&&x.r.st!=='cold'&&!x.r.btc){const k=x.cat+x.r.t+'_'+x.r.dir;same[k]=(same[k]||0)+1}});
   const lab={ew:'주목',bk:'돌파',run:'진행',flag:'플래그',go:'이어짐',cold:'식음'};
-  const row=x=>{const sym=short(x.id),stock=x.cat==='stock',nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'',r=x.r;
+  const row=x=>{const sym=short(x.id),stock=x.cat==='stock',open=mktOpen(x.id),nm=x.cat==='cmdty'&&CNAME[sym]?`<span class="cn">${CNAME[sym]}</span>`:'',r=x.r;
     const n=r.t?same[x.cat+r.t+'_'+r.dir]||0:0,live=r.st!=='ew'&&r.st!=='cold';
     const info=live?`<div class="lv">무효선 <b>${fp(r.mid)}</b> · 돌파봉 ${fp(r.bl)}–${fp(r.bh)}</div>`:'';
     return `<div class="ri${(stock&&!open)||r.btc?' dim':''}" data-id="${esc(x.id)}">
@@ -1894,7 +1907,7 @@ function paintRad(){
       <div class="sub">${esc(r.msg)}</div>${info}</div>`};
   const html=GROUPS.map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
     const live=g.filter(x=>x.r.st!=='cold').length;
-    return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${open?'미국장 열림':'미국장 닫힘'}</em>`:''}</div>`+g.map(row).join('')}).join('');
+    return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${usOpen()?'미국장 열림':'미국장 닫힘'}${kstOpen(540,930)?' · 한국장 열림':''}</em>`:''}</div>`+g.map(row).join('')}).join('');
   $('radList').innerHTML=html||`<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요${radWatch.length?` (${radWatch.length}종목 감시 중)`:''}</div>`;
   $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]'),t=e.target.closest('[data-tv]');if(t){e.stopPropagation();openTV(t.dataset.tv)}else if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
   if(typeof draw==='function'&&C.length)draw();
