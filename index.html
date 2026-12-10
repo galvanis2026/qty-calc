@@ -1706,7 +1706,7 @@ async function start(){
 }
 
 /* ---------- 레이더 ---------- */
-const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','SOXL','SNDK','NVDA','MU','SOXS','ANTHROPIC','SPCX','SKHY','KORU','XAU','QQQ']};
+const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','SOXL','SNDK','NVDA','MU','SOXS','ANTHROPIC','SPCX','SKHYNIX','KORU','XAU','QQQ']};
 S.rad={...RDEF,...(S.rad||{})};
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
 let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
@@ -1729,6 +1729,8 @@ if(!S.rad.fix1210){
 }
 // 12/10 (2): 항상 볼 종목을 OKX 거래대금 상위 미국주식 기준으로 교체 (저장된 설정에 한 번만)
 if(!S.rad.fix1210b){S.rad.fixed=RDEF.fixed.slice();S.rad.fix1210b=1;save();}
+// 12/10 (3): 낮 시간 매매용 — SK하이닉스를 ADR(SKHY) 대신 한국 본주(SKHYNIX)로
+if(!S.rad.fix1210c){S.rad.fixed=[...new Set((S.rad.fixed||[]).map(x=>String(x).toUpperCase()==='SKHY'?'SKHYNIX':x))];S.rad.fix1210c=1;save();}
 let radLastAl={};   // 종목별 마지막 돌파 알림 (같은 방향 30분 안에는 다시 안 울림)
 let radUni=[],radUniAt=0;
 async function refreshUni(){
