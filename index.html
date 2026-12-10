@@ -142,7 +142,13 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .st.flag{background:#173a26;color:var(--up)}.st.go{background:#2a2e39;color:#d1d4dc}.ri .lv{font-size:11.5px;color:#c9ccd4;margin-top:2px;font-variant-numeric:tabular-nums}.ri .lv b{color:#f5c400}.tg.tgy{color:#f5c400;border-color:#5a4a10}
 .st.ew{background:#f5c400;color:#1a1400}.st.bk{background:#e5191f;color:#fff}.st.pb{background:#173a26;color:var(--up)}.st.run{background:#1b2a44;color:#8db4ff}.st.cold{background:#22252c;color:var(--dim)}
 .tg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
-.rset summary{font-size:13px}
+.rset summary{font-size:13.5px;font-weight:700;color:#e8ecf3;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:7px 10px;margin:4px -2px;border:1px solid #3a4150;border-radius:8px;background:#1b1f27}
+.rset summary::-webkit-details-marker{display:none}
+.rset summary::before{content:'▶';color:#f5c400;font-size:11px;transition:transform .15s}
+.rset[open] summary::before{transform:rotate(90deg)}
+.rset summary::after{content:'눌러서 열기';margin-left:auto;font-size:11.5px;font-weight:600;color:#9aa3b2}
+.rset[open] summary::after{content:'눌러서 닫기'}
+.rset summary:hover{border-color:#f5c400}
 .rset textarea{width:100%;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:14px;padding:6px}
 .btn2{width:100%;height:36px;margin-top:6px;border-radius:8px;border:0;background:var(--en);color:#fff;font-weight:700}
 .rcard{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(92vw,380px);z-index:50;background:#fff;color:#111;border-radius:14px;box-shadow:0 8px 30px #0008;padding:10px 12px;cursor:pointer}
