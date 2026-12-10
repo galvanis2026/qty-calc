@@ -1706,7 +1706,7 @@ async function start(){
 }
 
 /* ---------- 레이더 ---------- */
-const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','DOGE','NVDA','TSLA','AAPL','MSTR','COIN','QQQ','XAU']};
+const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','NVDA','TSLA','AAPL','QQQ','XAU']};
 S.rad={...RDEF,...(S.rad||{})};
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
 let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
@@ -1718,8 +1718,15 @@ function usOpen(){
 }
 /* ---------- 레이더 v2: BTC와 따로 움직이는 종목의 강한 돌파 → 플래그 진행을 관찰 ---------- */
 // 종목 범위: OKX 무기한 중 거래대금 기준 이상 전부 (+ 항상 볼 종목). BTC와 같이 움직이는 종목·제외 목록은 알림 없음
-const EXC_DEF=['MSTR','COIN','MSTU','MSTX','MSTZ','BITX','IBIT','CRCL','HOOD','MARA','RIOT','CLSK','BMNR','SBET','GLXY'];
+const EXC_DEF=['DOGE','MSTR','COIN','MSTU','MSTX','MSTZ','BITX','IBIT','CRCL','HOOD','MARA','RIOT','CLSK','BMNR','SBET','GLXY'];
 S.rad={minC:50,minS:1,corr:0.7,rngX:2,exc:EXC_DEF,...S.rad};
+// 12/10 정리: 제외 종목(MSTR·COIN)이 항상 볼 종목에도 있던 겹침 제거 + DOGE는 거래 안 함 → 제외 (저장된 설정에 한 번만 적용)
+if(!S.rad.fix1210){
+  const up=x=>String(x).toUpperCase().replace('-USDT-SWAP','');
+  S.rad.fixed=(S.rad.fixed||[]).filter(x=>!['DOGE','MSTR','COIN'].includes(up(x)));
+  if(!(S.rad.exc||[]).map(up).includes('DOGE'))S.rad.exc=['DOGE',...(S.rad.exc||[])];
+  S.rad.fix1210=1;save();
+}
 let radLastAl={};   // 종목별 마지막 돌파 알림 (같은 방향 30분 안에는 다시 안 울림)
 let radUni=[],radUniAt=0;
 async function refreshUni(){
