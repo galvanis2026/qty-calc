@@ -130,6 +130,10 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .rgh span{font-weight:600;font-size:11.5px;opacity:.8}.rgh em{margin-left:auto;font-style:normal;font-weight:600;font-size:11px;opacity:.85}
 .rg-coin{background:#1d2433;color:#8db4ff}.rg-stock{background:#2a1f33;color:#d0a8ff}.rg-cmdty{background:#2e2814;color:#e8c25a}
 .rgh+.ri{border-top:0}
+.rtabs{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}.rtabs:empty{display:none}
+.rtabs button{background:#1b1f27;border:1px solid #2a2f3a;color:#9aa3b2;border-radius:16px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.rtabs button.on{background:#2962ff;border-color:#2962ff;color:#fff}.rtabs button i{font-style:normal;opacity:.8;margin-left:4px;font-weight:600}
+.rtabs button b{color:#f5c400;margin-left:3px}.rtabs button.on b{color:#fff}
 .ri .cn{font-size:11px;font-weight:700;color:#e8c25a;margin-left:5px}
 .bell{display:inline-flex;align-items:center;gap:2px;margin-right:5px;font-size:14px;line-height:1}
 .bell small{font-size:10.5px;font-weight:700}
@@ -313,6 +317,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
     </div>
     <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
+    <div class="rtabs" id="radTabs"></div>
     <div id="radList"></div>
     <details class="rset"><summary>레이더 설정</summary>
       <div class="set">
@@ -1905,10 +1910,15 @@ function paintRad(){
         <span class="acts"><span class="st ${r.st}">${lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
       <div class="r2">${r.dir>0?'▲ 상향':'▼ 하향'} · ${r.st==='ew'?r.ago:r.age*5}분 전${r.st==='ew'?' · 1분봉':''}${live&&r.corr!=null&&!r.btc?` · BTC 상관 ${r.corr.toFixed(2)}`:''}</div>
       <div class="sub">${esc(r.msg)}</div>${info}</div>`};
-  const html=GROUPS.map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
+  // (12/10) 종류별 보기 — 주식이 한꺼번에 떠도 코인을 바로 볼 수 있게
+  const tab=S.rad.tab||'all',cnt={all:rows.length},mv={all:rows.filter(x=>x.r.st!=='cold').length};
+  GROUPS.forEach(([k])=>{const g=rows.filter(x=>x.cat===k);cnt[k]=g.length;mv[k]=g.filter(x=>x.r.st!=='cold').length});
+  $('radTabs').innerHTML=rows.length?[['all','전체'],...GROUPS].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}<i>${cnt[k]||0}</i>${mv[k]&&k!=='all'?`<b>●</b>`:''}</button>`).join(''):'';
+  $('radTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.rad.tab=b.dataset.tab;save();paintRad()});
+  const html=GROUPS.filter(([k])=>tab==='all'||tab===k).map(([k,name])=>{const g=rows.filter(x=>x.cat===k);if(!g.length)return'';
     const live=g.filter(x=>x.r.st!=='cold').length;
     return `<div class="rgh rg-${k}">${name}<span>${g.length}${live?` · 움직임 ${live}`:''}</span>${k==='stock'?`<em>${usOpen()?'미국장 열림':'미국장 닫힘'}${kstOpen(540,930)?' · 한국장 열림':''}</em>`:''}</div>`+g.map(row).join('')}).join('');
-  $('radList').innerHTML=html||`<div class="lbl" style="font-size:12px;padding:6px 2px">지금은 돌파한 종목이 없어요${radWatch.length?` (${radWatch.length}종목 감시 중)`:''}</div>`;
+  $('radList').innerHTML=html||`<div class="lbl" style="font-size:12px;padding:6px 2px">${tab!=='all'&&rows.length?'이 종류는 지금 움직임이 없어요':'지금은 돌파한 종목이 없어요'}${radWatch.length?` (${radWatch.length}종목 감시 중)`:''}</div>`;
   $('radList').querySelectorAll('.ri').forEach(el=>el.onclick=e=>{const o=e.target.closest('[data-okx]'),t=e.target.closest('[data-tv]');if(t){e.stopPropagation();openTV(t.dataset.tv)}else if(o){e.stopPropagation();openOKX(o.dataset.okx)}else{delete rang[el.dataset.id];pick(el.dataset.id)}});
   if(typeof draw==='function'&&C.length)draw();
 }
