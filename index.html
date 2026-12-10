@@ -479,7 +479,8 @@ function placeDT(){
 function resize(){LY=null;const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(S.dtPos&&window.dtReady)placeDT();draw()}
 const plotW=()=>W-AX;
 /* 창 배치 (12/6 사용자 영상 = 트레이딩뷰): 창 순서 S.lay.order, 비율 w, 접기 col, 최대화 max. 경계선을 끌어 크기 조절 */
-S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null,...(S.lay||{})};
+if(typeof S.lay==='string'){S.scr=S.scr||S.lay;delete S.lay}   // 12/10: 화면 배치(좌우/위아래)는 S.scr — 예전엔 창 배치와 이름(S.lay)이 겹쳐 '위아래'로 바꾸면 차트가 검게 됨
+S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null,...(S.lay&&typeof S.lay==='object'?S.lay:{})};
 S.hid=S.hid||{};   // 눈 버튼으로 숨긴 지표 {vol,vwap,ema,rsi,macd}
 const PON={v:()=>S.iVol!=='0',p:()=>true,rsi:()=>S.iRsi!=='0',macd:()=>S.iMacd!=='0'};
 const CH=22;   // 접은 창 높이 (범례 한 줄)
@@ -1583,7 +1584,7 @@ $('cE').onclick=()=>{if(entry!=null)copyText(fx(entry),$('cE'),'진입가')};
 $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
 document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
 document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
-$('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.lay||'auto';$('sLay').onchange=()=>{S.lay=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
+$('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
 $('sMag').onchange=()=>{S.mag=$('sMag').value;save()};
@@ -1674,13 +1675,13 @@ $('tpT').onclick=()=>{showTP=!showTP;$('tps').hidden=!showTP;$('tpT').textConten
 const zoom=f=>{barW=Math.min(30,Math.max(2,barW*f));draw()};
 $('zI').onclick=()=>zoom(1.25);$('zO').onclick=()=>zoom(0.8);
 const wide=matchMedia('(min-width:720px)');
-const isRow=()=>S.lay==='row'||(S.lay!=='col'&&wide.matches);   // 좌우 배치인지 (설정 '화면 배치' + 화면 너비)
+const isRow=()=>S.scr==='row'||(S.scr!=='col'&&wide.matches);   // 좌우 배치인지 (설정 '화면 배치' + 화면 너비)
 function applySize(){
   const side=document.querySelector('.side'),fig=$('fig');
-  document.body.classList.toggle('lay-row',S.lay==='row');document.body.classList.toggle('lay-col',S.lay==='col');
+  document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');
   side.style.width='';fig.style.flex='';fig.style.height='';
   if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
-  else if(S.figH&&(calcOpen||S.lay==='col')){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
+  else if(S.figH&&(calcOpen||S.scr==='col')){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
 }
 wide.addEventListener('change',applySize);
 wide.addEventListener('change',()=>placeDT());
