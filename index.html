@@ -1814,6 +1814,11 @@ async function radScan(){
         await new Promise(z=>setTimeout(z,60));
       }};
     await Promise.all([work(),work(),work()]);   // 3개씩 나눠 받기 (OKX 요청 한도 안)
+    // (12/10) BTC가 같은(또는 바로 옆) 5분봉에 같은 방향으로 돌파했으면, 코인은 평소 상관이 낮아도 BTC 따라간 것으로 봄 → 알림 안 함
+    {const bR=radState['BTC-USDT-SWAP'];
+     if(bR&&bR.t)for(const id in radState){const r=radState[id];
+       if(r&&id!=='BTC-USDT-SWAP'&&catOf(id)==='coin'&&r.t&&r.dir===bR.dir&&Math.abs(r.t-bR.t)<=3e5){r.btc=true;r.bsame=true}}
+     for(let i=fresh.length-1;i>=0;i--){const r=radState[fresh[i].id];if(r&&r.btc)fresh.splice(i,1)}}
     radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · ${radWatch.length}종목`;
     notifyMany(fresh);
   }catch(e){$('radSt').textContent='시세 실패'}
@@ -1880,7 +1885,7 @@ function paintRad(){
     const n=r.t?same[x.cat+r.t+'_'+r.dir]||0:0,live=r.st!=='ew'&&r.st!=='cold';
     const info=live?`<div class="lv">무효선 <b>${fp(r.mid)}</b> · 돌파봉 ${fp(r.bl)}–${fp(r.bh)}</div>`:'';
     return `<div class="ri${(stock&&!open)||r.btc?' dim':''}" data-id="${esc(x.id)}">
-      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}${r.btc?`<span class="tg">BTC동조 ${r.corr.toFixed(2)}</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
+      <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock&&!open?'<span class="tg">장외</span>':''}${r.btc?`<span class="tg">BTC동조 ${r.bsame?'(같은 봉)':r.corr!=null?r.corr.toFixed(2):''}</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
         <span class="acts"><span class="st ${r.st}">${lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
       <div class="r2">${r.dir>0?'▲ 상향':'▼ 하향'} · ${r.st==='ew'?r.ago:r.age*5}분 전${r.st==='ew'?' · 1분봉':''}${live&&r.corr!=null&&!r.btc?` · BTC 상관 ${r.corr.toFixed(2)}`:''}</div>
       <div class="sub">${esc(r.msg)}</div>${info}</div>`};
