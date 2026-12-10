@@ -2180,14 +2180,29 @@ function rtTick(px,sz,ts){
   const L=C[C.length-1],ms=TFMS[S.bar];
   if(ts<L.t)return;
   const q=(sz||0)*(spec.ctVal||0);
-  if(!ms||ts<L.t+ms){if(px>L.h)L.h=px;if(px<L.l)L.l=px;L.c=px;L.vb+=q;L.v+=q*px}
-  else{const bt=Math.floor(ts/ms)*ms;C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
+  if(!ms||ts<L.t+ms){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
+  else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=Math.floor(ts/ms)*ms;C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
   rtPx=px;rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
 }
-function rtDraw(){   // 최대 초당 약 16번 다시 그림
+// (12/10) PC(마우스)에서는 매 화면(약 60fps)마다 그리고, 체결 사이 종가를 짧게 이어 움직임 — 폰은 발열 때문에 그대로 초당 16번
+const RT_DESK=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches;
+let rtAnim=false;
+function rtDraw(){
+  if(RT_DESK){if(rtAnim)return;rtAnim=true;requestAnimationFrame(rtStep);return}
+  rtDraw16();
+}
+function rtStep(){
+  const L=C[C.length-1];let more=false;
+  if(L&&L._tc!=null){const d=L._tc-L.c;
+    if(Math.abs(d)<=Math.abs(L._tc)*1e-7||!isFinite(L.c)){L.c=L._tc;delete L._tc}
+    else{L.c+=d*0.35;more=true}}
+  if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}
+  if(more)requestAnimationFrame(rtStep);else rtAnim=false;
+}
+function rtDraw16(){   // 폰: 최대 초당 약 16번 다시 그림
   if(rtPend)return;rtPend=true;
   requestAnimationFrame(()=>{rtPend=false;const now=performance.now(),w=60-(now-rtLast);
-    if(w>0){rtPend=true;setTimeout(()=>{rtPend=false;rtDraw()},w);return}
+    if(w>0){rtPend=true;setTimeout(()=>{rtPend=false;rtDraw16()},w);return}
     rtLast=now;if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}});
 }
 setInterval(()=>{if(rtInst!==S.inst||!rtWS)rtOpen()},1000);
