@@ -305,6 +305,8 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <span class="lbl">계약</span><span id="gC">—</span>
       <span class="lbl">실제 손실</span><span id="gR">—</span>
       <span class="lbl">규모</span><span id="gN">—</span>
+      <span class="lbl" id="gFL">수수료</span><span id="gF">—</span>
+      <span class="lbl">1:1 순익</span><span id="gP">—</span>
     </div>
     <button class="tpt" id="tpT">목표가 보기 ▾</button>
     <div class="tps" id="tps" hidden>
@@ -379,6 +381,16 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <span class="lbl">MACD 창</span><select id="sIMacd"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">VWAP</span><select id="sIVwap"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">EMA (5분 7 · 15분 20)</span><select id="sIEma"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">수수료 (수량 계산에 포함)</span>
+      <span class="lbl">수수료 포함</span><select id="sFee"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl">진입 주문</span><select id="sFEn"><option value="tk">시장가 (테이커)</option><option value="mk">지정가 (메이커)</option></select>
+      <span class="lbl">손절 청산</span><select id="sFSl"><option value="tk">트리거 (테이커)</option><option value="mk">지정가 (메이커)</option></select>
+      <span class="lbl">익절 청산</span><select id="sFTp"><option value="tk">TP 트리거 (테이커)</option><option value="mk">지정가 (메이커)</option></select>
+      <span class="lbl">테이커 수수료 %</span><input id="sFTk" type="number" inputmode="decimal" step="0.001" min="0">
+      <span class="lbl">메이커 수수료 %</span><input id="sFMk" type="number" inputmode="decimal" step="0.001" min="0">
+      <span class="lbl">레퍼럴 환급 적용</span><select id="sFRbOn"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl">환급률 %</span><input id="sFRb" type="number" inputmode="decimal" step="1" min="0" max="100">
+      <span class="lbl" id="sFMsg" style="grid-column:1/-1;font-size:12px"></span>
     </div>
   </details>
   </div></div>
@@ -387,7 +399,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={R:20,tick:1,mag:'1',inst:'BTC-USDT-SWAP',bar:'5m'};
+const DEF={R:35,fee:'1',fEn:'tk',fSl:'tk',fTp:'tk',fTk:0.05,fMk:0.02,fRbOn:'1',fRb:30,tick:1,mag:'1',inst:'BTC-USDT-SWAP',bar:'5m'};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('qtyCalc')||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem('qtyCalc',JSON.stringify(S))}catch(e){}};
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
@@ -1550,14 +1562,18 @@ cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   draw()},{passive:false});
 
 /* ---------- 계산 ---------- */
+function feeRate(k){if(S.fee!=='1')return 0;const p=(k==='mk'?+S.fMk:+S.fTk)||0;return p/100*(S.fRbOn==='1'?Math.max(0,1-(+S.fRb||0)/100):1)}
 function calc(){
   if(entry==null||stop==null||entry===stop)return null;
   const long=entry>stop,dist=Math.abs(entry-stop),R=+S.R||0;
-  const perCt=dist*spec.ctVal;
+  const rEn=feeRate(S.fEn),rSl=feeRate(S.fSl),rTp=feeRate(S.fTp);
+  const lossPer=dist+entry*rEn+stop*rSl;            // 손절 시 1단위당 손실 = 가격 차이 + 진입·손절 수수료
+  const perCt=lossPer*spec.ctVal;
   let ct=Math.floor(R/perCt/spec.lot+1e-9)*spec.lot;ct=+ct.toFixed(dec(spec.lot));
   const qty=ct*spec.ctVal;
   const tp=m=>rt(long?entry+dist*m:entry-dist*m);
-  return{long,dist,ct,qty,real:ct*perCt,notional:qty*entry,t1:tp(1),t15:tp(1.5),t2:tp(2)};
+  const t1=tp(1),feeSl=qty*(entry*rEn+stop*rSl),feeTp=qty*(entry*rEn+t1*rTp);
+  return{long,dist,ct,qty,real:ct*perCt,notional:qty*entry,t1,t15:tp(1.5),t2:tp(2),feeSl,feeTp,net1:qty*dist-feeTp};
 }
 function paint(){
   $('rowE').classList.toggle('act',armed==='en');$('rowS').classList.toggle('act',armed==='sl');$('aE').classList.toggle('on',armed==='en');$('aS').classList.toggle('on',armed==='sl');
@@ -1566,13 +1582,15 @@ function paint(){
   $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'진입 찍기 / 손절 찍기를 누른 뒤 차트를 찍으세요';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];
-  if(!r){['qN','gD','gC','gR','gN','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
+  if(!r){['qN','gD','gC','gR','gN','gF','gP','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
   else{
     $('dir').textContent=r.long?'롱':'숏';$('dir').style.background=r.long?'var(--up)':'var(--dn)';
     $('qN').textContent=+r.qty.toFixed(6);$('qU').textContent=spec.ccy;
     $('gD').textContent=`${fx(r.dist)} (${(r.dist/entry*100).toFixed(2)}%)`;
     $('gC').textContent=`${r.ct} 계약`;$('gR').textContent=`${r.real.toFixed(2)} USDT`;
     $('gN').textContent=`${Math.round(r.notional).toLocaleString()} USDT`;
+    $('gF').textContent=S.fee==='1'?`손절 ${r.feeSl.toFixed(2)} · 익절 ${r.feeTp.toFixed(2)}`:'끔';$('gP').textContent=`${r.net1.toFixed(2)} USDT`;
+    $('gR').title=S.fee==='1'?'수수료 포함':'';
     $('t1').textContent=fx(r.t1);$('t15').textContent=fx(r.t15);$('t2').textContent=fx(r.t2);
     if(r.ct<spec.min)W2.push(`1R ${S.R} USDT로는 최소 수량(${spec.min}계약)도 안 돼요. 손절폭이 너무 넓어요`);
     if(last&&(r.long?last>=entry:last<=entry))W2.push('현재가가 이미 진입가를 넘었어요. 추격 진입 주의');
@@ -1623,6 +1641,10 @@ $('sTvL').value=S.tvL||'';
 const tvMsg=()=>{$('sTvMsg').textContent=S.tvL?(tvLayout()?`✓ 내 화면(${tvLayout()})으로 열려요`:'주소에서 화면 번호를 못 찾았어요. 주소창의 /chart/ 뒤 부분이 들어간 주소를 붙여 넣어 주세요'):'비워두면 새 기본 차트로 열려요'};tvMsg();
 $('sTvL').oninput=()=>{S.tvL=$('sTvL').value.trim();save();tvMsg()};
 for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']]){$(id).value=S[k]||'1';$(id).onchange=()=>{S[k]=$(id).value;save();draw()}}
+for(const[id,k]of[['sFee','fee'],['sFEn','fEn'],['sFSl','fSl'],['sFTp','fTp'],['sFRbOn','fRbOn']]){$(id).value=S[k]??DEF[k];$(id).onchange=()=>{S[k]=$(id).value;save();feeMsg();paint()}}
+for(const[id,k]of[['sFTk','fTk'],['sFMk','fMk'],['sFRb','fRb']]){$(id).value=S[k]??DEF[k];$(id).oninput=()=>{const v=parseFloat($(id).value);if(isFinite(v)&&v>=0){S[k]=v;save();feeMsg();paint()}}}
+function feeMsg(){$('sFMsg').textContent=S.fee!=='1'?'수수료 없이 가격 차이만으로 수량을 계산해요':`실제 적용: 테이커 ${(feeRate('tk')*100).toFixed(4)}% · 메이커 ${(feeRate('mk')*100).toFixed(4)}% — 손절이 나면 수수료까지 합쳐 손절 금액이 되도록 수량을 줄여요`}
+feeMsg();
 $('sPNum').value=S.pNum||'0';$('sPNum').onchange=()=>{S.pNum=$('sPNum').value;save();draw()};
 
 /* ---------- 종목 ---------- */
