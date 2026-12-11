@@ -175,8 +175,12 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 #pOn.cont::after{content:'+';position:absolute;right:1px;top:-2px;font-size:11px;font-weight:700;color:#ffb020}
 #pDone{color:#ffb020}
 #tHid b{font-size:10px;margin-left:1px}
-.pbar.dock{left:0;top:50%;transform:translateY(-50%);box-shadow:none}
-.split.dock{position:relative;height:36px!important;justify-content:flex-end;padding-right:14px}
+.pbar.dock{position:static;left:auto;top:auto;transform:none;box-shadow:none;flex:0 1 auto;min-width:0;overflow:hidden}
+.pbar.dock button{flex:0 1 28px;min-width:15px}.pbar.dock button svg{max-width:100%;height:auto}
+.pbar.dock .dgrip,.pbar.dock .dsep{flex:none}
+/* 12/11: 작도 즐겨찾기가 크기 조절 손잡이를 가리지 않게 — 툴바는 왼쪽, 손잡이는 오른쪽에 자리 따로 (좁으면 버튼이 줄어듦) */
+.split.dock{position:relative;height:36px!important;justify-content:flex-start;gap:10px;padding-right:8px}
+.split.dock::after{flex:none;margin-left:auto}
 .pbar [hidden]{display:none!important}
 #pSty{width:28px}
 #pSty i{display:block;width:16px;height:var(--sw,3px);border-radius:3px;background:var(--sc,#e2c044)}
