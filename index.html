@@ -109,9 +109,12 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .flash{background:#2a3d2f!important;border-color:var(--up)!important}
 .tapnote{font-size:11px;color:var(--dim);text-align:center;margin-top:3px}
 .rad{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
-.radh{display:flex;align-items:center;gap:8px}
-.radh .lbl{flex:1;font-size:12px}
-.sm2{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px}
+.radh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.radh>b{flex:none;white-space:nowrap}
+/* (12/12) 레이더 칸이 좁아지면 상태 글씨가 세로로 찌그러지지 않게: 상태는 최소 너비를 지키고, 단추 묶음은 다음 줄 오른쪽으로 내려감 */
+.radh .lbl{flex:1 1 140px;min-width:140px;font-size:12px;line-height:1.35}
+.radh .rbtns{flex:0 1 auto;max-width:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
+.sm2{white-space:nowrap;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px}
 .ri{display:block;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer}
 .ri .r1{display:flex;align-items:center;gap:6px}
 .ri .r1 b{flex:1 1 auto;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:3px 4px;white-space:nowrap}
@@ -324,7 +327,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
   <div id="msg"></div>
 
   <div class="rad" id="rad">
-    <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radHelpBtn" title="레이더 용어 설명">❓ 설명</button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></div>
+    <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><span class="rbtns"><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radHelpBtn" title="레이더 용어 설명">❓ 설명</button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></span></div>
     <div class="sndp" id="sndPop" hidden>
       <div class="sndh"><b>알림 소리</b><button class="sm2" id="sndMute"></button><button class="sndx" id="sndX" aria-label="닫기">✕</button></div>
       <div class="sndr"><span style="min-width:66px">전체</span><input type="range" id="sndRng" min="0" max="100" step="1"><b id="sndPct"></b></div>
