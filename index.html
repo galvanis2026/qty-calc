@@ -284,7 +284,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍 ↗</button>
-    <button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
@@ -2380,6 +2380,8 @@ setInterval(()=>{if(rtInst!==S.inst||!rtWS)rtOpen()},1000);
 setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
 setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
+// (12/12) 새로고침 단추: 저장 상태는 그대로 두고 최신 index.html을 다시 받음 (서비스워커 업데이트도 확인)
+$('reBtn').onclick=async()=>{$('reBtn').textContent='…';try{save()}catch(_){}try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadCats();setTimeout(radScan,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!g)loadCandles(true).then(paint).catch(()=>{})});
