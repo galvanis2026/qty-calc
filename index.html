@@ -2103,10 +2103,10 @@ function drawCnt(){
   for(const o of[S.cnt.side!=='dn'?R.H:null,S.cnt.side!=='up'?R.L:null]){if(!o)continue;
     const hm=o.hm,col=hm?CNTC.H:CNTC.L,nm=hm?'H':'L',dir=hm?1:-1;   // H는 봉 아래, L은 봉 위
     const at=(i,gap)=>pToY(hm?C[i].l:C[i].h)+dir*gap;
-    const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,14);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8;
+    const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,17);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8;
       if(mode==='txt'){ctx.fillStyle=col;ctx.fillText(t,x,y);return}
       ctx.globalAlpha=mode==='cand'?0.55:1;ctx.fillStyle=mode==='stop'?'#787b86':col;ctx.fillRect(x-w/2,y-9,w,18);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillText(t,x,y)};
-    {const s=o.start,x=idxToX(s),y=pToY(hm?C[s].h:C[s].l)-dir*9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}   // 세기 시작한 고점·저점
+    {const s=o.start,x=idxToX(s),y=pToY(hm?C[s].h:C[s].l)-dir*5;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}   // 세기 시작한 고점·저점
     const m=o.nums.length;o.nums.forEach((q,j)=>{const near=o.cand&&Math.abs(q.i-o.cand.i)<=1;
       if(q.nu>CNT_MAX)tag(q.i,nm+q.nu+' 중단','stop');else tag(q.i,nm+q.nu,j===m-1&&!near?'box':'txt')});
     if(o.cand){const i=o.cand.i,p=hm?C[i].h:C[i].l,y=pToY(p);tag(i,nm+o.cand.nu+'?','cand');
