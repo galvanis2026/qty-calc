@@ -1904,14 +1904,19 @@ function mktDriven(d,m,coin){
   const e=m.beta*m.rb;return e*d>0&&e/m.ri>=sh;
 }
 const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]});return m};
-/* ---------- (12/13) 자동선: 브룩스 16강(채널)·19강(지지·저항) 규칙으로 종목마다 선을 자동으로 긋고, 닿으면 알림 ----------
-   ① 큰 반전 지점만 씀 — 좌우 3봉보다 높고(낮고), 양쪽으로 평소 봉 길이의 2.5배 이상 되돌린 고점·저점 (작은 고점·저점은 컴퓨터도 무시)
-   ② 수평 지지·저항 — 큰 고점·저점을 가격이 비슷한 것끼리 묶음. 여러 번 닿은 가격대일수록 강함 (이전 고점·저점도 지지·저항)
-   ③ 추세선 — 높아지는 큰 저점 2개(상승) / 낮아지는 큰 고점 2개(하락). 두 점 사이·이후에 종가가 선을 뚫으면 버림.
-      두 점 간격 10봉 미만은 '약한 선'. 두 번째 점 이후 간격의 4배가 지나도록 한 번도 안 닿으면 지움 (나쁜 대칭)
+/* ---------- 자동선: 브룩스 16강(채널)·19강(지지·저항) 규칙으로 종목마다 선을 자동으로 긋고, 닿으면 알림 ----------
+   (12/13 첫 판 → 같은 날 2판: 트레이딩뷰 캡처 5장 검토 뒤 수평선 고르는 법을 바꿈. 파인스크립트 '브룩스 자동선'과 같은 규칙)
+   ① 큰 반전 지점만 씀 — 좌우 3봉보다 높고(낮고), 양쪽으로 평소 봉 길이의 2.5배 이상 되돌린 고점·저점
+   ② 수평 지지·저항 — 큰 고점·저점을 가격이 비슷한 것끼리 묶음
+      · 선 위치는 평균이 아니라 실제 극점 (저항 = 묶음에서 가장 높은 고점, 지지 = 가장 낮은 저점)
+      · 종가가 2번 이상 넘나든 가격대는 버림 (거래범위 한가운데 선)
+      · 가까운 순이 아니라 강한 순(겹친 횟수·반전 크기·반응)으로 위 2개·아래 2개, 선 사이는 평소 봉 길이의 2배 이상 띄움
+      · 약한 선 = 한 번뿐이고 반전 크기도 평소 봉 길이의 5배 미만 → 기본은 숨김
+   ③ 추세선 — 높아지는 큰 저점 2개(상승) / 낮아지는 큰 고점 2개(하락), 최근 큰 반전 8개 안에서 고름. 강한 레그의 극점에서 출발한 선을 우선.
+      종가가 선을 뚫은 적 있으면 버림. 두 점 간격 10봉 미만은 약한 선. 두 번째 점 뒤로 간격의 4배가 지나도록 안 닿으면 지움 (나쁜 대칭)
    ④ 채널선 — 추세선과 평행하게, 반대편 가장 먼 극점에 그음
    ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈 */
-const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6};
+const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:2,cross:2,big:5,K:8};
 function alPivots(c,ra){
   const n=c.length,hs=[],ls=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
@@ -1941,30 +1946,35 @@ function alTouches(c,L,from,ra,sd){
   }
   return{n,ok,brk};
 }
-function autoLines(c){
+// 종가가 가격 v를 넘나든 횟수 (허용 오차 안쪽은 무시)
+function alCross(c,from,v,tol){let s=0,n=0;for(let j=from;j<c.length;j++){const d=c[j].c-v,t=d>tol?1:d<-tol?-1:0;if(t){if(s&&t!==s)n++;s=t}}return n}
+function autoLines(c,weakOn){
   const n=c.length;if(n<40)return null;
   const R=c.slice(-50);const ra=R.reduce((a,x)=>a+x.h-x.l,0)/R.length||1e-9;
   const{hs,ls}=alPivots(c,ra),px=c[n-2].c,out=[];   // 직전 봉 종가 기준으로 선의 위·아래를 정해야 이번 봉의 돌파를 잡음
   // ② 수평 지지·저항
-  const pts=[...hs.map(p=>({...p,s:1})),...ls.map(p=>({...p,s:-1}))].sort((a,b)=>a.p-b.p),G=[];
+  const pts=[...hs,...ls].sort((a,b)=>a.p-b.p),G=[];
   for(const p of pts){const g=G[G.length-1];if(g&&p.p-g[g.length-1].p<=ALD.tolH*ra)g.push(p);else G.push([p])}
-  const lv=G.map(g=>{const p=g.reduce((a,x)=>a+x.p,0)/g.length,f=g.reduce((a,b)=>a.i<b.i?a:b),l=g.reduce((a,b)=>a.i>b.i?a:b);
-    return{k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},m:g.length,last:l.i}});
-  const pick=(arr,dir)=>arr.filter(x=>dir>0?x.a.p>px:x.a.p<px).sort((x,y)=>Math.abs(x.a.p-px)-Math.abs(y.a.p-px)).slice(0,2);
-  for(const[dir,nm]of[[1,'저항'],[-1,'지지']])for(const L of pick(lv,dir)){
-    const sd=-dir,T=alTouches(c,L,L.last+1,ra,sd);
-    out.push({...L,sd,nm,key:`h${L.a.t}`,tc:T.n+L.m,ok:T.ok,tn:T.n,weak:L.m<2,dist:Math.abs(L.a.p-px)/ra})}
+  const cand=[];
+  for(const g of G){const mid=g.reduce((a,x)=>a+x.p,0)/g.length,f=g.reduce((a,b)=>a.i<b.i?a:b),l=g.reduce((a,b)=>a.i>b.i?a:b);
+    const dir=mid>px?1:-1,p=dir>0?g[g.length-1].p:g[0].p,dmax=Math.max(...g.map(x=>x.d)),m=g.length;
+    if(alCross(c,f.i+1,p,ALD.tol*ra)>=ALD.cross)continue;            // 넘나든 가격대 = 거래범위 한가운데
+    const weak=m<2&&dmax<ALD.big*ra;if(weak&&!weakOn)continue;
+    const L={k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},sd:-dir,nm:dir>0?'저항':'지지',key:`h${f.t}`,weak},T=alTouches(c,L,l.i+1,ra,-dir),dist=Math.abs(p-px)/ra;
+    cand.push({...L,tc:T.n+m,ok:T.ok,tn:T.n,dist,sc:2*m+T.ok+Math.min(dmax/ra,8)/2-0.02*dist})}
+  {const cnt={1:0,[-1]:0},got=[];
+    for(const L of cand.sort((a,b)=>b.sc-a.sc)){if(cnt[L.sd]>=2||got.some(v=>Math.abs(v-L.a.p)<ALD.gap*ra))continue;cnt[L.sd]++;got.push(L.a.p);out.push(L)}}
   // ③ 추세선 + ④ 채널선
-  const tl=(P,up)=>{let best=null;const Q=P.slice(-5);
+  const tl=(P,up)=>{let best=null;const Q=P.slice(-ALD.K);
     for(let x=0;x<Q.length;x++)for(let y=x+1;y<Q.length;y++){const p1=Q[x],p2=Q[y],gap=p2.i-p1.i;
-      if(gap<5||(up?p2.p<=p1.p:p2.p>=p1.p))continue;
+      if(gap<5||(gap<10&&!weakOn)||(up?p2.p<=p1.p:p2.p>=p1.p))continue;
       const L={k:'t',a:p1,b:p2},tol=ALD.tol*ra;let bad=false;
       for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?c[j].c<v-tol:c[j].c>v+tol){bad=true;break}}
       if(bad)continue;
       const sd=up?1:-1,T=alTouches(c,L,p2.i+3,ra,sd),since=n-1-p2.i;
       if(since>4*gap&&T.n===0)continue;                       // 나쁜 대칭 — 너무 오래 안 닿음
       const v=alV(L,n-1);if(Math.abs(v-px)>8*ra)continue;    // 지금 가격과 너무 멀면 쓸모없음
-      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n;
+      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2;   // 강한 레그의 극점에서 출발한 선 우선
       if(!best||sc>best.sc)best={...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra}}
     if(!best)return;out.push(best);
     // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
@@ -1985,13 +1995,13 @@ function alEvent(c,L,ra){
   return null;
 }
 
-S.alA={on:'0',tgt:'btc',...(S.alA||{})};S.alFb=S.alFb||{};
+S.alA={on:'0',tgt:'btc',weak:'0',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
 function alCur(){
   if(S.alA.on!=='1'||C.length<42)return null;
-  const k=S.inst+S.bar+C[C.length-2].t+'|'+C.length;if(alCache.k===k)return alCache.r;
-  const r=autoLines(C.slice(0,-1));alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
+  const k=S.inst+S.bar+C[C.length-2].t+'|'+C.length+S.alA.weak;if(alCache.k===k)return alCache.r;
+  const r=autoLines(C.slice(0,-1),S.alA.weak==='1');alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
 }
 const alFbKey=L=>S.inst+'|'+L.key;
 function drawAuto(){
@@ -1999,11 +2009,11 @@ function drawAuto(){
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW;
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
-    ctx.globalAlpha=L.weak?0.45:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
+    ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
     const y=pToY(alV(L,fe));ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';
-    const t=`자동 ${L.nm}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
+    const t=`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
     ctx.fillStyle='#0b0d11cc';ctx.fillRect(pw-tw-6,y-15,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,pw-tw-3,y-2)});
   ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1;
 }
@@ -2016,10 +2026,10 @@ function paintAl(){
       <span class="alfb"><button data-j="${j}" data-v="1" class="${f&&f.v>0?'on':''}">👍</button><button data-j="${j}" data-v="-1" class="${f&&f.v<0?'onx':''}">👎</button></span><span></span></div>`}).join(''):'';
   let tn=0,ok=0;if(R)R.lines.forEach(L=>{tn+=L.tn;ok+=L.ok});
   b.innerHTML=`<div class="alh"><b>자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
-    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select></div>
-    ${rows||'<div class="lbl">큰 반전 지점이 부족해서 아직 그을 선이 없어요</div>'}
+    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
+    ${rows||'<div class="lbl">지금은 기준에 맞는 선이 없어요 (큰 반전이 부족하거나, 가격이 넘나든 선만 있음)</div>'}
     <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div>`;
-  $('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
+  $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
   b.querySelectorAll('.alfb button').forEach(x=>x.onclick=()=>{const L=R.lines[+x.dataset.j],k=alFbKey(L),v=+x.dataset.v,o=S.alFb[k];
     if(o&&o.v===v)delete S.alFb[k];else S.alFb[k]={v,k:L.ch?'c':L.k,nm:L.nm,at:Date.now()};
     const ks=Object.keys(S.alFb);if(ks.length>600)ks.sort((a,b)=>S.alFb[a].at-S.alFb[b].at).slice(0,ks.length-600).forEach(k=>delete S.alFb[k]);
@@ -2031,11 +2041,11 @@ setTimeout(paintAl,0);
 let alSeen={};
 function alScan(id,c){
   if(S.alA.on!=='1'||S.alA.tgt==='off'||c.length<42)return;
-  const R=autoLines(c);if(!R)return;const bt=c[c.length-1].t;
+  const R=autoLines(c,S.alA.weak==='1');if(!R)return;const bt=c[c.length-1].t;
   for(const L of R.lines){const f=S.alFb[id+'|'+L.key];if(f&&f.v<0)continue;
     const ev=alEvent(c,L,R.ra);if(!ev)continue;const sk=id+L.key+ev.e+bt;if(alSeen[sk])continue;alSeen[sk]=Date.now();
     const what={brk:L.sd>0?'아래로 뚫음':'위로 뚫음',tch:'닿음',near:'가까워짐'}[ev.e];
-    const r={st:'ln',dir:ev.e==='brk'?-L.sd:L.sd,px:ev.v,t:bt,msg:`자동 ${L.nm} ${fp(ev.v)} ${what}${L.tn?` · 지난 반응 ${L.ok}/${L.tn}`:''}${L.weak?' · 약한 선':''} — 신호봉은 직접 확인`};
+    const r={st:'ln',dir:ev.e==='brk'?-L.sd:L.sd,px:ev.v,t:bt,msg:`자동 ${L.nm} ${fp(ev.v)} ${what}${L.tn?` · 지난 반응 ${L.ok}/${L.tn}`:''}${L.weak?' · 약한 선':''} — ${ev.e==='brk'?'신호봉은 직접 확인':'좁은 채널로 왔으면 역추세 금지 · 꼬리 하나로 V자 기대 말고 신호봉 확인'}`};
     const loud=ev.e!=='near'&&!L.weak&&(S.alA.tgt==='all'||(S.alA.tgt==='btc'&&id==='BTC-USDT-SWAP'));
     if(loud)notify(id,r);else{logAlert(id,r);rang[id]={at:Date.now(),st:'ln'}}}
   for(const k in alSeen)if(Date.now()-alSeen[k]>6*36e5)delete alSeen[k];
