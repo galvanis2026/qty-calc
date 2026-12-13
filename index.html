@@ -114,6 +114,13 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 /* (12/12) 레이더 칸이 좁아지면 상태 글씨가 세로로 찌그러지지 않게: 상태는 최소 너비를 지키고, 단추 묶음은 다음 줄 오른쪽으로 내려감 */
 .radh .lbl{flex:1 1 140px;min-width:140px;font-size:12px;line-height:1.35}
 .radh .rbtns{flex:0 1 auto;max-width:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
+.alb{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0d1014;font-size:12.5px}
+.alb .alh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.alb .alh b{font-size:13px}
+.alb .alr{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #1c2027}
+.alb .ald{width:10px;height:10px;border-radius:50%}.alb .alr .lbl{font-size:11.5px}
+.alb .alfb{display:flex;gap:4px}.alb .alfb button{height:28px;min-width:34px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
+.alb .alfb button.on{border-color:#00bcd4;background:#0f2b30}.alb .alfb button.onx{border-color:#e5484d;background:#331417}
+.alb .als{color:#8b8f99;font-size:11.5px;margin-top:4px}
 .sm2{white-space:nowrap;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px}
 .ri{display:block;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer}
 .ri .r1{display:flex;align-items:center;gap:6px}
@@ -284,7 +291,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍 ↗</button>
-    <button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
@@ -331,6 +338,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
   </div>
   </div>
   <div id="msg"></div>
+  <div class="alb" id="alBox" hidden></div>
 
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><span class="rbtns"><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radHelpBtn" title="레이더 용어 설명">❓ 설명</button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></span></div>
@@ -343,7 +351,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <div class="sndr sndt"><button class="sm2" id="sndT1">돌파</button><button class="sm2" id="sndT2">플래그</button><button class="sm2" id="sndT3">주목</button></div>
     </div>
     <div class="rhelp" id="radHelp" hidden></div>
-    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
+    <div class="alog" id="alogBox" hidden><div class="ah"><b>알림 내역</b><button class="sm2" id="aLogMk">차트 표시 켬</button><button class="sm2" id="aLogClr">비우기</button><button class="sm2" id="aLogX" aria-label="닫기">✕ 닫기</button></div><div class="af" id="aLogF"><button data-f="all" class="on">전체</button><button data-f="cur">이 종목</button><button data-f="bk">돌파</button><button data-f="miss">놓친 것</button><button data-f="st">계단</button><button data-f="ew">주목</button><button data-f="ln">자동선</button></div><div class="af2"><span id="aLogSv" class="lbl"></span><button class="sm2" id="aLogBf">지난 24시간 다시 찾기</button><span id="aLogBfSt"></span></div><div id="aLogList"></div></div>
     <button id="sndLock" class="sndlock" hidden>🔇 알림 소리가 잠겨 있어요 — 여기를 한 번 눌러 켜주세요</button>
     <div class="rtabs" id="radTabs"></div>
     <div id="radList"></div>
@@ -611,6 +619,7 @@ function draw(){
   if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');
   drawPaths();
   drawTLs();
+  try{drawAuto()}catch(e){}
   drawAlerts();
   drawRadMark();
   ctx.restore();
@@ -1895,6 +1904,142 @@ function mktDriven(d,m,coin){
   const e=m.beta*m.rb;return e*d>0&&e/m.ri>=sh;
 }
 const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]});return m};
+/* ---------- (12/13) 자동선: 브룩스 16강(채널)·19강(지지·저항) 규칙으로 종목마다 선을 자동으로 긋고, 닿으면 알림 ----------
+   ① 큰 반전 지점만 씀 — 좌우 3봉보다 높고(낮고), 양쪽으로 평소 봉 길이의 2.5배 이상 되돌린 고점·저점 (작은 고점·저점은 컴퓨터도 무시)
+   ② 수평 지지·저항 — 큰 고점·저점을 가격이 비슷한 것끼리 묶음. 여러 번 닿은 가격대일수록 강함 (이전 고점·저점도 지지·저항)
+   ③ 추세선 — 높아지는 큰 저점 2개(상승) / 낮아지는 큰 고점 2개(하락). 두 점 사이·이후에 종가가 선을 뚫으면 버림.
+      두 점 간격 10봉 미만은 '약한 선'. 두 번째 점 이후 간격의 4배가 지나도록 한 번도 안 닿으면 지움 (나쁜 대칭)
+   ④ 채널선 — 추세선과 평행하게, 반대편 가장 먼 극점에 그음
+   ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈 */
+const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6};
+function alPivots(c,ra){
+  const n=c.length,hs=[],ls=[],N=ALD.N,W=ALD.W;
+  for(let i=N;i<n-1;i++){
+    let isH=true,isL=true;
+    for(let j=i-N;j<=Math.min(n-1,i+N);j++){if(j===i)continue;
+      if(j<i?c[j].h>=c[i].h:c[j].h>c[i].h)isH=false;
+      if(j<i?c[j].l<=c[i].l:c[j].l<c[i].l)isL=false}
+    if(isH){let a=Infinity,b=Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.min(a,c[j].l);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.min(b,c[j].l);
+      const d=Math.min(c[i].h-a,c[i].h-b);if(d>=ALD.P*ra)hs.push({i,p:c[i].h,t:c[i].t,d})}
+    if(isL){let a=-Infinity,b=-Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.max(a,c[j].h);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.max(b,c[j].h);
+      const d=Math.min(a-c[i].l,b-c[i].l);if(d>=ALD.P*ra)ls.push({i,p:c[i].l,t:c[i].t,d})}
+  }
+  return{hs,ls};
+}
+// 선 위의 값 (수평선은 a.p 그대로)
+const alV=(L,i)=>L.k==='h'?L.a.p:L.a.p+(L.b.p-L.a.p)*(i-L.a.i)/(L.b.i-L.a.i)+(L.o||0);
+// 선이 생긴 뒤 닿은 횟수·반응 (sd: +1 = 선 위에서 받치는 선, -1 = 선 아래에서 누르는 선)
+function alTouches(c,L,from,ra,sd){
+  const tol=ALD.tol*ra;let n=0,ok=0,last=-9,brk=-1;
+  for(let j=from;j<c.length;j++){const v=alV(L,j),x=c[j];
+    if(sd>0?x.c<v-tol:x.c>v+tol){brk=j;break}
+    const hit=sd>0?x.l<=v+tol:x.h>=v-tol;if(!hit||j-last<3)continue;last=j;n++;
+    // 5봉 안에 평소 봉 길이(1배)만큼 튕기면 '반응' (그 전에 종가가 선을 뚫으면 실패)
+    let r=null;for(let k=j+1;k<=Math.min(c.length-1,j+5);k++){const vk=alV(L,k),y=c[k];
+      if(sd>0?y.c<vk-tol:y.c>vk+tol){r=0;break}if(sd>0?y.h-vk>=ra:vk-y.l>=ra){r=1;break}}
+    if(r===1)ok++;else if(r===null&&j+5>c.length-1)n--;   // 아직 5봉이 안 지난 터치는 셈에서 뺌
+  }
+  return{n,ok,brk};
+}
+function autoLines(c){
+  const n=c.length;if(n<40)return null;
+  const R=c.slice(-50);const ra=R.reduce((a,x)=>a+x.h-x.l,0)/R.length||1e-9;
+  const{hs,ls}=alPivots(c,ra),px=c[n-2].c,out=[];   // 직전 봉 종가 기준으로 선의 위·아래를 정해야 이번 봉의 돌파를 잡음
+  // ② 수평 지지·저항
+  const pts=[...hs.map(p=>({...p,s:1})),...ls.map(p=>({...p,s:-1}))].sort((a,b)=>a.p-b.p),G=[];
+  for(const p of pts){const g=G[G.length-1];if(g&&p.p-g[g.length-1].p<=ALD.tolH*ra)g.push(p);else G.push([p])}
+  const lv=G.map(g=>{const p=g.reduce((a,x)=>a+x.p,0)/g.length,f=g.reduce((a,b)=>a.i<b.i?a:b),l=g.reduce((a,b)=>a.i>b.i?a:b);
+    return{k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},m:g.length,last:l.i}});
+  const pick=(arr,dir)=>arr.filter(x=>dir>0?x.a.p>px:x.a.p<px).sort((x,y)=>Math.abs(x.a.p-px)-Math.abs(y.a.p-px)).slice(0,2);
+  for(const[dir,nm]of[[1,'저항'],[-1,'지지']])for(const L of pick(lv,dir)){
+    const sd=-dir,T=alTouches(c,L,L.last+1,ra,sd);
+    out.push({...L,sd,nm,key:`h${L.a.t}`,tc:T.n+L.m,ok:T.ok,tn:T.n,weak:L.m<2,dist:Math.abs(L.a.p-px)/ra})}
+  // ③ 추세선 + ④ 채널선
+  const tl=(P,up)=>{let best=null;const Q=P.slice(-5);
+    for(let x=0;x<Q.length;x++)for(let y=x+1;y<Q.length;y++){const p1=Q[x],p2=Q[y],gap=p2.i-p1.i;
+      if(gap<5||(up?p2.p<=p1.p:p2.p>=p1.p))continue;
+      const L={k:'t',a:p1,b:p2},tol=ALD.tol*ra;let bad=false;
+      for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?c[j].c<v-tol:c[j].c>v+tol){bad=true;break}}
+      if(bad)continue;
+      const sd=up?1:-1,T=alTouches(c,L,p2.i+3,ra,sd),since=n-1-p2.i;
+      if(since>4*gap&&T.n===0)continue;                       // 나쁜 대칭 — 너무 오래 안 닿음
+      const v=alV(L,n-1);if(Math.abs(v-px)>8*ra)continue;    // 지금 가격과 너무 멀면 쓸모없음
+      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n;
+      if(!best||sc>best.sc)best={...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra}}
+    if(!best)return;out.push(best);
+    // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
+    let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,c[j].h-v):Math.min(o,c[j].l-v)}
+    if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
+      out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}};
+  tl(ls,true);tl(hs,false);
+  return{ra,lines:out,n};
+}
+// 마지막 마감봉에서 생긴 일: 돌파(종가가 선을 넘음) · 터치(꼬리가 선에 닿고 종가는 제자리) · 근접
+// 터치·근접은 '새로 다가왔을 때'만 — 직전 봉도 이미 닿아(가까이) 있었으면 다시 울리지 않음
+function alEvent(c,L,ra){
+  const n=c.length,x=c[n-1],p=c[n-2],v=alV(L,n-1),v0=alV(L,n-2),tol=ALD.tol*ra,nr=ALD.near*ra,sd=L.sd;
+  const g=(b,vv)=>sd>0?b.l-vv:vv-b.h;   // 선까지 남은 거리 (꼬리 기준)
+  if(sd>0?(p.c>=v0-tol&&x.c<v-tol):(p.c<=v0+tol&&x.c>v+tol))return{e:'brk',v};
+  if(g(x,v)<=tol)return g(p,v0)<=tol?null:{e:'tch',v};
+  if(g(x,v)<=nr)return g(p,v0)<=nr?null:{e:'near',v};
+  return null;
+}
+
+S.alA={on:'0',tgt:'btc',...(S.alA||{})};S.alFb=S.alFb||{};
+const ALC={up:'#26c6da',dn:'#ec6fa0'};
+let alCache={k:'',r:null};
+function alCur(){
+  if(S.alA.on!=='1'||C.length<42)return null;
+  const k=S.inst+S.bar+C[C.length-2].t+'|'+C.length;if(alCache.k===k)return alCache.r;
+  const r=autoLines(C.slice(0,-1));alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
+}
+const alFbKey=L=>S.inst+'|'+L.key;
+function drawAuto(){
+  const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
+  ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
+  const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW;
+  R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
+    ctx.globalAlpha=L.weak?0.45:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
+    const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);
+    if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
+    const y=pToY(alV(L,fe));ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';
+    const t=`자동 ${L.nm}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
+    ctx.fillStyle='#0b0d11cc';ctx.fillRect(pw-tw-6,y-15,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,pw-tw-3,y-2)});
+  ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1;
+}
+function paintAl(){
+  const b=$('alBox');$('alBtn').classList.toggle('on',S.alA.on==='1');b.hidden=S.alA.on!=='1';if(b.hidden)return;
+  const R=alCache.r,fbAll=Object.values(S.alFb),up=fbAll.filter(x=>x.v>0).length,dn=fbAll.filter(x=>x.v<0).length;
+  const rows=R?R.lines.map((L,j)=>{const f=S.alFb[alFbKey(L)],v=alV(L,C.length-2);
+    return `<div class="alr"><span class="ald" style="background:${L.sd>0?ALC.up:ALC.dn}"></span>
+      <span><b>${L.nm}</b>${L.weak?' <span class="lbl">(약한 선)</span>':''}<br><span class="lbl">지금 ${fp(v)} · 터치 ${L.tc}번${L.tn?` · 닿은 뒤 반응 ${L.ok}/${L.tn}`:''}</span></span>
+      <span class="alfb"><button data-j="${j}" data-v="1" class="${f&&f.v>0?'on':''}">👍</button><button data-j="${j}" data-v="-1" class="${f&&f.v<0?'onx':''}">👎</button></span><span></span></div>`}).join(''):'';
+  let tn=0,ok=0;if(R)R.lines.forEach(L=>{tn+=L.tn;ok+=L.ok});
+  b.innerHTML=`<div class="alh"><b>자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
+    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select></div>
+    ${rows||'<div class="lbl">큰 반전 지점이 부족해서 아직 그을 선이 없어요</div>'}
+    <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div>`;
+  $('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
+  b.querySelectorAll('.alfb button').forEach(x=>x.onclick=()=>{const L=R.lines[+x.dataset.j],k=alFbKey(L),v=+x.dataset.v,o=S.alFb[k];
+    if(o&&o.v===v)delete S.alFb[k];else S.alFb[k]={v,k:L.ch?'c':L.k,nm:L.nm,at:Date.now()};
+    const ks=Object.keys(S.alFb);if(ks.length>600)ks.sort((a,b)=>S.alFb[a].at-S.alFb[b].at).slice(0,ks.length-600).forEach(k=>delete S.alFb[k]);
+    save();paintAl();draw()});
+}
+$('alBtn').onclick=()=>{S.alA.on=S.alA.on==='1'?'0':'1';save();alCache.k='';paintAl();draw();if(S.alA.on==='1')msg('자동선 켬 — 선마다 👍/👎로 맞는지 표시해 주세요')};
+setTimeout(paintAl,0);
+// 레이더: 고정 종목의 자동선에 닿거나 뚫으면 알림 (같은 선·같은 봉은 한 번만)
+let alSeen={};
+function alScan(id,c){
+  if(S.alA.on!=='1'||S.alA.tgt==='off'||c.length<42)return;
+  const R=autoLines(c);if(!R)return;const bt=c[c.length-1].t;
+  for(const L of R.lines){const f=S.alFb[id+'|'+L.key];if(f&&f.v<0)continue;
+    const ev=alEvent(c,L,R.ra);if(!ev)continue;const sk=id+L.key+ev.e+bt;if(alSeen[sk])continue;alSeen[sk]=Date.now();
+    const what={brk:L.sd>0?'아래로 뚫음':'위로 뚫음',tch:'닿음',near:'가까워짐'}[ev.e];
+    const r={st:'ln',dir:ev.e==='brk'?-L.sd:L.sd,px:ev.v,t:bt,msg:`자동 ${L.nm} ${fp(ev.v)} ${what}${L.tn?` · 지난 반응 ${L.ok}/${L.tn}`:''}${L.weak?' · 약한 선':''} — 신호봉은 직접 확인`};
+    const loud=ev.e!=='near'&&!L.weak&&(S.alA.tgt==='all'||(S.alA.tgt==='btc'&&id==='BTC-USDT-SWAP'));
+    if(loud)notify(id,r);else{logAlert(id,r);rang[id]={at:Date.now(),st:'ln'}}}
+  for(const k in alSeen)if(Date.now()-alSeen[k]>6*36e5)delete alSeen[k];
+}
 async function radScan(){
   if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
   try{
@@ -1909,13 +2054,14 @@ async function radScan(){
     const work=async()=>{
       while(qi<radWatch.length){const w=radWatch[qi++];
         try{
-          const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${lim}`);
+          const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${w.fixed&&S.alA.on==='1'&&S.alA.tgt!=='off'?300:lim}`);
           const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
           {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
           const r=c.length>+S.rad.rng+2?analyse(c,bm):null;const old=radState[w.id];
           if(r&&w.id==='BTC-USDT-SWAP'){r.corr=null;r.btc=false}
           {const bn=benchOf(w.id);if(r&&bn){const k=c.findIndex(x=>x.t===r.t);if(k>0){const m=mktStat(c,k,BM5[bn],24);r.bn=bn;if(mktDriven(r.dir,m,bn==='BTC'))r.btc=true}}}
           radState[w.id]=r;
+          if(w.fixed)try{alScan(w.id,c)}catch(e){}
           if(r&&radLast&&r.st==='bk'&&!r.btc&&(!old||old.t!==r.t)){
             const la=radLastAl[w.id],busy=old&&old.st!=='cold'&&old.dir===r.dir;           // 이미 같은 방향으로 관찰 중이면 조용히 갱신
             if(!busy&&!(la&&la.dir===r.dir&&Date.now()-la.at<30*6e4)){radLastAl[w.id]={dir:r.dir,at:Date.now()};fresh.push({id:w.id,r:{...r,px:c[c.length-1].c}})}}
@@ -1968,7 +2114,7 @@ async function ewScan(){
 }
 function bellHtml(id){
   const b=rang[id];if(!b)return'';const m=(Date.now()-b.at)/6e4;if(m>15){delete rang[id];return''}
-  const tm=new Date(b.at),col=b.st==='pb'?'#22b573':b.st==='ew'?'#f5c400':'#e5191f';
+  const tm=new Date(b.at),col=b.st==='pb'?'#22b573':b.st==='ew'?'#f5c400':b.st==='ln'?'#00bcd4':'#e5191f';
   return `<span class="bell${m<1?' ring':''}" style="color:${col}" title="${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 알림">🔔<small>${pad2(tm.getHours())}:${pad2(tm.getMinutes())}</small></span>`;
 }
 /* ---------- 종목 구분 (OKX 분류: 1 코인 · 3 주식 · 4 상품) ---------- */
@@ -2027,9 +2173,9 @@ function strike(f,t0,vol){
 }
 function beep(kind){
   if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
-  const kk=kind==='pb'?'pb':kind==='ew'?'ew':'bk',g=x=>Math.pow(Math.max(0,Math.min(100,+x||0))/100,3),v=.42*g(S.al.vp)*g(S.al.vk[kk]??100);if(v<=0)return;   // 귀는 로그로 들음 → 세제곱 곡선이라 50% ≈ 체감 절반
+  const kk=kind==='pb'?'pb':kind==='ew'||kind==='ln'?'ew':'bk',g=x=>Math.pow(Math.max(0,Math.min(100,+x||0))/100,3),v=.42*g(S.al.vp)*g(S.al.vk[kk]??100);if(v<=0)return;   // 귀는 로그로 들음 → 세제곱 곡선이라 50% ≈ 체감 절반
   const play=()=>{const t=AC.currentTime+.03;
-    const seq=kind==='pb'?[[784,0],[988,.35],[1175,.7]]:kind==='ew'?[[1319,0]]:[[880,0],[880,.45],[880,.9]];
+    const seq=kind==='pb'?[[784,0],[988,.35],[1175,.7]]:kind==='ew'?[[1319,0]]:kind==='ln'?[[1047,0],[1397,.28]]:[[880,0],[880,.45],[880,.9]];
     seq.forEach(([f,dt])=>strike(f,t+dt,v))};
   if(AC.state==='running')play();else AC.resume().then(play).catch(()=>{});
   sndState();
@@ -2039,7 +2185,7 @@ function sndState(){const el=$('sndLock');if(!el)return;el.hidden=!(S.al.snd==='
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume().then(sndState).catch(()=>{})});
 function sysNote(id,r){
   if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
-  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':'돌파'}`;
+  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':r.st==='ln'?'자동선':'돌파'}`;
   const opt={body:r.msg,tag:'radar-'+id,renotify:true};
   try{const n=new Notification(title,opt);n.onclick=()=>{window.focus();pick(id);n.close()}}
   catch(e){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>reg&&reg.showNotification(title,opt))}catch(_){}}
@@ -2049,7 +2195,7 @@ function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on
 /* ---------- 알림 내역: 울린 알림을 저장해 두고, 누르면 그 종목 차트의 그 시각·가격으로 이동 ---------- */
 S.alog=S.alog||[];S.alMk=S.alMk||'1';
 var alF='all',alSel=null;
-var ALAB={bk:'돌파',pb:'되돌림',ew:'주목',st:'계단',flag:'플래그',mood:'분위기'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400',st:'#ff9800',flag:'#2962ff',mood:'#9598a1'};
+var ALAB={bk:'돌파',pb:'되돌림',ew:'주목',st:'계단',flag:'플래그',mood:'분위기',ln:'자동선'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400',st:'#ff9800',flag:'#2962ff',mood:'#9598a1',ln:'#00bcd4'};
 /* ---------- 서버 레이더 기록: 24시간 도는 서버(AWS)의 기록을 받아 알림 내역·차트에 함께 표시 ---------- */
 S.srv=S.srv||'https://15-165-81-116.sslip.io';
 var SV=[],svTs=0,svAt=0,svErr='',svBusy=false;
@@ -2215,10 +2361,10 @@ function notifyMany(L){
 function notify(id,r){
   if(!r._nolog)logAlert(id,r);
   rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
-  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':' 돌파'));
+  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'));
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
-  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':'#e5191f');
+  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':r.st==='ln'?'#00838f':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':r.st==='ln'?'#00bcd4':'#e5191f');
   $('rcard').hidden=false;try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
