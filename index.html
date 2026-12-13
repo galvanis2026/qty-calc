@@ -49,7 +49,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .chips.ed button.rec[data-id]::after{content:' ★';color:#f5c400}
 .chips .none{font-size:12px;color:#6b7280;padding:6px 2px}
 .okxb{height:30px;padding:0 9px;border-radius:9px;border:1px solid #3a3d45;background:#11141a;color:#d1d4dc;font-size:12px;font-weight:700}
-.top button{white-space:nowrap}@media (max-width:480px){.top .nw{display:none}.top{gap:4px}.okxb{padding:0 6px}.seg button{padding:0 6px}.sym{padding:0 6px}}.tvb{color:#7ea6ff!important}.prb{color:#f5b301!important;border-color:#5a4a1a!important}.ri .okx.tv{color:#7ea6ff}
+#cntBtn.on{border-color:#26a69a;color:#fff}.top button{white-space:nowrap}@media (max-width:480px){.top .nw{display:none}.top{gap:4px}.okxb{padding:0 6px}.seg button{padding:0 6px}.sym{padding:0 6px}}.tvb{color:#7ea6ff!important}.prb{color:#f5b301!important;border-color:#5a4a1a!important}.ri .okx.tv{color:#7ea6ff}
 .ri .okx{font-size:11px;font-weight:700;color:#d1d4dc;border:1px solid #3a3d45;border-radius:6px;padding:1px 6px;margin-left:6px;background:#11141a}
 .last{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
 html,body{height:100%}
@@ -291,7 +291,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍 ↗</button>
-    <button class="okxb" id="alBtn" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
@@ -620,6 +620,7 @@ function draw(){
   drawPaths();
   drawTLs();
   try{drawAuto()}catch(e){}
+  try{drawCnt()}catch(e){}
   drawAlerts();
   drawRadMark();
   ctx.restore();
@@ -2063,6 +2064,60 @@ function paintAl(){
     const ks=Object.keys(S.alFb);if(ks.length>600)ks.sort((a,b)=>S.alFb[a].at-S.alFb[b].at).slice(0,ks.length-600).forEach(k=>delete S.alFb[k]);
     save();paintAl();draw()});
 }
+/* ---------- H·L 카운팅 (12/14): 파인스크립트 '브룩스 카운팅' 6판과 같은 규칙. 지금 진행 중인 되돌림 하나만 센다 ----------
+   · H의 시작 = 마지막 20봉 신저점 이후의 가장 높은 고점, L의 시작 = 마지막 20봉 신고점 이후의 가장 낮은 저점
+   · 직전 봉 고점(저점)을 넘는 봉이 나오면 그 직전 봉(신호봉)에 번호. 넘지 못한 봉이 한 번 나와야 다음 번호. 4번까지, 5번째는 '중단'
+   · 후보(H2?) = 방금 마감한 봉 — 다음 봉이 이 봉을 넘으면 번호가 됨. 진입 신호 아님, 어느 쪽을 셀지는 맥락을 보고 직접 고름. 알림 없음 */
+S.cnt={side:'off',...(S.cnt||{})};
+const CNTC={H:'#26a69a',L:'#ef5350'},CNT_REF=20,CNT_MAX=4;
+function cntCalc(c){
+  const n=c.length;if(n<CNT_REF+5)return null;
+  let topBar=-1,topP=null,botBar=-1,botP=null,tHB=-1,tHN=0,tLB=-1,tLN=0;
+  const trig=(hm,i,d)=>{let cnt=0,armed=true,res=0;if(d<2||d>250)return 0;
+    for(let k=d-1;k>=0;k--){const j=i-k,brk=hm?c[j].h>c[j-1].h:c[j].l<c[j-1].l;if(brk){if(armed){cnt++;armed=false;if(k===0)res=cnt}}else armed=true}return res};
+  for(let i=0;i<n;i++){
+    let hh=-Infinity,ll=Infinity;const full=i>=CNT_REF-1;if(full)for(let k=i-CNT_REF+1;k<=i;k++){if(c[k].h>hh)hh=c[k].h;if(c[k].l<ll)ll=c[k].l}
+    const newH=full&&c[i].h>=hh,newL=full&&c[i].l<=ll,mvT=newH||topP==null||c[i].h>topP,mvB=newL||botP==null||c[i].l<botP;
+    if(mvT){if(topBar>=0){const d=i-topBar;if(d>=2){const r=trig(true,i,d);tHN=r;tHB=r>0?i-1:-1}}topBar=i;topP=c[i].h}
+    else if(newL){topBar=i;topP=c[i].h;tHN=0;tHB=-1}
+    if(mvB){if(botBar>=0){const d=i-botBar;if(d>=2){const r=trig(false,i,d);tLN=r;tLB=r>0?i-1:-1}}botBar=i;botP=c[i].l}
+    else if(newH){botBar=i;botP=c[i].l;tLN=0;tLB=-1}
+  }
+  const L=n-1,sideOf=(hm,sBar,tB,tN)=>{
+    const s=L-sBar,o={hm,start:sBar,nums:[],cand:null};if(s>250)return null;
+    let cnt=0,armed=true,armedBefore=true,lastEntry=-1;
+    for(let k=s-1;k>=0;k--){if(k===0)armedBefore=armed;const j=L-k,brk=hm?c[j].h>c[j-1].h:c[j].l<c[j-1].l;
+      if(brk){if(armed){cnt++;lastEntry=k;armed=false;if(cnt<=CNT_MAX+1)o.nums.push({i:j-1,nu:cnt})}}else armed=true}
+    // 마지막 봉은 아직 만들어지는 중 → 직전 마감 봉이 후보 (지금 봉이 아직 그 봉을 넘지 않았을 때)
+    if(cnt<CNT_MAX&&s>=2&&armedBefore&&lastEntry!==0)o.cand={i:L-1,nu:cnt+1};
+    if(cnt===0&&tN>0&&tN<=CNT_MAX&&tB>=0&&L-tB<=250)o.nums.push({i:tB,nu:tN,keep:1});   // 새 고점(저점)으로 이어진 번호는 다음 번호가 나올 때까지 남김
+    return o};
+  return{H:topBar>=0?sideOf(true,topBar,tHB,tHN):null,L:botBar>=0?sideOf(false,botBar,tLB,tLN):null};
+}
+let cntCache={k:'',r:null};
+function drawCnt(){
+  if(S.cnt.side==='off'||C.length<CNT_REF+5)return;
+  const z=C[C.length-1],k=S.inst+S.bar+z.t+'|'+C.length+'|'+z.h+'|'+z.l;if(cntCache.k!==k)cntCache={k,r:cntCalc(C)};
+  const R=cntCache.r;if(!R)return;const pw=plotW();
+  ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const o of[S.cnt.side!=='dn'?R.H:null,S.cnt.side!=='up'?R.L:null]){if(!o)continue;
+    const hm=o.hm,col=hm?CNTC.H:CNTC.L,nm=hm?'H':'L',dir=hm?1:-1;   // H는 봉 아래, L은 봉 위
+    const at=(i,gap)=>pToY(hm?C[i].l:C[i].h)+dir*gap;
+    const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,14);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8;
+      if(mode==='txt'){ctx.fillStyle=col;ctx.fillText(t,x,y);return}
+      ctx.globalAlpha=mode==='cand'?0.55:1;ctx.fillStyle=mode==='stop'?'#787b86':col;ctx.fillRect(x-w/2,y-9,w,18);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillText(t,x,y)};
+    {const s=o.start,x=idxToX(s),y=pToY(hm?C[s].h:C[s].l)-dir*9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}   // 세기 시작한 고점·저점
+    const m=o.nums.length;o.nums.forEach((q,j)=>{const near=o.cand&&Math.abs(q.i-o.cand.i)<=1;
+      if(q.nu>CNT_MAX)tag(q.i,nm+q.nu+' 중단','stop');else tag(q.i,nm+q.nu,j===m-1&&!near?'box':'txt')});
+    if(o.cand){const i=o.cand.i,p=hm?C[i].h:C[i].l,y=pToY(p);tag(i,nm+o.cand.nu+'?','cand');
+      ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(idxToX(i),y);ctx.lineTo(idxToX(i+7),y);ctx.stroke();ctx.setLineDash([])}
+  }
+  ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';ctx.globalAlpha=1;
+}
+function paintCnt(){const b=$('cntBtn'),v=S.cnt.side;b.classList.toggle('on',v!=='off');b.textContent=v==='up'?'H만':v==='dn'?'L만':'H·L'}
+$('cntBtn').onclick=()=>{const o=['off','both','up','dn'];S.cnt.side=o[(o.indexOf(S.cnt.side)+1)%4];save();cntCache.k='';paintCnt();draw();
+  msg({off:'카운팅 끔',both:'카운팅 양방향 — H는 봉 아래 초록, L은 봉 위 빨강 (진입 신호 아님)',up:'카운팅 상승 — H만',dn:'카운팅 하락 — L만'}[S.cnt.side])};
+setTimeout(paintCnt,0);
 $('alBtn').onclick=()=>{S.alA.on=S.alA.on==='1'?'0':'1';save();alCache.k='';paintAl();draw();if(S.alA.on==='1')msg('자동선 켬 — 선마다 👍/👎로 맞는지 표시해 주세요')};
 setTimeout(paintAl,0);
 // 레이더: 고정 종목의 자동선에 닿거나 뚫으면 알림 (같은 선·같은 봉은 한 번만)
