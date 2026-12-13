@@ -1982,7 +1982,7 @@ function autoLines(c,weakOn){
       const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
       all.push({...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra})}
     all.sort((a,b)=>b.sc-a.sc);best=all[0];if(!best)return;out.push(best);
-    {const s2=all.find(x=>x.a.i!==best.a.i);if(s2)out.push(s2)}   // 출발점이 다른 2등 선 (큰 선과 작은 선이 같이 보이게)
+    {const s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10);if(s2)out.push(s2)}   // 출발점이 10봉 이상 떨어진 2등 선 (큰 선과 작은 선이 같이 보이게, 붙은 저점 둘에서 나온 겹친 선은 제외)
     // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
     let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,c[j].h-v):Math.min(o,c[j].l-v)}
     if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
@@ -2044,7 +2044,7 @@ function paintAl(){
 $('alBtn').onclick=()=>{S.alA.on=S.alA.on==='1'?'0':'1';save();alCache.k='';paintAl();draw();if(S.alA.on==='1')msg('자동선 켬 — 선마다 👍/👎로 맞는지 표시해 주세요')};
 setTimeout(paintAl,0);
 // 레이더: 고정 종목의 자동선에 닿거나 뚫으면 알림 (같은 선·같은 봉은 한 번만)
-let alSeen={};
+let alSeen={},alCool={};
 function alScan(id,c){
   if(S.alA.on!=='1'||S.alA.tgt==='off'||c.length<42)return;
   const R=autoLines(c,S.alA.weak==='1');if(!R)return;const bt=c[c.length-1].t;
@@ -2052,7 +2052,9 @@ function alScan(id,c){
     const ev=alEvent(c,L,R.ra);if(!ev)continue;const sk=id+L.key+ev.e+bt;if(alSeen[sk])continue;alSeen[sk]=Date.now();
     const what={brk:L.sd>0?'아래로 뚫음':'위로 뚫음',tch:'닿음',near:'가까워짐'}[ev.e];
     const r={st:'ln',dir:ev.e==='brk'?-L.sd:L.sd,px:ev.v,t:bt,msg:`자동 ${L.nm} ${fp(ev.v)} ${what}${L.tn?` · 지난 반응 ${L.ok}/${L.tn}`:''}${L.weak?' · 약한 선':''} — ${ev.e==='brk'?'신호봉은 직접 확인':'좁은 채널로 왔으면 역추세 금지 · 꼬리 하나로 V자 기대 말고 신호봉 확인'}`};
-    const loud=ev.e!=='near'&&!L.weak&&(S.alA.tgt==='all'||(S.alA.tgt==='btc'&&id==='BTC-USDT-SWAP'));
+    // 소리: 가까워짐·약한 선·채널선 닿음은 기록만. 추세선·채널선은 같은 종류끼리 30분에 한 번만 (선이 다시 그어질 때마다 울리지 않게)
+    let loud=ev.e!=='near'&&!L.weak&&!(L.ch&&ev.e==='tch')&&(S.alA.tgt==='all'||(S.alA.tgt==='btc'&&id==='BTC-USDT-SWAP'));
+    if(loud&&L.k==='t'){const ck=id+L.nm,la=alCool[ck];if(la&&bt-la<30*6e4)loud=false;else alCool[ck]=bt}
     if(loud)notify(id,r);else{logAlert(id,r);rang[id]={at:Date.now(),st:'ln'}}}
   for(const k in alSeen)if(Date.now()-alSeen[k]>6*36e5)delete alSeen[k];
 }
