@@ -1910,7 +1910,7 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
    ② 수평 지지·저항 — 큰 고점·저점을 가격이 비슷한 것끼리 묶음
       · 선 위치는 평균이 아니라 실제 극점 (저항 = 묶음에서 가장 높은 고점, 지지 = 가장 낮은 저점)
       · 종가가 2번 이상 넘나든 가격대는 버림 (거래범위 한가운데 선)
-      · 가까운 순이 아니라 강한 순(겹친 횟수·반전 크기·반응)으로 위 2개·아래 2개, 선 사이는 평소 봉 길이의 2배 이상 띄움
+      · 위·아래 각각 가장 가까운 선 1개 + 강한 순(겹친 횟수·반전 크기·반응) 1개, 선 사이는 평소 봉 길이의 2배 이상 띄움
       · 약한 선 = 한 번뿐이고 반전 크기도 평소 봉 길이의 5배 미만 → 기본은 숨김
    ③ 추세선 — 첫 점은 큰 반전(최근 15개), 둘째 점은 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (4판: 3판까지는 둘째 점도 큰 반전이어야 해서
       손으로 긋는 큰 추세선이 빠졌음 — 4시간봉 진단에서 확인). 두 점 간격이 길수록·강한 레그의 극점에서 출발할수록 우선, 출발점이 다른 2등 선도 같이.
@@ -1965,8 +1965,10 @@ function autoLines(c,weakOn){
     const weak=m<2&&dmax<ALD.big*ra;if(weak&&!weakOn)continue;
     const L={k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},sd:-dir,nm:dir>0?'저항':'지지',key:`h${f.t}`,weak},T=alTouches(c,L,l.i+1,ra,-dir),dist=Math.abs(p-px)/ra;
     cand.push({...L,tc:T.n+m,ok:T.ok,tn:T.n,dist,sc:2*m+T.ok+Math.min(dmax/ra,8)/2-0.02*dist})}
-  {const cnt={1:0,[-1]:0},got=[];
-    for(const L of cand.sort((a,b)=>b.sc-a.sc)){if(cnt[L.sd]>=2||got.some(v=>Math.abs(v-L.a.p)<ALD.gap*ra))continue;cnt[L.sd]++;got.push(L.a.p);out.push(L)}}
+  {const cnt={1:0,[-1]:0},got=[];cand.sort((a,b)=>b.sc-a.sc);
+    // 위·아래 각각 가장 가까운 선은 무조건 넣고 (6판: 강한 순만 보다가 바로 아래 지지를 놓쳤음), 남은 한 자리를 강한 순으로
+    const near=[1,-1].map(sd=>cand.filter(L=>L.sd===sd).sort((a,b)=>a.dist-b.dist)[0]).filter(Boolean);
+    for(const L of [...near,...cand.filter(L=>!near.includes(L))]){if(cnt[L.sd]>=2||got.some(v=>Math.abs(v-L.a.p)<ALD.gap*ra))continue;cnt[L.sd]++;got.push(L.a.p);out.push(L)}}
   // ③ 추세선 + ④ 채널선
   // 첫 점 = 큰 반전, 둘째 점 = 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (그래야 다른 반전이 선 밖으로 안 나감)
   const tl=(P,M,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[],minGap=weakOn?5:10;
@@ -1982,7 +1984,8 @@ function autoLines(c,weakOn){
       const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
       all.push({...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra})}
     all.sort((a,b)=>b.sc-a.sc);best=all[0];if(!best)return;out.push(best);
-    {const s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10);if(s2)out.push(s2)}   // 출발점이 10봉 이상 떨어진 2등 선 (큰 선과 작은 선이 같이 보이게, 붙은 저점 둘에서 나온 겹친 선은 제외)
+    {const vb=alV(best,n-1),s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10&&Math.abs(alV(x,n-1)-vb)>=0.5*ra);if(s2)out.push(s2)}   // 지금 위치가 1등 선과 겹치면(평소 봉 길이의 0.5배 안) 안 그림
+       // 출발점이 10봉 이상 떨어진 2등 선 (큰 선과 작은 선이 같이 보이게, 붙은 저점 둘에서 나온 겹친 선은 제외)
     // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
     let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,c[j].h-v):Math.min(o,c[j].l-v)}
     if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
@@ -2013,14 +2016,15 @@ const alFbKey=L=>S.inst+'|'+L.key;
 function drawAuto(){
   const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
-  const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW;
+  const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW,placed=[];
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
     ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
     const y=pToY(alV(L,fe));ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';
     const t=`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
-    ctx.fillStyle='#0b0d11cc';ctx.fillRect(pw-tw-6,y-15,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,pw-tw-3,y-2)});
+    let tx=pw-tw-6;for(let z=0;z<6;z++){const hit=placed.find(q=>Math.abs(q.y-y)<15&&tx<q.x+q.w&&tx+tw>q.x);if(!hit)break;tx=hit.x-tw-8}placed.push({x:tx,y,w:tw});   // 이름표가 겹치면 왼쪽으로 밈
+    ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,y-15,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,tx+3,y-2)});
   ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1;
 }
 function paintAl(){
