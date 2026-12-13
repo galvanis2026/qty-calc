@@ -1909,7 +1909,8 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
    ① 큰 반전 지점만 씀 — 좌우 3봉보다 높고(낮고), 양쪽으로 평소 봉 길이의 2.5배 이상 되돌린 고점·저점
    ② 수평 지지·저항 — 큰 고점·저점을 가격이 비슷한 것끼리 묶음
       · 선 위치는 평균이 아니라 실제 극점 (저항 = 묶음에서 가장 높은 고점, 지지 = 가장 낮은 저점)
-      · SR 플립(7판): 종가가 선을 넘으면 버리지 않고 역할을 바꿔(지지↔저항) 양쪽 반응을 다 셈. 2번 이상 넘나들고 반응이 그보다 적은 선만 버림
+      · SR 플립(7판): 종가가 선을 넘으면 버리지 않고 역할을 바꿔(지지↔저항) 양쪽 반응을 다 셈. 2번 이상 넘나들고 반응이 한 번도 없는 선만 버림.
+        범위 한가운데 선도 지우지 않고 이름표에 '범위 중간' / '채널 안 중간'으로 표시 (8판 — 채널 안 범위에서는 중간선이 스캘프 기준이 될 수 있음)
         (6판까지의 '2번 넘나들면 버림'은 브룩스 규칙이 아니라 내가 넣은 것 — 플립 선까지 지워서 고침. 브룩스 19C: 돌파 뒤 지지는 저항, 저항은 지지가 된다)
       · 위·아래 각각 가장 가까운 선 1개 + 강한 순(겹친 횟수·반전 크기·반응) 1개, 선 사이는 평소 봉 길이의 2배 이상 띄움
       · 약한 선 = 한 번뿐이고 반전 크기도 평소 봉 길이의 5배 미만이고 반응도 2번 미만 → 기본은 숨김
@@ -1919,7 +1920,7 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
       종가가 선을 뚫은 적 있으면 버림. 두 점 간격 10봉 미만은 약한 선. 두 번째 점 뒤로 간격의 4배가 지나도록 안 닿으면 지움 (나쁜 대칭)
    ④ 채널선 — 추세선과 평행하게, 반대편 가장 먼 극점에 그음
    ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈 */
-const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:2,cross:2,crossK:1,big:5,K:15,dist:20};
+const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:2,cross:2,big:5,K:15,dist:20};
 function alPivots(c,ra){
   const n=c.length,hs=[],ls=[],mh=[],ml=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
@@ -1968,14 +1969,14 @@ function autoLines(c,weakOn,nH){nH=nH||2;
   // ② 수평 지지·저항
   const pts=[...hs,...ls].sort((a,b)=>a.p-b.p),G=[];
   for(const p of pts){const g=G[G.length-1];if(g&&p.p-g[g.length-1].p<=ALD.tolH*ra)g.push(p);else G.push([p])}
-  const cand=[];
+  const cand=[],rHi=Math.max(...R.map(x=>x.h)),rLo=Math.min(...R.map(x=>x.l));
   for(const g of G){const mid=g.reduce((a,x)=>a+x.p,0)/g.length,f=g.reduce((a,b)=>a.i<b.i?a:b),l=g.reduce((a,b)=>a.i>b.i?a:b);
     const dir=mid>px?1:-1,p=dir>0?g[g.length-1].p:g[0].p,dmax=Math.max(...g.map(x=>x.d)),m=g.length;
     const F=alFlip(c,p,f.i+1,ra),ok=F.okS+F.okR;
-    if(F.cross>=ALD.cross&&F.cross*ALD.crossK>ok)continue;                      // 반응보다 더 많이 넘나든 선만 버림 (반응 없이 지나다니는 자리)
+    if(F.cross>=ALD.cross&&ok===0)continue;                      // 8판: 반응이 한 번도 없이 지나다니기만 한 선만 버림
     const weak=m<2&&dmax<ALD.big*ra&&ok<2;if(weak&&!weakOn)continue;   // 반응이 2번 이상 확인된 선은 약한 선이 아님
-    const flip=F.okS>0&&F.okR>0,dist=Math.abs(p-px)/ra;
-    cand.push({k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},sd:-dir,nm:(dir>0?'저항':'지지')+(flip?'(플립)':''),key:`h${f.t}`,weak,flip,tc:F.tn+1,ok,tn:F.tn,dist,
+    const flip=F.okS>0&&F.okR>0,dist=Math.abs(p-px)/ra,pos=(p-rLo)/((rHi-rLo)||1e-9),isMid=pos>=0.3&&pos<=0.7;   // mid: 최근 50봉 범위의 가운데 30~70%
+    cand.push({k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},sd:-dir,nm:dir>0?'저항':'지지',key:`h${f.t}`,weak,flip,mid:isMid,tc:F.tn+1,ok,tn:F.tn,dist,
       sc:2*ok+Math.min(dmax/ra,8)/2+(flip?1:0)-0.5*F.cross-0.02*dist})}
   {const cnt={1:0,[-1]:0},got=[];cand.sort((a,b)=>b.sc-a.sc);
     // 위·아래 각각 가장 가까운 선은 무조건 넣고 (6판: 강한 순만 보다가 바로 아래 지지를 놓쳤음), 남은 한 자리를 강한 순으로
@@ -2003,6 +2004,9 @@ function autoLines(c,weakOn,nH){nH=nH||2;
     if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
       out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}};
   tl(ls,ml,true);tl(hs,mh,false);
+  // 수평선 이름표: 플립(지지로도 저항으로도 반응) · 범위 중간. 기울어진 추세선이 살아 있으면 '채널 안 중간'으로 구분 (지우지 않고 성격만 표시)
+  {const inCh=out.some(L=>L.k==='t'&&!L.ch&&Math.abs(alV(L,n-1)-alV(L,Math.max(0,n-51)))>=2*ra);
+    for(const L of out)if(L.k==='h'){const tg=[];if(L.flip)tg.push('플립');if(L.mid)tg.push(inCh?'채널 안 중간':'범위 중간');if(tg.length)L.nm+=`(${tg.join('·')})`}}
   return{ra,lines:out,n};
 }
 // 마지막 마감봉에서 생긴 일: 돌파(종가가 선을 넘음) · 터치(꼬리가 선에 닿고 종가는 제자리) · 근접
