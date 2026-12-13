@@ -1912,25 +1912,27 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
       · 종가가 2번 이상 넘나든 가격대는 버림 (거래범위 한가운데 선)
       · 가까운 순이 아니라 강한 순(겹친 횟수·반전 크기·반응)으로 위 2개·아래 2개, 선 사이는 평소 봉 길이의 2배 이상 띄움
       · 약한 선 = 한 번뿐이고 반전 크기도 평소 봉 길이의 5배 미만 → 기본은 숨김
-   ③ 추세선 — 높아지는 큰 저점 2개(상승) / 낮아지는 큰 고점 2개(하락), 최근 큰 반전 15개 안에서 고름. 강한 레그의 극점에서 출발한 선을 우선, 출발점이 다른 2등 선도 같이.
+   ③ 추세선 — 첫 점은 큰 반전(최근 15개), 둘째 점은 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (4판: 3판까지는 둘째 점도 큰 반전이어야 해서
+      손으로 긋는 큰 추세선이 빠졌음 — 4시간봉 진단에서 확인). 두 점 간격이 길수록·강한 레그의 극점에서 출발할수록 우선, 출발점이 다른 2등 선도 같이.
       지금 가격에서 평소 봉 길이의 20배보다 먼 선은 안 그림 (1·2판은 8배 → 4시간봉 큰 하락 추세선이 빠졌음)
       종가가 선을 뚫은 적 있으면 버림. 두 점 간격 10봉 미만은 약한 선. 두 번째 점 뒤로 간격의 4배가 지나도록 안 닿으면 지움 (나쁜 대칭)
    ④ 채널선 — 추세선과 평행하게, 반대편 가장 먼 극점에 그음
    ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈 */
 const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:2,cross:2,big:5,K:15,dist:20};
 function alPivots(c,ra){
-  const n=c.length,hs=[],ls=[],N=ALD.N,W=ALD.W;
+  const n=c.length,hs=[],ls=[],mh=[],ml=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
     let isH=true,isL=true;
     for(let j=i-N;j<=Math.min(n-1,i+N);j++){if(j===i)continue;
       if(j<i?c[j].h>=c[i].h:c[j].h>c[i].h)isH=false;
       if(j<i?c[j].l<=c[i].l:c[j].l<c[i].l)isL=false}
+    if(i+N<=n-1){if(isH)mh.push({i,p:c[i].h,t:c[i].t});if(isL)ml.push({i,p:c[i].l,t:c[i].t})}   // 작은 반전(오른쪽 3봉까지 확인된 것만) — 추세선의 둘째 점 후보
     if(isH){let a=Infinity,b=Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.min(a,c[j].l);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.min(b,c[j].l);
       const d=Math.min(c[i].h-a,c[i].h-b);if(d>=ALD.P*ra)hs.push({i,p:c[i].h,t:c[i].t,d})}
     if(isL){let a=-Infinity,b=-Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.max(a,c[j].h);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.max(b,c[j].h);
       const d=Math.min(a-c[i].l,b-c[i].l);if(d>=ALD.P*ra)ls.push({i,p:c[i].l,t:c[i].t,d})}
   }
-  return{hs,ls};
+  return{hs,ls,mh,ml};
 }
 // 선 위의 값 (수평선은 a.p 그대로)
 const alV=(L,i)=>L.k==='h'?L.a.p:L.a.p+(L.b.p-L.a.p)*(i-L.a.i)/(L.b.i-L.a.i)+(L.o||0);
@@ -1952,7 +1954,7 @@ function alCross(c,from,v,tol){let s=0,n=0;for(let j=from;j<c.length;j++){const 
 function autoLines(c,weakOn){
   const n=c.length;if(n<40)return null;
   const R=c.slice(-50);const ra=R.reduce((a,x)=>a+x.h-x.l,0)/R.length||1e-9;
-  const{hs,ls}=alPivots(c,ra),px=c[n-2].c,out=[];   // 직전 봉 종가 기준으로 선의 위·아래를 정해야 이번 봉의 돌파를 잡음
+  const{hs,ls,mh,ml}=alPivots(c,ra),px=c[n-2].c,out=[];   // 직전 봉 종가 기준으로 선의 위·아래를 정해야 이번 봉의 돌파를 잡음
   // ② 수평 지지·저항
   const pts=[...hs,...ls].sort((a,b)=>a.p-b.p),G=[];
   for(const p of pts){const g=G[G.length-1];if(g&&p.p-g[g.length-1].p<=ALD.tolH*ra)g.push(p);else G.push([p])}
@@ -1966,16 +1968,18 @@ function autoLines(c,weakOn){
   {const cnt={1:0,[-1]:0},got=[];
     for(const L of cand.sort((a,b)=>b.sc-a.sc)){if(cnt[L.sd]>=2||got.some(v=>Math.abs(v-L.a.p)<ALD.gap*ra))continue;cnt[L.sd]++;got.push(L.a.p);out.push(L)}}
   // ③ 추세선 + ④ 채널선
-  const tl=(P,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[];
-    for(let x=0;x<Q.length;x++)for(let y=x+1;y<Q.length;y++){const p1=Q[x],p2=Q[y],gap=p2.i-p1.i;
-      if(gap<5||(gap<10&&!weakOn)||(up?p2.p<=p1.p:p2.p>=p1.p))continue;
+  // 첫 점 = 큰 반전, 둘째 점 = 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (그래야 다른 반전이 선 밖으로 안 나감)
+  const tl=(P,M,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[],minGap=weakOn?5:10;
+    for(const p1 of Q){let p2=null,sb=0;
+      for(const m of M){if(m.i-p1.i<minGap||(up?m.p<=p1.p:m.p>=p1.p))continue;const sl=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?sl<sb:sl>sb)){p2=m;sb=sl}}
+      if(!p2)continue;const gap=p2.i-p1.i;
       const L={k:'t',a:p1,b:p2},tol=ALD.tol*ra;let bad=false;
       for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?c[j].c<v-tol:c[j].c>v+tol){bad=true;break}}
       if(bad)continue;
       const sd=up?1:-1,T=alTouches(c,L,p2.i+3,ra,sd),since=n-1-p2.i;
       if(since>4*gap&&T.n===0)continue;                       // 나쁜 대칭 — 너무 오래 안 닿음
       const v=alV(L,n-1);if(Math.abs(v-px)>ALD.dist*ra)continue;    // 지금 가격과 너무 멀면 쓸모없음
-      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2;   // 강한 레그의 극점에서 출발한 선 우선
+      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
       all.push({...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra})}
     all.sort((a,b)=>b.sc-a.sc);best=all[0];if(!best)return;out.push(best);
     {const s2=all.find(x=>x.a.i!==best.a.i);if(s2)out.push(s2)}   // 출발점이 다른 2등 선 (큰 선과 작은 선이 같이 보이게)
@@ -1983,7 +1987,7 @@ function autoLines(c,weakOn){
     let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,c[j].h-v):Math.min(o,c[j].l-v)}
     if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
       out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}};
-  tl(ls,true);tl(hs,false);
+  tl(ls,ml,true);tl(hs,mh,false);
   return{ra,lines:out,n};
 }
 // 마지막 마감봉에서 생긴 일: 돌파(종가가 선을 넘음) · 터치(꼬리가 선에 닿고 종가는 제자리) · 근접
