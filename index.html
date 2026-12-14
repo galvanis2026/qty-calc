@@ -622,7 +622,7 @@ function draw(){
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}
+  PATLB=[];patTop=null;try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   drawAlerts();
   drawRadMark();
@@ -635,7 +635,7 @@ function draw(){
     const i=xToIdx(hov.x),x=Math.round(idxToX(i))+.5,y=Math.round(hov.y)+.5;
     const k=C[i];if(k){const up=k.c>=k.o,f=v=>comma(fx(v)),t=`시 ${f(k.o)}  고 ${f(k.h)}  저 ${f(k.l)}  종 ${f(k.c)}  ${up?'+':''}${((k.c/k.o-1)*100).toFixed(2)}%`;
       ctx.font='11px system-ui';ctx.textBaseline='middle';const w=ctx.measureText(t).width+10;ctx.fillStyle='#0b0d11cc';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,9,PT()+13)}
-    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();
+    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
     const d=new Date(idxToT(i)),tl=`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left';
@@ -2322,11 +2322,12 @@ function drawPat(){if(S.hid.bPat)return;const R=patCur();if(!R)return;const pw=p
     bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill?B.col:'#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle=B.fill?(B.dark?'#111':'#fff'):B.col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1};
-    if(hov&&!full)big.push(draw1);else draw1();
+    if(hov&&!full){big.push(draw1);patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);draw1();ctx.restore()}}else draw1();
     PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key})}
   big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
   ctx.restore();ctx.textBaseline='middle'}
-let xhPat=false;function patNear(x,y){let best=null,bd=1e9;for(const b of PATLB){const d=Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1));if(d<=18&&d<bd){bd=d;best=b.key}}return best}
+let xhPat=false,patTop=null;   // patTop: 펼친 안내문을 십자선 위에 한 번 더 그림 (선이 글자를 가리지 않게)
+function patNear(x,y){let best=null,bd=1e9;for(const b of PATLB){const d=Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1));if(d<=18&&d<bd){bd=d;best=b.key}}return best}
 function patHit(x,y){for(let i=PATLB.length-1;i>=0;i--){const b=PATLB[i];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b.key}return null}
 /* ---------- 브룩스 거래범위 (12/14): 파인스크립트 '브룩스 거래범위' 4판과 같은 규칙 ----------
    18강: 최소 레그 세 번·20봉, 상단·하단은 결코 명확하지 않음, 돌파 시도의 80%는 실패, 위·아래 50:50
@@ -2376,7 +2377,7 @@ function drawRng(){if(S.hid.bRng)return;const R=rngCur();if(!R)return;const pw=p
     const key='rng|'+C[b.s].t,full=S.rng.full||patPin.has(key),hov=patHov===key,lines=(full||hov?b.full:b.short).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     const bx=Math.max(2,Math.min(pw-w-4,x0)),by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y0-hh-3)):y0-hh-3;
-    ctx.globalAlpha=b.done?.6:1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;
+    const dr=()=>{ctx.globalAlpha=b.done?.6:1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;};dr();if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.lineWidth=1;dr();ctx.restore()};
     PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
   ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
