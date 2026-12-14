@@ -291,7 +291,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX ↗</button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV ↗</button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍 ↗</button>
-    <button class="okxb" id="alBtn" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
@@ -699,6 +699,7 @@ function icon(kind,x,y,on){   // 18x18 단추 안 아이콘
   else if(kind==='trash'){ctx.moveTo(cx-5,cy-3.5);ctx.lineTo(cx+5,cy-3.5);ctx.moveTo(cx-2,cy-3.5);ctx.lineTo(cx-2,cy-5.5);ctx.lineTo(cx+2,cy-5.5);ctx.lineTo(cx+2,cy-3.5);ctx.moveTo(cx-3.8,cy-3.5);ctx.lineTo(cx-3.2,cy+5.5);ctx.lineTo(cx+3.2,cy+5.5);ctx.lineTo(cx+3.8,cy-3.5);ctx.stroke()}
   else if(kind==='up'||kind==='down'){const d=kind==='up'?1:-1;ctx.moveTo(cx,cy+5.5*d);ctx.lineTo(cx,cy-5.5*d);ctx.moveTo(cx-4,cy-1.5*d);ctx.lineTo(cx,cy-5.5*d);ctx.lineTo(cx+4,cy-1.5*d);ctx.stroke()}
   else if(kind==='col'){const o=on?-1:1;ctx.moveTo(cx-4,cy-5*o);ctx.lineTo(cx,cy-1.5*o);ctx.lineTo(cx+4,cy-5*o);ctx.moveTo(cx-4,cy+5*o);ctx.lineTo(cx,cy+1.5*o);ctx.lineTo(cx+4,cy+5*o);ctx.stroke()}
+  else if(kind==='chevU'||kind==='chevD'){const d=kind==='chevU'?1:-1;ctx.moveTo(cx-4,cy+2*d);ctx.lineTo(cx,cy-2*d);ctx.lineTo(cx+4,cy+2*d);ctx.stroke()}
   else if(kind==='max'){ctx.moveTo(cx-6,cy-2);ctx.lineTo(cx-6,cy-5);ctx.lineTo(cx-3,cy-5);ctx.moveTo(cx+3,cy-5);ctx.lineTo(cx+6,cy-5);ctx.lineTo(cx+6,cy-2);ctx.moveTo(cx+6,cy+2);ctx.lineTo(cx+6,cy+5);ctx.lineTo(cx+3,cy+5);ctx.moveTo(cx-3,cy+5);ctx.lineTo(cx-6,cy+5);ctx.lineTo(cx-6,cy+2);ctx.stroke()}
   ctx.restore()}
 function btn(x,y,kind,on,rec){ctx.fillStyle='#1e222d';ctx.strokeStyle='#363a45';ctx.lineWidth=1;rr(x+.5,y+.5,19,19,4);ctx.fill();ctx.stroke();icon(kind,x+1,y+1,on);rec.push({x0:x,y0:y,x1:x+20,y1:y+20,kind})}
@@ -722,7 +723,7 @@ function paneOf(y){const L=LYc();for(const k of L.ks)if(y>=L[k].y0&&y<L[k].y0+L[
 function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i-1],b=L.ks[i];if(Math.abs(y-L[b].y0)<=R&&!L[a].col&&!L[b].col)return{a,b}}return null}
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
-  const k=h.k;
+  const k=h.k;if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
     else if(h.pb==='trash'){S[IFLAG[k]]='0';msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);syncInd()}
@@ -741,9 +742,12 @@ function drawPanes(li){
   const poly=(L,yf,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();let st=false;for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){if(L[i]==null){st=false;continue}const x=idxToX(i),y=yf(L[i]);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true}ctx.stroke();ctx.lineWidth=1};
   const k=C[li],Lp=LY.p;
   // 가격 창 범례 (VWAP · EMA)
-  if(!Lp.col){let y=PT()+30;
+  if(!Lp.col){let y=PT()+30;const fold=S.legFold==='1',nI=(S.iVwap!=='0'?1:0)+(S.iEma!=='0'?1:0);   // 범례 접기 (트레이딩뷰처럼 ˄ 단추)
+    if(!fold){
     if(S.iVwap!=='0'){legendK('vwap',6,y,[['브이왑 (VWAP) Session',AXT],[I.vw&&I.vw[li]!=null?comma(fx(I.vw[li])):'—',S.ip.vwc||'#b39ddb']]);y+=20}
-    if(S.iEma!=='0'){const em=I.em.length?I.em:EMAS.filter(x=>x.on);legendK('ema',6,y,[['Multi EMA '+em.map(x=>x.tf.replace('m','분')+' '+x.n).join(' · '),AXT],...em.map(x=>{let j=li;if(x.v)while(j>0&&x.v[j]==null)j--;return[x.v&&x.v[j]!=null?comma(fx(x.v[j])):'—',x.c]})])}}
+    if(S.iEma!=='0'){const em=I.em.length?I.em:EMAS.filter(x=>x.on);legendK('ema',6,y,[['Multi EMA '+em.map(x=>x.tf.replace('m','분')+' '+x.n).join(' · '),AXT],...em.map(x=>{let j=li;if(x.v)while(j>0&&x.v[j]==null)j--;return[x.v&&x.v[j]!=null?comma(fx(x.v[j])):'—',x.c]})]);y+=20}}
+    if(nI){const r=[];btn(6,y-10,fold?'chevD':'chevU',true,r);let x1=26;if(fold){ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=AXT;ctx.fillText(String(nI),30,y);x1=42}
+      LEG.push({k:'fold',x0:6,y0:y-10,x1,y1:y+10,b:[{x0:6,y0:y-10,x1,y1:y+10,kind:'fold'}]})}}
   paneBtns('p',Lp.y0+(Lp.col?0:0));
   for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=!!S.hid[ik];
     if(pk==='v'){
@@ -800,8 +804,12 @@ function drawPanes(li){
 function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
   m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
+    +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
+    +'<label class="imr">H·L 카운팅 <select id="imCnt" class="sm2"><option value="off">끔</option><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></label>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;
+  $('imAl').onchange=e=>{if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
+  $('imCnt').value=S.cnt.side;$('imCnt').onchange=e=>{S.cnt.side=e.target.value;save();cntCache.k='';paintCnt();draw()};
   m.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=()=>{const k=el.dataset.ik;S[IFLAG[k]]=el.checked?'1':'0';if(el.checked)S.hid[k]=false;save();syncInd();draw()});
   $('indReset').onclick=()=>{S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null};save();draw();m.hidden=true;msg('창 배치를 처음대로 돌렸어요')};
 }
