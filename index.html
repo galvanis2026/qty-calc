@@ -1407,6 +1407,9 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
 });
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// 12/14 오른쪽 마우스 = 그리던 작도 취소 (트레이딩뷰와 같음). 왼쪽을 누른 채 오른쪽을 눌러도 됨
+function cancelTL(){if(!tlOn)return false;g=null;P.clear();setTL(false);msg('그리기 취소');return true}
+cv.addEventListener('mousedown',e=>{if(e.button===2&&tlOn){e.preventDefault();cancelTL()}});
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
   ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=bold?2:1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.restore();
@@ -1428,7 +1431,7 @@ const isMouse=e=>e.pointerType==='mouse'&&!COARSE;
 let lastPT='';
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
+  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&tlOn){e.preventDefault();cancelTL()}else if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
   $('ppop').hidden=true;$('tpop').hidden=true;$('tmore').hidden=true;stopKin();
   lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];
