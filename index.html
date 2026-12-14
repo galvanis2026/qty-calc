@@ -2214,9 +2214,9 @@ function patCalc(cc){
       if(rs>=2){const i1=WI[r[rs-2]],i2=WI[r[rs-1]],p1=WP[r[rs-2]],p2=WP[r[rs-1]];
         if(n0-1-i2<=P.candN){let boLast=false;
           if(rs>=3){const p0=WP[r[rs-3]],[ix]=pbExt(i1,i2,top),sA=Math.abs(p1-p0),sB=Math.abs(p2-p1),vB=sB/barsBeyond(ix,i2,p1,top)/ra;boLast=sB>=P.boM*ra&&(sB>=P.boX*sA||(sB>=P.boR*sA&&vB>=P.boV))}
-          if(boLast)lab(i2,p2,'다시 1번','강한 돌파 — 여기서 다시 1번','wg',col,top?'above':'below');
+          if(boLast)lab(i2,p2,'웻지 다시 1번','웻지 카운트: 강한 돌파 — 여기서 다시 1번','wg',col,top?'above':'below');
           else if(i2-i1>=P.wgGap){const xC=i2+P.candExt,cSl=(p2-p1)/(i2-i1),xL=Math.min(n0-1,xC);line(i1,p1,xC,p2+cSl*(xC-i2),col,{dash:[2,4],a:.65});
-            lab(xL,p2+cSl*(xL-i2),'후보','후보 · 밀기 2번 뒤, 이 선이 다음 밀기 자리','wg',col,'right')}}}}}
+            lab(xL,p2+cSl*(xL-i2),top?'웻지 천장 후보':'웻지 바닥 후보',(top?'웻지 천장 후보':'웻지 바닥 후보')+' · '+(top?'위로':'아래로')+' 밀기 2번 뒤, 이 선이 3번째 밀기 자리 — 아직 웻지 아님, 3번째 밀기 뒤 반전 신호봉 확인','wg',col,'right')}}}}}
   // ④ 삼각형
   if(S.pat.tri==='1'){const zI=[],zP=[],zT=[];let qa=0,qb=0;
     while(qa<thI.length||qb<tlI.length){const ha=qa<thI.length?thI[qa]:1e9,lb=qb<tlI.length?tlI[qb]:1e9,takeH=ha<=lb;let ii,pp;
