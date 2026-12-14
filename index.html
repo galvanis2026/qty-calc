@@ -805,11 +805,14 @@ function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
   m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
-    +'<label class="imr">H·L 카운팅 <select id="imCnt" class="sm2"><option value="off">끔</option><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></label>'
+    +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;
   $('imAl').onchange=e=>{if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
-  $('imCnt').value=S.cnt.side;$('imCnt').onchange=e=>{S.cnt.side=e.target.value;save();cntCache.k='';paintCnt();draw()};
+  const cntSet=v=>{S.cnt.side=v;if(v!=='off')S.cnt.last=v;save();cntCache.k='';paintCnt();draw()};
+  $('imCnt').value=S.cnt.side!=='off'?S.cnt.side:(S.cnt.last||'both');
+  $('imCntOn').onchange=e=>{$('imCnt').disabled=!e.target.checked;cntSet(e.target.checked?$('imCnt').value:'off')};
+  $('imCnt').onchange=e=>{if($('imCntOn').checked)cntSet(e.target.value)};
   m.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=()=>{const k=el.dataset.ik;S[IFLAG[k]]=el.checked?'1':'0';if(el.checked)S.hid[k]=false;save();syncInd();draw()});
   $('indReset').onclick=()=>{S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null};save();draw();m.hidden=true;msg('창 배치를 처음대로 돌렸어요')};
 }
