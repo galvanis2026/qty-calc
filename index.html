@@ -621,6 +621,7 @@ function draw(){
   drawTLs();
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
+  try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   drawAlerts();
   drawRadMark();
   ctx.restore();
@@ -718,12 +719,12 @@ function paneBtns(pk,T){
   const list=[];if(i>0)list.push(['up']);if(i<ks.length-1)list.push(['down']);if(pk!=='p'){list.push(['trash']);list.push(['col',!!LY[pk].col&&!S.lay.max])}list.push(['max',S.lay.max===pk]);
   let x=pw-6-list.length*22;for(const[kind,on]of list){const r=[];btn(x,T+3,kind,on,r);PBTN.push({...r[0],pk});x+=22}}
 window._dbg=()=>({PBTN,LEG,S,PT:PT()});
-function legHit(x,y){for(const L of LEG){for(const b of L.b)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:L.k,b:b.kind};if(x>=L.x0&&x<=L.x1&&y>=L.y0&&y<=L.y1)return{k:L.k}}for(const b of PBTN)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:P2I[b.pk]||b.pk,pb:b.kind,pk:b.pk};return null}
+function legHit(x,y){for(const L of LEG){for(const b of L.b)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:L.k,b:b.kind};if(x>=L.x0&&x<=L.x1&&y>=L.y0&&y<=L.y1)return{k:L.k}}for(const b of PBTN)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:P2I[b.pk]||b.pk,pb:b.kind,pk:b.pk};const pk=patHit(x,y);if(pk)return{k:'pat',key:pk};return null}
 function paneOf(y){const L=LYc();for(const k of L.ks)if(y>=L[k].y0&&y<L[k].y0+L[k].h)return k;return null}
 function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i-1],b=L.ks[i];if(Math.abs(y-L[b].y0)<=R&&!L[a].col&&!L[b].col)return{a,b}}return null}
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
-  const k=h.k;if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
+  const k=h.k;if(k==='pat'){patPin.has(h.key)?patPin.delete(h.key):patPin.add(h.key);draw();return}if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
     else if(h.pb==='trash'){S[IFLAG[k]]='0';msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);syncInd()}
@@ -805,10 +806,15 @@ function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
   m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
+    +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·삼각형)</label>'
+    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;
   $('imAl').onchange=e=>{if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
+  $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';save();draw()};
+  m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';save();draw()});
+  m.querySelectorAll('[data-pf]').forEach(el=>el.onchange=()=>{S.pat.full[el.dataset.pf]=el.checked;save();draw()});
   const cntSet=v=>{S.cnt.side=v;if(v!=='off')S.cnt.last=v;save();cntCache.k='';paintCnt();draw()};
   $('imCnt').value=S.cnt.side!=='off'?S.cnt.side:(S.cnt.last||'both');
   $('imCntOn').onchange=e=>{$('imCnt').disabled=!e.target.checked;cntSet(e.target.checked?$('imCnt').value:'off')};
@@ -1490,9 +1496,9 @@ cv.addEventListener('pointerdown',e=>{
   else g=mkPan(e);
   draw();
 });
-cv.addEventListener('pointerleave',()=>{if(legHov||paneHov){legHov=null;paneHov=null;draw()}});
+cv.addEventListener('pointerleave',()=>{if(patHov){patHov=null;draw()}if(legHov||paneHov){legHov=null;paneHov=null;draw()}});
 cv.addEventListener('pointermove',e=>{
-  if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&lh.b)cv.style.cursor='pointer';const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
+  if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&(lh.b||lh.k==='pat'))cv.style.cursor='pointer';const nh=lh&&lh.k==='pat'?lh.key:null;if(nh!==patHov){patHov=nh;draw()}const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
   if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(bAt(e.offsetX,e.offsetY));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
@@ -2110,6 +2116,164 @@ function cntCalc(c){
   return{H:topBar>=0?sideOf(true,topBar,tHB,tHN):null,L:botBar>=0?sideOf(false,botBar,tLB,tLN):null};
 }
 let cntCache={k:'',r:null};
+/* ---------- 브룩스 패턴 (12/14): 파인스크립트 '브룩스 구조'(패턴) 21판과 같은 규칙 ----------
+   이중 천장·바닥(25강) + 시험 중 · MTR 후보(22강) · 웻지(24강) + 후보선 · 삼각형(26강) + 4점 후보
+   숫자 기준은 파인스크립트 기본값 그대로. 마감봉으로만 계산. 패턴 이름은 단정이 아님 — 신호봉과 맥락은 직접 확인
+   이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
+const PATP={lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,recentN:60,trFlat:1,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
+const PATC={top:'#ec6fa0',bot:'#26c6da',tri:'#f0b90b'};
+S.pat={on:'0',dt:'1',mtr:'1',wg:'1',tri:'1',full:{},...(S.pat||{})};S.pat.full={db:false,mtr:false,wg:false,tri:false,...(S.pat.full||{})};
+let patCache={k:'',r:null},patHov=null,PATLB=[];const patPin=new Set();
+function patCalc(cc){
+  const P=PATP,N=cc.length,n0=Math.min(P.lookN,N);if(n0<42)return null;
+  const b0=N-n0,h=[],l=[],c=[];for(let k=0;k<n0;k++){const x=cc[b0+k];h.push(x.h);l.push(x.l);c.push(x.c)}
+  let ra=0;const rn=Math.min(50,n0);for(let k=n0-rn;k<n0;k++)ra+=h[k]-l[k];ra/=rn;if(!(ra>0))ra=1e-9;
+  const tol=P.tolT*ra,out={L:[],B:[]},G=k=>b0+k;   // 배열 위치 → 차트 봉 번호
+  const line=(i1,p1,i2,p2,col,o)=>out.L.push({i1:G(i1),p1,i2:G(i2),p2,col,...o});
+  const lab=(i,p,short,full,cat,col,sty,o)=>out.B.push({i:G(i),p,short,full,cat,col,sty,key:cat+'|'+G(i)+'|'+short,...o});
+  const hsI=[],hsP=[],lsI=[],lsP=[],whI=[],whP=[],wlI=[],wlP=[],thI=[],thP=[],tlI=[],tlP=[],mhI=[],mhP=[],mlI=[],mlP=[];
+  for(let i=P.pvN;i<=n0-2;i++){let isH=true,isL=true;
+    for(let j=i-P.pvN;j<=Math.min(n0-1,i+P.pvN);j++){if(j===i)continue;if(j<i?h[j]>=h[i]:h[j]>h[i])isH=false;if(j<i?l[j]<=l[i]:l[j]<l[i])isL=false}
+    if(isH&&i+P.pvN<=n0-1){mhI.push(i);mhP.push(h[i])}
+    if(isL&&i+P.pvN<=n0-1){mlI.push(i);mlP.push(l[i])}
+    if(isH){let a=1e100,b=1e100;for(let j=Math.max(0,i-P.pvW);j<=i-1;j++)a=Math.min(a,l[j]);for(let j=i+1;j<=Math.min(n0-1,i+P.pvW);j++)b=Math.min(b,l[j]);const d=Math.min(h[i]-a,h[i]-b);
+      if(d>=P.pvP*ra){hsI.push(i);hsP.push(h[i])}if(d>=P.wgP*ra){whI.push(i);whP.push(h[i])}if(d>=P.trP*ra){thI.push(i);thP.push(h[i])}}
+    if(isL){let a=-1e100,b=-1e100;for(let j=Math.max(0,i-P.pvW);j<=i-1;j++)a=Math.max(a,h[j]);for(let j=i+1;j<=Math.min(n0-1,i+P.pvW);j++)b=Math.max(b,h[j]);const d=Math.min(a-l[i],b-l[i]);
+      if(d>=P.pvP*ra){lsI.push(i);lsP.push(l[i])}if(d>=P.wgP*ra){wlI.push(i);wlP.push(l[i])}if(d>=P.trP*ra){tlI.push(i);tlP.push(l[i])}}}
+  const closedBeyond=(from,p,dir,t)=>{for(let j=from;j<=n0-1;j++)if(dir>0?c[j]>p+t:c[j]<p-t)return true;return false};
+  const runExt=(WI,WP,z,top,span)=>{const r=[];let runX=null;const iz=WI[z];for(let q=0;q<=z;q++)if(iz-WI[q]<=span){const pq=WP[q];if(runX===null||(top?pq>runX:pq<runX)){runX=pq;r.push(q)}}return r};
+  const pbExt=(iA,iB,top)=>{let ix=iA+1,px=top?l[ix]:h[ix];for(let j=iA+2;j<=iB-1;j++)if(top?l[j]<px:h[j]>px){px=top?l[j]:h[j];ix=j}return[ix,px]};
+  const barsBeyond=(iFrom,iNew,pPrev,top)=>{let jb=iNew;for(let j=iFrom+1;j<=iNew;j++)if(top?h[j]>pPrev:l[j]<pPrev){jb=j;break}return Math.max(1,iNew-jb+1)};
+  const tlAt=(PI,PP,MI,MP,iEnd,i1Max,up,K,maxD,recentK)=>{let found=false,bi=0,bp=0,bs=0,bv=0,cnt=0;const np=PI.length;
+    if(np>0&&MI.length>0)for(let x=np-1;x>=0;x--){const i1=PI[x];
+      if(i1<=i1Max&&i1<iEnd-10&&cnt<K&&(!recentK||x>=np-K)){cnt++;const p1=PP[x];let i2=-1,sB=0;
+        for(let y=0;y<MI.length;y++){const iy=MI[y],py=MP[y];if(iy-i1>=10&&iy<iEnd&&(up?py>p1:py<p1)){const sl=(py-p1)/(iy-i1);if(i2<0||(up?sl<sB:sl>sB)){i2=iy;sB=sl}}}
+        if(i2>=0){let bad=false;for(let j=i1+1;j<=iEnd;j++){const v=p1+sB*(j-i1);if(up?c[j]<v-tol:c[j]>v+tol){bad=true;break}}
+          if(!bad){const vE=p1+sB*(iEnd-i1);if(Math.abs(vE-c[iEnd])<=maxD&&(!found||(up?vE<bv:vE>bv))){found=true;bi=i1;bp=p1;bs=sB;bv=vE}}}}}
+    return[found,bi,bp,bs]};
+  const mtrBrk=(LI,LP,MI,MP,i1,i2,upLine)=>{if(!(i1>=12&&i1+1<=i2))return false;const[tf,ti,tp,ts]=tlAt(LI,LP,MI,MP,i1,i1-11,upLine,15,20*ra,false);if(!tf)return false;
+    for(let j=i1+1;j<=i2;j++){const v=tp+ts*(j-ti);if(upLine?c[j]<v-tol:c[j]>v+tol)return true}return false};
+  const fmt=v=>typeof comma==='function'?comma(v):String(v);
+  const wEnd=[-1,-1];
+  for(let side=0;side<=1;side++){const top=side===0,PI=top?hsI:lsI,PP=top?hsP:lsP,np=PI.length,col=top?PATC.top:PATC.bot,dirP=top?1:-1;
+    // ① 이중 천장·바닥: 가장 최근에 완성된 것 하나
+    if(S.pat.dt==='1'&&np>=2){let found=false;
+      for(let y=np-1;y>=1&&!found;y--){if(n0-1-PI[y]>P.recentN)continue;
+        for(let x=y-1;x>=0&&!found;x--){const i1=PI[x],i2=PI[y],p1=PP[x],p2=PP[y];
+          if(i2-i1>=P.dtGap&&i2-i1<=P.dtMax&&Math.abs(p2-p1)<=P.dtTol*ra){const ext=top?Math.max(p1,p2):Math.min(p1,p2);
+            if(!closedBeyond(i1+1,ext,dirP,tol)){let neck=top?l[i1]:h[i1];for(let j=i1;j<=i2;j++)neck=top?Math.min(neck,l[j]):Math.max(neck,h[j]);
+              const conf=closedBeyond(i2+1,neck,-dirP,tol);let outer=false;for(let j=Math.max(0,i1-100);j<=i1-1;j++)if(top?h[j]>ext+3*ra:l[j]<ext-3*ra)outer=true;
+              let nm=top?(outer?'이중 천장 (LH · 하락 깃발 쪽)':'이중 천장 (고점 · 반전 후보)'):(outer?'이중 바닥 (HL · 상승 깃발 쪽)':'이중 바닥 (저점 · 반전 후보)');
+              if(S.pat.mtr==='1'&&mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i1,i2,top))nm+=' · MTR';
+              const st=conf?' · 넥라인 넘음(확인)':' · 넥라인 '+fmt(neck)+' 아직';
+              line(i1,p1,i2,p2,col,{w:2});line(i1,neck,n0-1,neck,col,{dash:[2,3],a:.7,ext:true});
+              lab(Math.round((i1+i2)/2),(p1+p2)/2,(top?'이중 천장':'이중 바닥')+(conf?' ✓':''),nm+st,'db',col,top?'below':'above');found=true}}}}}
+    // ①-1 이중 천장·바닥 시험 중 (미확정)
+    if(S.pat.dt==='1'&&np>=1){let iT=n0-1,pT=top?h[n0-1]:l[n0-1];for(let j=Math.max(0,n0-P.tstN);j<=n0-1;j++)if(top?h[j]>pT:l[j]<pT){pT=top?h[j]:l[j];iT=j}
+      let tF=false;for(let x=np-1;x>=0&&!tF;x--){const i1=PI[x],p1=PP[x];
+        if(iT!==PI[np-1]&&iT-i1>=P.dtGap&&iT-i1<=P.dtMax&&Math.abs(pT-p1)<=P.dtTol*ra){const extT=top?Math.max(p1,pT):Math.min(p1,pT);
+          if(!closedBeyond(i1+1,extT,dirP,tol)){let nk=top?l[i1]:h[i1];for(let j=i1;j<=iT;j++)nk=top?Math.min(nk,l[j]):Math.max(nk,h[j]);
+            if(Math.abs(nk-extT)>=3*ra){tF=true;line(i1,p1,iT,pT,col,{dash:[6,4],a:.8});
+              lab(Math.round((i1+iT)/2),(p1+pT)/2,top?'이중 천장?':'이중 바닥?',(top?'이중 천장':'이중 바닥')+' 시험 중 (미확정) · 종가가 넘으면 무효 · 신호봉 직접 확인','db',col,top?'below':'above',{a:.8})}}}}}
+    // ①-2 MTR 후보
+    if(S.pat.mtr==='1'&&np>=2){const yM=np-1,iM2=PI[yM],pM2=PP[yM];
+      if(n0-1-iM2<=P.recentN){let xb=-1;for(let x=yM-1;x>=0;x--){const ix=PI[x];if(iM2-ix>=P.dtGap&&iM2-ix<=P.dtMax){if(xb<0)xb=x;else if(top?PP[x]>PP[xb]:PP[x]<PP[xb])xb=x}}
+        if(xb>=0){const iM1=PI[xb],pM1=PP[xb],dM=top?pM2-pM1:pM1-pM2;
+          if(Math.abs(dM)>P.dtTol*ra&&dM<=P.mtrOv*ra){let mM=top?l[iM1]:h[iM1];for(let j=iM1;j<=iM2;j++)mM=top?Math.min(mM,l[j]):Math.max(mM,h[j]);
+            const legM=Math.abs(pM1-mM),pbOk=legM>0&&Math.abs(pM2-mM)>=P.mtrPB*legM,tlB=mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,iM1,iM2,top),againM=closedBeyond(iM2+1,pM2,dirP,tol);
+            let outerM=false;for(let j=Math.max(0,iM1-100);j<=iM1-1;j++)if(top?h[j]>pM1+tol:l[j]<pM1-tol)outerM=true;
+            const backM=dM<0||closedBeyond(iM2+1,pM1,-dirP,0),cleanM=dM>0||!closedBeyond(iM1+1,pM1,dirP,tol);
+            if(pbOk&&tlB&&!againM&&!outerM&&backM&&cleanM){const nmM=top?(dM>0?'HH MTR 후보':'LH MTR 후보'):(dM>0?'LL MTR 후보':'HL MTR 후보'),exM=top?'상승 추세선 이탈 뒤 고점 시험':'하락 추세선 이탈 뒤 저점 시험';
+              line(iM1,pM1,iM2,pM2,col,{dash:[6,4],a:.8});lab(iM2,pM2,nmM,nmM+'\n'+exM+' · 성공 40%, 신호봉 직접 확인','mtr',col,top?'above':'below')}}}}}
+    // ② 웻지
+    const WI=top?whI:wlI,WP=top?whP:wlP,nw=WI.length;let wFound=false;
+    if(S.pat.wg==='1'&&nw>=3)for(let z=nw-1;z>=2&&!wFound;z--){if(n0-1-WI[z]>P.recentW)continue;
+      const r=runExt(WI,WP,z,top,P.wgSpan),rs=r.length;if(!(rs>=3&&r[rs-1]===z))continue;
+      const i3=WI[z],p3=WP[z],i1=WI[r[rs-3]],i2=WI[r[rs-2]],p1=WP[r[rs-3]],p2=WP[r[rs-2]];
+      if(!(i2-i1>=P.wgGap&&i3-i2>=P.wgGap&&Math.abs(p3-p1)>=P.wgRise*ra&&!closedBeyond(i3+1,p3,dirP,tol)))continue;
+      const[ia,ma]=pbExt(i1,i2,top),[ib,mb]=pbExt(i2,i3,top);
+      const st2=Math.abs(p2-p1),st3=Math.abs(p3-p2),sp3=st3/barsBeyond(ib,i3,p2,top)/ra,bo3=st3>=P.boM*ra&&(st3>=P.boX*st2||(st3>=P.boR*st2&&sp3>=P.boV));
+      const g12=i2-i1,g23=i3-i2,spBad=g12>=P.spR*g23||g23>=P.spR*g12;if(bo3||spBad)continue;
+      const v3=p1+(p2-p1)*(i3-i1)/(i2-i1),dv=(p3-v3)*dirP,os=dv>tol?'선 넘음(오버슈트)':dv<-tol?'선에 못 미침(언더슈트)':'선에 닿음';
+      let nm=top?'웻지 천장':'웻지 바닥';line(i1,p1,i3,p3,col,{w:2});line(i1,p1,i2,p2,col,{dash:[6,4],a:.55,ext:true});
+      lab(i1,p1,'1','','num',col,top?'above':'below');lab(i2,p2,'2','','num',col,top?'above':'below');
+      if((mb-ma)*dirP<-tol)nm+=' · 확장 삼각형';
+      let bad='';if(top?mb>=p1:mb<=p1)bad='나쁜 웻지: 겹침 없음(갭) — 추세가 강함, 첫 반전은 실패하기 쉬움';
+      let brk=-1;for(let j=i3+1;j<=n0-1;j++){const lv=ma+(mb-ma)*(j-ia)/(ib-ia);if(brk<0&&(top?c[j]<lv-tol:c[j]>lv+tol))brk=j}
+      const opp=top?'하단선':'상단선',bs=brk>=0?opp+' 넘음(종가)':opp+' 아직';line(ia,ma,ib,mb,col,{a:.8,ext:true});
+      if(brk>=0)lab(brk,top?h[brk]:l[brk],opp+' 돌파','','num',col,top?'above':'below',{sm:true});
+      const[tf3]=tlAt(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i3,i3-11,top,15,20*ra,false),[tfN]=tlAt(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,n0-1,i3-1,top,15,20*ra,true);
+      const ts=tfN?(top?'상승 추세선 위 — 아직 추세 안':'하락 추세선 아래 — 아직 추세 안'):tf3?(top?'상승 추세선 깨짐(종가)':'하락 추세선 넘음(종가)'):'';
+      lab(i3,p3,'3 · '+nm+(bad?' ⚠':''),'3 · '+nm+' · 3번째 밀기 '+os+(bad?'\n'+bad:'')+'\n'+bs+(ts?'\n'+ts:''),'wg',col,top?'above':'below',{fill:true});
+      wFound=true;wEnd[side]=i3}
+    // ③ 웻지 후보선 (밀기 2번 뒤)
+    if(S.pat.wg==='1'&&!wFound&&nw>=2){const r=runExt(WI,WP,nw-1,top,P.wgSpan),rs=r.length;
+      if(rs>=2){const i1=WI[r[rs-2]],i2=WI[r[rs-1]],p1=WP[r[rs-2]],p2=WP[r[rs-1]];
+        if(n0-1-i2<=P.candN){let boLast=false;
+          if(rs>=3){const p0=WP[r[rs-3]],[ix]=pbExt(i1,i2,top),sA=Math.abs(p1-p0),sB=Math.abs(p2-p1),vB=sB/barsBeyond(ix,i2,p1,top)/ra;boLast=sB>=P.boM*ra&&(sB>=P.boX*sA||(sB>=P.boR*sA&&vB>=P.boV))}
+          if(boLast)lab(i2,p2,'다시 1번','강한 돌파 — 여기서 다시 1번','wg',col,top?'above':'below');
+          else if(i2-i1>=P.wgGap){const xC=i2+P.candExt,cSl=(p2-p1)/(i2-i1),xL=Math.min(n0-1,xC);line(i1,p1,xC,p2+cSl*(xC-i2),col,{dash:[2,4],a:.65});
+            lab(xL,p2+cSl*(xL-i2),'후보','후보 · 밀기 2번 뒤, 이 선이 다음 밀기 자리','wg',col,'right')}}}}}
+  // ④ 삼각형
+  if(S.pat.tri==='1'){const zI=[],zP=[],zT=[];let qa=0,qb=0;
+    while(qa<thI.length||qb<tlI.length){const ha=qa<thI.length?thI[qa]:1e9,lb=qb<tlI.length?tlI[qb]:1e9,takeH=ha<=lb;let ii,pp;
+      if(takeH){ii=thI[qa];pp=thP[qa];qa++}else{ii=tlI[qb];pp=tlP[qb];qb++}const tt=takeH?1:-1,zs=zT.length;
+      if(zs>0&&zT[zs-1]===tt){if(tt>0?pp>zP[zs-1]:pp<zP[zs-1]){zI[zs-1]=ii;zP[zs-1]=pp}}else{zI.push(ii);zP.push(pp);zT.push(tt)}}
+    let tent=false;
+    if(zT.length>=1){const zl=zT.length-1,li=zI[zl],lp=zP[zl],wantHi=zT[zl]<0;
+      if(li+1<=n0-1){let xi=li+1,xp=wantHi?h[xi]:l[xi];for(let j=li+1;j<=n0-1;j++)if(wantHi?h[j]>xp:l[j]<xp){xi=j;xp=wantHi?h[j]:l[j]}
+        if(n0-1-xi>=2&&Math.abs(xp-lp)>=P.trP*ra){zI.push(xi);zP.push(xp);zT.push(wantHi?1:-1);tent=true}}}
+    const zn=zT.length;let triDrawn=false;const tcol=PATC.tri;
+    const triBrk=(iS,jMax,hx1,hy1,hSl,lx1,ly1,lSl)=>{let bT=-1,bD=0,rT=-1;for(let j=iS;j<=jMax;j++){const hv=hy1+hSl*(j-hx1),lv=ly1+lSl*(j-lx1),cj=c[j];
+      if(bT<0){if(hv>lv){if(cj>hv+tol){bT=j;bD=1}else if(cj<lv-tol){bT=j;bD=-1}}}else if(rT<0){if(bD>0?cj<hv-tol:cj>lv+tol)rT=j}}return[bT,bD,rT]};
+    const stTxt=(d,back)=>back>=0?(d>0?'위로':'아래로')+' 돌파 뒤 종가가 안으로 복귀 — 돌파 실패':d!==0?(d>0?'위로':'아래로')+' 돌파(종가) — 5~10봉 안에 실패하기 쉬움, 안으로 돌아오는지 볼 것':'';
+    for(let ofs=0;ofs<=4&&!triDrawn;ofs++){const tentHere=tent&&ofs===0;
+      if(zn-ofs>=5){const k0=zn-5-ofs,[i1,i2,i3,i4,i5]=zI.slice(k0,k0+5),[p1,p2,p3,p4,p5]=zP.slice(k0,k0+5),tA=zT[k0],ft=P.trFlat*ra,g13=i3-i1,g35=i5-i3;
+        const spOk=i3-i1>=P.wgGap&&i5-i3>=P.wgGap&&g13<P.spR*g35&&g35<P.spR*g13;
+        if(n0-1-i5<=P.trExt&&i5-i1<=P.wgSpan&&i5-i1>=P.trMin&&spOk){const dA=p5-p1,dB=p4-p2,sA=dA>ft?1:dA<-ft?-1:0,sB=dB>ft?1:dB<-ft?-1:0;
+          const monoOk=sA===0||((p3-p1)*sA>=-ft&&(p5-p3)*sA>=-ft),hiS=tA>0?sA:sB,loS=tA>0?sB:sA;
+          const kind=hiS<0&&loS>0?'수렴형':hiS===0&&loS>0?'상승형':hiS<0&&loS===0?'하락형':hiS===0&&loS===0?'수평':hiS>0&&loS<0?'확장형':'';
+          const isET=kind==='확장형';let skip=kind===''||!monoOk;
+          if(isET&&!skip){const e2=Math.abs(p3-p1),e3=Math.abs(p5-p3),ev=e3/barsBeyond(i4,i5,p3,tA>0)/ra;if(e3>=P.boM*ra&&(e3>=P.boX*e2||(e3>=P.boR*e2&&ev>=P.boV)))skip=true;if(wEnd[tA>0?0:1]===i5)skip=true}
+          if(!skip){triDrawn=true;const hx1=tA>0?i3:i2,hx2=tA>0?i5:i4,hy1=tA>0?p3:p2,hy2=tA>0?p5:p4,lx1=tA>0?i2:i3,lx2=tA>0?i4:i5,ly1=tA>0?p2:p3,ly2=tA>0?p4:p5;
+            const xE=i5+P.trExt,hSl=(hy2-hy1)/(hx2-hx1),lSl=(ly2-ly1)/(lx2-lx1);
+            line(hx1,hy1,xE,hy1+hSl*(xE-hx1),tcol,{w:2});line(lx1,ly1,xE,ly1+lSl*(xE-lx1),tcol,{w:2});
+            for(let q=0;q<5;q++)lab(zI[k0+q],zP[k0+q],String(q+1),'','num',tcol,zT[k0+q]>0?'above':'below',{sm:true});
+            let nmT,stT='';if(isET)nmT=tA>0?'확장 삼각형 천장':'확장 삼각형 바닥';
+            else{nmT='삼각형('+kind+')';const[,bd,bk]=triBrk(i5+1,Math.min(n0-1,xE),hx1,hy1,hSl,lx1,ly1,lSl);stT=stTxt(bd,bk)}
+            const xL=Math.min(xE,n0-1+P.trExt),yE=((hy1+hSl*(xL-hx1))+(ly1+lSl*(xL-lx1)))/2;
+            lab(xL,yE,nmT+(tentHere?'?':''),nmT+(tentHere?' (미확정)':'')+(isET?' · 반전 후보':' · 50:50')+(stT?'\n'+stT:''),'tri',tcol,'right',{fill:true,dark:true})}}}
+      if(!triDrawn&&zn-ofs>=4){const c0=zn-4-ofs,[j1,j2,j3,j4]=zI.slice(c0,c0+4),[r1,r2,r3,r4]=zP.slice(c0,c0+4),tC=zT[c0];
+        const ux1=tC>0?j1:j2,ux2=tC>0?j3:j4,uy1=tC>0?r1:r2,uy2=tC>0?r3:r4,vx1=tC>0?j2:j1,vx2=tC>0?j4:j3,vy1=tC>0?r2:r1,vy2=tC>0?r4:r3;
+        const conv=uy2<uy1&&vy2>vy1&&(uy1-uy2)+(vy2-vy1)>=P.trFlat*ra;
+        if(conv&&n0-1-j4<=P.trExt&&j4-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap){const xF=j4+P.trExt,uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
+          line(ux1,uy1,xF,uy1+uSl*(xF-ux1),tcol,{w:2,dash:[6,4]});line(vx1,vy1,xF,vy1+vSl*(xF-vx1),tcol,{w:2,dash:[6,4]});
+          const[,d2,d3]=triBrk(j4+1,Math.min(n0-1,xF),ux1,uy1,uSl,vx1,vy1,vSl),stC=stTxt(d2,d3),yE=((uy1+uSl*(xF-ux1))+(vy1+vSl*(xF-vx1)))/2;triDrawn=true;
+          lab(xF,yE,'삼각형 후보'+(tentHere?'?':''),'삼각형 후보(4점)'+(tentHere?' (미확정)':'')+' · 50:50'+(stC?'\n'+stC:''),'tri',tcol,'right',{fill:true,dark:true})}}}}
+  return out}
+function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri;
+  if(patCache.k!==k){let r=null;try{r=patCalc(C.slice(0,-1))}catch(e){console.log('패턴 계산 오류',e)}patCache={k,r}}return patCache.r}
+function drawPat(){PATLB=[];const R=patCur();if(!R)return;const pw=plotW();
+  ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
+  for(const L of R.L){let x1=idxToX(L.i1),y1=pToY(L.p1),x2=idxToX(L.i2),y2=pToY(L.p2);
+    if(L.ext&&x2!==x1){const s=(y2-y1)/(x2-x1);y2=y2+s*(pw-x2);x2=pw}
+    ctx.globalAlpha=L.a||1;ctx.strokeStyle=L.col;ctx.lineWidth=L.w||1;ctx.setLineDash(L.dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.textBaseline='middle';ctx.textAlign='left';
+  const big=[];
+  for(const B of R.B){const x=idxToX(B.i),y=pToY(B.p);
+    if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=B.sty==='above'?y-14:y+4;
+      ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';continue}
+    const full=S.pat.full[B.cat]||patPin.has(B.key),hov=patHov===B.key,lines=(full||hov?B.full:B.short).split('\n');
+    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    let bx=B.sty==='right'?x+6:x-w/2,by=B.sty==='above'?y-hh-8:B.sty==='below'?y+8:y-hh/2;
+    bx=Math.max(2,Math.min(pw-w-4,bx));
+    const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill?B.col:'#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=B.fill?(B.dark?'#111':'#fff'):B.col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1};
+    if(hov&&!full)big.push(draw1);else draw1();
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key})}
+  big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
+  ctx.restore();ctx.textBaseline='middle'}
+function patHit(x,y){for(let i=PATLB.length-1;i>=0;i--){const b=PATLB[i];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b.key}return null}
 function drawCnt(){
   if(S.cnt.side==='off'||C.length<CNT_REF+5)return;
   const z=C[C.length-1],k=S.inst+S.bar+z.t+'|'+C.length+'|'+z.h+'|'+z.l;if(cntCache.k!==k)cntCache={k,r:cntCalc(C)};
