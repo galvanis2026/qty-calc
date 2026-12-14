@@ -2024,7 +2024,7 @@ function alEvent(c,L,ra){
   return null;
 }
 
-S.alA={on:'0',tgt:'btc',weak:'0',nH:2,...(S.alA||{})};S.alFb=S.alFb||{};
+S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
 function alCur(){
@@ -2041,8 +2041,9 @@ function drawAuto(){
     ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
+    if(S.alA.lb==='off')return;   // 이름표 숨김 (선만)
     const y=pToY(alV(L,fe));ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';
-    const t=`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
+    const t=S.alA.lb==='short'?`${L.nm} ${fp(rt(alV(L,C.length-2)))}`:`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
     // 이름표: 선 위 → 겹치면 선 아래 → 그래도 겹치면 왼쪽으로 밈
     let tx=pw-tw-6,ly=y-15;const clash=()=>placed.find(q=>Math.abs(q.y-ly)<15&&tx<q.x+q.w&&tx+tw>q.x);
     if(clash()){ly=y+2;for(let z=0;z<6;z++){const hit=clash();if(!hit)break;tx=hit.x-tw-8}}placed.push({x:tx,y:ly,w:tw});
@@ -2058,10 +2059,10 @@ function paintAl(){
       <span class="alfb"><button data-j="${j}" data-v="1" class="${f&&f.v>0?'on':''}">👍</button><button data-j="${j}" data-v="-1" class="${f&&f.v<0?'onx':''}">👎</button></span><span></span></div>`}).join(''):'';
   let tn=0,ok=0;if(R)R.lines.forEach(L=>{tn+=L.tn;ok+=L.ok});
   b.innerHTML=`<div class="alh"><b>자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
-    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><select id="alNH" class="sm2" title="위·아래로 보여줄 수평선 개수"><option value="2">수평선 위·아래 2개</option><option value="3">3개</option><option value="4">4개</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
+    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><select id="alNH" class="sm2" title="위·아래로 보여줄 수평선 개수"><option value="2">수평선 위·아래 2개</option><option value="3">3개</option><option value="4">4개</option></select><select id="alLb" class="sm2" title="선 이름표"><option value="full">이름표: 전체</option><option value="short">이름표: 짧게 (이름·가격)</option><option value="off">이름표: 숨김 (선만)</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
     ${rows||'<div class="lbl">지금은 기준에 맞는 선이 없어요 (큰 반전이 부족하거나, 가격이 넘나든 선만 있음)</div>'}
     <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div>`;
-  $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alNH').value=String(S.alA.nH);$('alNH').onchange=e=>{S.alA.nH=+e.target.value;save();alCache.k='';draw();paintAl()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
+  $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alNH').value=String(S.alA.nH);$('alNH').onchange=e=>{S.alA.nH=+e.target.value;save();alCache.k='';draw();paintAl()};$('alLb').value=S.alA.lb||'full';$('alLb').onchange=e=>{S.alA.lb=e.target.value;save();draw()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
   b.querySelectorAll('.alfb button').forEach(x=>x.onclick=()=>{const L=R.lines[+x.dataset.j],k=alFbKey(L),v=+x.dataset.v,o=S.alFb[k];
     if(o&&o.v===v)delete S.alFb[k];else S.alFb[k]={v,k:L.ch?'c':L.k,nm:L.nm,at:Date.now()};
     const ks=Object.keys(S.alFb);if(ks.length>600)ks.sort((a,b)=>S.alFb[a].at-S.alFb[b].at).slice(0,ks.length-600).forEach(k=>delete S.alFb[k]);
