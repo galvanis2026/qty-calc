@@ -621,6 +621,7 @@ function draw(){
   drawTLs();
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
+  PATLB=[];try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   drawAlerts();
   drawRadMark();
@@ -806,12 +807,14 @@ function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
   m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
+    +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·삼각형)</label>'
     +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;
   $('imAl').onchange=e=>{if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
+  $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';rngCache.k='';save();draw()};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
   $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';save();draw()};
   m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';save();draw()});
   m.querySelectorAll('[data-pf]').forEach(el=>el.onchange=()=>{S.pat.full[el.dataset.pf]=el.checked;save();draw()});
@@ -2253,7 +2256,7 @@ function patCalc(cc){
   return out}
 function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri;
   if(patCache.k!==k){let r=null;try{r=patCalc(C.slice(0,-1))}catch(e){console.log('패턴 계산 오류',e)}patCache={k,r}}return patCache.r}
-function drawPat(){PATLB=[];const R=patCur();if(!R)return;const pw=plotW();
+function drawPat(){const R=patCur();if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   for(const L of R.L){let x1=idxToX(L.i1),y1=pToY(L.p1),x2=idxToX(L.i2),y2=pToY(L.p2);
     if(L.ext&&x2!==x1){const s=(y2-y1)/(x2-x1);y2=y2+s*(pw-x2);x2=pw}
@@ -2274,6 +2277,57 @@ function drawPat(){PATLB=[];const R=patCur();if(!R)return;const pw=plotW();
   big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
   ctx.restore();ctx.textBaseline='middle'}
 function patHit(x,y){for(let i=PATLB.length-1;i>=0;i--){const b=PATLB[i];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b.key}return null}
+/* ---------- 브룩스 거래범위 (12/14): 파인스크립트 '브룩스 거래범위' 4판과 같은 규칙 ----------
+   18강: 최소 레그 세 번·20봉, 상단·하단은 결코 명확하지 않음, 돌파 시도의 80%는 실패, 위·아래 50:50
+   한 번 잡힌 상자는 위·아래 고정. 종가가 밖에서 연속 5봉이면 끝, 그 전에 돌아오면 '돌파 실패'. 한쪽 1/3 구역에 40봉 넘게 안 들어가면 그쪽을 당김(처음 높이의 절반까지)
+   마감봉으로만 계산. 국면을 단정하지 않음 — 조건을 채운 상자만 그림 */
+const RNGP={minN:20,maxN:150,legsMin:3,rMin:3,driftMax:.33,tolT:.25,endN:5,shrinkN:40,shrinkLim:.5};
+S.rng={on:'0',full:false,...(S.rng||{})};
+let rngCache={k:'',r:null};
+function rngCalc(cc){
+  const P=RNGP,N=cc.length;if(N<60)return null;const H=cc.map(x=>x.h),L=cc.map(x=>x.l),Cl=cc.map(x=>x.c),O=cc.map(x=>x.o);
+  const RA=[];let sum=0;for(let i=0;i<N;i++){sum+=H[i]-L[i];if(i>=50)sum-=H[i-50]-L[i-50];RA.push(i>=49?sum/50:null)}
+  const zoneLegs=(i,n,hi,lo)=>{const r=hi-lo,up=lo+r*2/3,dn=lo+r/3;let last=0,alt=0;
+    for(let k=n-1;k>=0;k--){const j=i-k;let z=0;if(H[j]>=up&&L[j]<=dn)z=Cl[j]>=(up+dn)/2?1:-1;else if(H[j]>=up)z=1;else if(L[j]<=dn)z=-1;if(z!==0){if(last!==0&&z!==last)alt++;last=z}}return alt};
+  const findBox=(i,ra,lim)=>{if(lim<P.minN)return null;let hi=H[i],lo=L[i];
+    for(let n=1;n<=lim&&i-n+1>=0;n++){hi=Math.max(hi,H[i-n+1]);lo=Math.min(lo,L[i-n+1]);
+      if(n>=P.minN&&hi-lo>=P.rMin*ra&&Math.abs(Cl[i]-O[i-n+1])<=P.driftMax*(hi-lo)&&zoneLegs(i,n,hi,lo)>=P.legsMin)return[n,hi,lo]}return null};
+  const out=[];let act=null,lastEnd=-1;
+  for(let i=50;i<N;i++){const ra=RA[i]>0?RA[i]:1e-9,tol=P.tolT*ra;
+    if(act){const d=Cl[i]>act.top+tol?1:Cl[i]<act.bot-tol?-1:0;
+      if(d!==0){if(act.out===0||d!==act.dir){act.out=1;act.dir=d;act.brk=i}else act.out++;
+        if(act.out>=P.endN){act.end=act.brk;act.done=true;out.push(act);lastEnd=act.brk;act=null}}
+      else{if(act.out>0){act.fail=act.dir;act.failAt=i}act.out=0;const r3=(act.top-act.bot)/3;if(H[i]>=act.top-r3)act.lu=i;if(L[i]<=act.bot+r3)act.ld=i;
+        let hiN=-1e100,loN=1e100;for(let j=Math.max(0,i-P.shrinkN+1);j<=i;j++){hiN=Math.max(hiN,H[j]);loN=Math.min(loN,L[j])}
+        const nb=Math.min(loN,act.top-act.h0*P.shrinkLim),nt=Math.max(hiN,act.bot+act.h0*P.shrinkLim);let did=false;
+        if(i-act.ld>P.shrinkN&&nb>act.bot){act.bot=nb;did=true}else if(i-act.lu>P.shrinkN&&nt<act.top){act.top=nt;did=true}
+        if(did){act.lu=act.ld=i;act.shr=i}}}
+    if(!act){const f=findBox(i,ra,Math.min(P.maxN,i-lastEnd));
+      if(f){const[n,bh,bl]=f;let st=n-1;const cap=Math.min(i-lastEnd-1,300);while(st+1<=cap&&H[i-st-1]<=bh+tol&&L[i-st-1]>=bl-tol)st++;
+        act={s:i-st,top:bh,bot:bl,h0:bh-bl,out:0,dir:0,brk:-1,fail:0,failAt:-1,lu:i,ld:i,shr:-1,done:false}}}}
+  if(act){act.end=N-1;out.push(act)}
+  const last=N-1;
+  return out.map(b=>{let st='';
+    if(!b.done){if(b.out>0)st=(b.dir>0?'위로':'아래로')+' 돌파 시도(종가) '+b.out+'/'+P.endN+'봉 — 거래범위 돌파 시도의 80%는 실패';
+      else if(b.fail!==0&&b.failAt>=0&&last-b.failAt<=10)st=(b.fail>0?'위로':'아래로')+' 돌파 실패 — 종가가 안으로 복귀';
+      if(b.shr>=0&&last-b.shr<=20)st+=(st?'\n':'')+'범위 좁아짐 — 상자를 최근 '+P.shrinkN+'봉에 맞춰 줄임'}
+    const nb=(b.done?b.end-b.s:last-b.s+1);
+    const short='거래범위 · '+nb+'봉'+(b.done?' · '+(b.dir>0?'위로':'아래로')+' 돌파':b.out>0?' · 돌파 시도 '+b.out+'/'+P.endN:'');
+    return{...b,short,full:short+(st?'\n'+st:'')+'\n상단·하단은 정확한 선이 아니라 대략의 자리 (강의: 결코 명확하지 않다)\n위·아래 돌파 확률은 50:50, 돌파 시도의 80%는 실패'}})}
+function rngCur(){if(S.rng.on!=='1'||C.length<62)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length;
+  if(rngCache.k!==k){let r=null;try{r=rngCalc(C.slice(0,-1))}catch(e){console.log('거래범위 계산 오류',e)}rngCache={k,r}}return rngCache.r}
+function drawRng(){const R=rngCur();if(!R)return;const pw=plotW(),col='#b39ddb';
+  ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
+  for(const b of R){const x0=idxToX(b.s)-barW/2,x1=b.done?idxToX(b.end)+barW/2:Math.min(pw,idxToX(C.length-1)+barW*3),y0=pToY(b.top),y1=pToY(b.bot);
+    if(x1<0||x0>pw)continue;const a=b.done?.45:1;
+    ctx.globalAlpha=a*(b.done?.05:.09);ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=a*.8;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+    ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,(y0+y1)/2);ctx.lineTo(x1,(y0+y1)/2);ctx.stroke();ctx.setLineDash([]);
+    const key='rng|'+C[b.s].t,full=S.rng.full||patPin.has(key),hov=patHov===key,lines=(full||hov?b.full:b.short).split('\n');
+    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    const bx=Math.max(2,Math.min(pw-w-4,x0)),by=y0-hh-3;
+    ctx.globalAlpha=b.done?.6:1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
+  ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
   if(S.cnt.side==='off'||C.length<CNT_REF+5)return;
   const z=C[C.length-1],k=S.inst+S.bar+z.t+'|'+C.length+'|'+z.h+'|'+z.l;if(cntCache.k!==k)cntCache={k,r:cntCalc(C)};
