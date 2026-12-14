@@ -115,7 +115,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .radh .lbl{flex:1 1 140px;min-width:140px;font-size:12px;line-height:1.35}
 .radh .rbtns{flex:0 1 auto;max-width:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
 .alb{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0d1014;font-size:12.5px}
-.alb .alh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.alb .alh b{font-size:13px}
+.alb .alh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.alb .alh b{font-size:13px}.alb.fold select,.alb.fold #alWk{display:none}.alb.fold .alh{margin-bottom:0}
 .alb .alr{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #1c2027}
 .alb .ald{width:10px;height:10px;border-radius:50%}.alb .alr .lbl{font-size:11.5px}
 .alb .alfb{display:flex;gap:4px}.alb .alfb button{height:28px;min-width:34px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
@@ -833,7 +833,7 @@ function indMenu(){
 const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bCnt:'H·L 카운팅'};
 const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?S.rng.on==='1':k==='bPat'?S.pat.on==='1':S.cnt.side!=='off');
 function brkLeg(k){const g='#787b86';
-  if(k==='bAl')return[[BRK[k],AXT],[`위·아래 ${S.alA.nH} · 지지·저항 ${S.alA.hz==='dash'?'점선':'띠'}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
+  if(k==='bAl')return[[BRK[k],AXT],[`위·아래 ${S.alA.nH} · 지지·저항 ${S.alA.hz==='dash'?'점선':'띠 '+S.alA.hzT+' · '+S.alA.hzA}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
   if(k==='bRng')return[[BRK[k],AXT],['20봉 · 3레그','#b39ddb']];
   if(k==='bPat')return[[BRK[k],AXT],[[['dt','이중'],['mtr','MTR'],['wg','웻지'],['tri','삼각형']].filter(([a])=>S.pat[a]==='1').map(x=>x[1]).join('·')||'모두 끔',g]];
   return[[BRK[k],AXT],[S.cnt.side==='up'?'상승 (H만)':S.cnt.side==='dn'?'하락 (L만)':'양방향',g]]}
@@ -841,19 +841,19 @@ function brkOff(k){if(k==='bAl'){S.alA.on='0';alCache.k='';paintAl()}else if(k==
 function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';cntCache.k='';paintAl();paintCnt();draw()}
 function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
-  if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('수평선',sel('bsNH',[[2,'위·아래 2개'],[3,'3개'],[4,'4개']],S.alA.nH))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
+  if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('수평선',sel('bsNH',[[2,'위·아래 2개'],[3,'3개'],[4,'4개']],S.alA.nH))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스를 대면 안내 · 누르면 고정</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side));
   const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt});
   m.innerHTML=`<div class="imh">${BRK[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const v=id=>$(id)&&$(id).value;
-  const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.nH=+v('bsNH');S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
+  const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';S.alA.nH=+v('bsNH');S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
     else if(k==='bRng')S.rng.full=$('bsRngF').checked;
     else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
     else{S.cnt.side=v('bsCnt');S.cnt.last=S.cnt.side}
     brkRefresh()};
-  m.querySelectorAll('input,select').forEach(el=>el.onchange=apply);
+  m.querySelectorAll('input,select').forEach(el=>el.onchange=el.oninput=apply);if($('bsHzT'))$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';
   $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.alA,o.alA);Object.assign(S.rng,o.rng);Object.assign(S.pat,o.pat);Object.assign(S.cnt,o.cnt);m.hidden=true;brkRefresh()};
   $('indOk').onclick=()=>{save();m.hidden=true;brkRefresh()};
 }
@@ -2087,7 +2087,7 @@ function alEvent(c,L,ra){
   return null;
 }
 
-S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',...(S.alA||{})};S.alFb=S.alFb||{};
+S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',hzT:0.35,hzA:78,fold:'0',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
 function alCur(){
@@ -2103,8 +2103,8 @@ function drawAuto(){
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);
     if(L.k==='h'&&!L.ch&&S.alA.hz!=='dash'){   // 12/14 수평 지지·저항 = 옅은 띠 (트레이딩뷰 자동선 9판과 같음: 두께 평소 봉 길이 0.35배, 투명도 78)
-      const pv=alV(L,i0),hf=0.35*(R.ra||0)/2,y1=pToY(pv+hf),y2=pToY(pv-hf),hh=Math.max(3,y2-y1),yc=(y1+y2)/2;
-      ctx.globalAlpha=L.weak?0.12:0.22;ctx.fillStyle=col;ctx.fillRect(x0,yc-hh/2,pw-x0,hh)}
+      const pv=alV(L,i0),hf=(+S.alA.hzT||0.35)*(R.ra||0)/2,y1=pToY(pv+hf),y2=pToY(pv-hf),hh=Math.max(3,y2-y1),yc=(y1+y2)/2;
+      {const a=1-Math.min(95,Math.max(0,+S.alA.hzA))/100;ctx.globalAlpha=L.weak?a*0.55:a}ctx.fillStyle=col;ctx.fillRect(x0,yc-hh/2,pw-x0,hh)}
     else{ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
     ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([])}
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
@@ -2125,10 +2125,12 @@ function paintAl(){
       <span><b>${L.nm}</b>${L.weak?' <span class="lbl">(약한 선)</span>':''}<br><span class="lbl">지금 ${fp(v)} · 터치 ${L.tc}번${L.tn?` · 닿은 뒤 반응 ${L.ok}/${L.tn}`:''}</span></span>
       <span class="alfb"><button data-j="${j}" data-v="1" class="${f&&f.v>0?'on':''}">👍</button><button data-j="${j}" data-v="-1" class="${f&&f.v<0?'onx':''}">👎</button></span><span></span></div>`}).join(''):'';
   let tn=0,ok=0;if(R)R.lines.forEach(L=>{tn+=L.tn;ok+=L.ok});
-  b.innerHTML=`<div class="alh"><b>자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
+  const fd=S.alA.fold==='1';b.classList.toggle('fold',fd);
+  b.innerHTML=`<div class="alh"><button class="sm2" id="alFold" title="접기·펴기" style="padding:0 6px">${fd?'▸':'▾'}</button><b id="alFoldT" style="cursor:pointer">자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
     <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><select id="alNH" class="sm2" title="위·아래로 보여줄 수평선 개수"><option value="2">수평선 위·아래 2개</option><option value="3">3개</option><option value="4">4개</option></select><select id="alLb" class="sm2" title="선 이름표"><option value="full">이름표: 전체</option><option value="short">이름표: 짧게 (이름·가격)</option><option value="off">이름표: 숨김 (선만)</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
-    ${rows||'<div class="lbl">지금은 기준에 맞는 선이 없어요 (큰 반전이 부족하거나, 가격이 넘나든 선만 있음)</div>'}
-    <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div>`;
+    <div id="alBody" ${fd?'hidden':''}>${rows||'<div class="lbl">지금은 기준에 맞는 선이 없어요 (큰 반전이 부족하거나, 가격이 넘나든 선만 있음)</div>'}
+    <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div></div>`;
+  $('alFold').onclick=$('alFoldT').onclick=()=>{S.alA.fold=fd?'0':'1';save();paintAl()};
   $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alNH').value=String(S.alA.nH);$('alNH').onchange=e=>{S.alA.nH=+e.target.value;save();alCache.k='';draw();paintAl()};$('alLb').value=S.alA.lb||'full';$('alLb').onchange=e=>{S.alA.lb=e.target.value;save();draw()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
   b.querySelectorAll('.alfb button').forEach(x=>x.onclick=()=>{const L=R.lines[+x.dataset.j],k=alFbKey(L),v=+x.dataset.v,o=S.alFb[k];
     if(o&&o.v===v)delete S.alFb[k];else S.alFb[k]={v,k:L.ch?'c':L.k,nm:L.nm,at:Date.now()};
