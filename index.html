@@ -3240,7 +3240,10 @@ function drawCnt(){
     const at=(i,gap)=>pToY(hm?C[i].l:C[i].h)+dir*gap;
     const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,17);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8;
       if(mode==='txt'){ctx.fillStyle=col;ctx.fillText(t,x,y);return}
-      ctx.globalAlpha=mode==='cand'?0.55:1;ctx.fillStyle=mode==='stop'?'#787b86':col;ctx.fillRect(x-w/2,y-9,w,18);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillText(t,x,y)};
+      // (12/15 형) 진행 중 H·L 상자 바탕을 반투명으로 — 밑의 캔들 꼬리가 보이게. 테두리로 상자 모양은 남기고, 글자는 그림자로 또렷하게
+      const bg=mode==='stop'?'#787b86':col;ctx.globalAlpha=mode==='cand'?0.3:0.42;ctx.fillStyle=bg;ctx.fillRect(x-w/2,y-9,w,18);
+      ctx.globalAlpha=mode==='cand'?0.7:0.9;ctx.strokeStyle=bg;ctx.lineWidth=1;ctx.strokeRect(x-w/2+.5,y-8.5,w-1,17);ctx.globalAlpha=1;
+      ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillText(t,x,y);ctx.shadowBlur=0;ctx.shadowColor='transparent'};
     {const s=o.start,x=idxToX(s),y=pToY(hm?C[s].h:C[s].l)-dir*5;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}   // 세기 시작한 고점·저점
     const m=o.nums.length;o.nums.forEach((q,j)=>{const near=o.cand&&(Math.abs(q.i-o.cand.i)<=1||Math.abs(idxToX(q.i)-idxToX(o.cand.i))<44);   // 후보 상자와 화면에서 닿으면 글자만
       if(q.nu>CNT_MAX)tag(q.i,nm+q.nu+' 중단','stop');else tag(q.i,nm+q.nu,j===m-1&&!near?'box':'txt')});
