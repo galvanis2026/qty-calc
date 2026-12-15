@@ -859,8 +859,8 @@ function indMenu(){
   m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
-    +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·삼각형)</label>'
-    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
+    +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
+    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 갭 (돌파·마이크로·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
@@ -884,7 +884,7 @@ const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?
 function brkLeg(k){const g='#787b86';
   if(k==='bAl')return[[BRK[k],AXT],[`위·아래 ${S.alA.nH} · 지지·저항 ${S.alA.hz==='dash'?'점선':'띠 '+S.alA.hzT+' · '+S.alA.hzA}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
   if(k==='bRng')return[[BRK[k],AXT],['20봉 · 3레그','#b39ddb']];
-  if(k==='bPat')return[[BRK[k],AXT],[[['dt','이중'],['mtr','MTR'],['wg','웻지'],['tri','삼각형']].filter(([a])=>S.pat[a]==='1').map(x=>x[1]).join('·')||'모두 끔',g]];
+  if(k==='bPat')return[[BRK[k],AXT],[[['dt','이중'],['mtr','MTR'],['wg','웻지'],['wc','후보선'],['tri','삼각형']].filter(([a])=>S.pat[a]==='1').map(x=>x[1]).join('·')||'모두 끔',g]];
   if(k==='bGap')return[[BRK[k],AXT],[[['bp','돌파'],['mic','마이크로'],['mag','MAG']].filter(([a])=>S.gap[a]==='1').map(x=>x[1]).join('·')||'모두 끔','#26c6da']];
   return[[BRK[k],AXT],[S.cnt.side==='up'?'상승 (H만)':S.cnt.side==='dn'?'하락 (L만)':'양방향',g]]}
 function brkOff(k){if(k==='bAl'){S.alA.on='0';alCache.k='';paintAl()}else if(k==='bRng'){S.rng.on='0';rngCache.k=''}else if(k==='bPat'){S.pat.on='0';patCache.k=''}else if(k==='bGap'){S.gap.on='0';gapCache.k=''}else{S.cnt.side='off';cntCache.k='';paintCnt()}if(!$('indMenu').hidden){$('indMenu').hidden=true}}
@@ -893,7 +893,7 @@ function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('수평선',sel('bsNH',[[2,'위·아래 2개'],[3,'3개'],[4,'4개']],S.alA.nH))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
-  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
+  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 갭 (돌파 지점–되돌림, 몸통 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side));
   const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt,gap:S.gap});
@@ -2352,13 +2352,18 @@ function cntCalc(c){
   return{H:topBar>=0?sideOf(true,topBar,tHB,tHN):null,L:botBar>=0?sideOf(false,botBar,tLB,tLN):null};
 }
 let cntCache={k:'',r:null};
-/* ---------- 브룩스 패턴 (12/14): 파인스크립트 '브룩스 구조'(패턴) 21판과 같은 규칙 ----------
-   이중 천장·바닥(25강) + 시험 중 · MTR 후보(22강) · 웻지(24강) + 후보선 · 삼각형(26강) + 4점 후보
+/* ---------- 브룩스 패턴 (12/15): 파인스크립트 '브룩스 구조'(패턴) 38번째 저장과 같은 규칙 ----------
+   이중 천장·바닥(25강) + 시험 중 · MTR 후보(22강) · 웻지(24강) + 후보선 · 삼각형(26강) + 4점 후보 + 웻지 후보선·중첩(추가분, 아래 patWc)
+   21판에서 옮긴 것: MTR — 첫 점보다 먼저 깨진 추세선도 인정(32·33) · 시험 중에도 '· MTR' · 웻지 반대쪽 선은 봉을 담는 선, 넘은 봉 3봉 뒤에서 끝(34) · 시험 중 이름표는 선 바깥쪽(38)
+   레이더에서만 고친 것(12/15 리플레이 검토 — 트레이딩뷰 38번째에는 아직 없음):
+     ① 삼각형: 옆으로 본 쪽(1·5번이 거의 수평)은 가운데 3번도 평소 봉 길이 1배 안일 때만 (26A-6: 수평선 쪽 세 점이 모두 선 근처)
+     ② 삼각형 후보(4점): 두 선이 아직 안 만났을 때만
+     ③ 웻지: 3번 뒤 봉 3개가 지나기 전에는 '웻지 바닥?'(미확정) — 급락 중 한 봉 떴다 사라지던 표시
    숫자 기준은 파인스크립트 기본값 그대로. 마감봉으로만 계산. 패턴 이름은 단정이 아님 — 신호봉과 맥락은 직접 확인
    이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
 const PATP={lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,recentN:60,trFlat:1,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
 const PATC={top:'#ec6fa0',bot:'#26c6da',tri:'#f0b90b'};
-S.pat={on:'0',dt:'1',mtr:'1',wg:'1',tri:'1',full:{},...(S.pat||{})};S.pat.full={db:false,mtr:false,wg:false,tri:false,...(S.pat.full||{})};
+S.pat={on:'0',dt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',full:{},...(S.pat||{})};S.pat.full={db:false,mtr:false,wg:false,tri:false,wc:false,...(S.pat.full||{})};
 let patCache={k:'',r:null},patHov=null,PATLB=[];const patPin=new Set();
 function patCalc(cc){
   const P=PATP,N=cc.length,n0=Math.min(P.lookN,N);if(n0<42)return null;
@@ -2387,8 +2392,26 @@ function patCalc(cc){
         if(i2>=0){let bad=false;for(let j=i1+1;j<=iEnd;j++){const v=p1+sB*(j-i1);if(up?c[j]<v-tol:c[j]>v+tol){bad=true;break}}
           if(!bad){const vE=p1+sB*(iEnd-i1);if(Math.abs(vE-c[iEnd])<=maxD&&(!found||(up?vE<bv:vE>bv))){found=true;bi=i1;bp=p1;bs=sB;bv=vE}}}}}
     return[found,bi,bp,bs]};
-  const mtrBrk=(LI,LP,MI,MP,i1,i2,upLine)=>{if(!(i1>=12&&i1+1<=i2))return false;const[tf,ti,tp,ts]=tlAt(LI,LP,MI,MP,i1,i1-11,upLine,15,20*ra,false);if(!tf)return false;
-    for(let j=i1+1;j<=i2;j++){const v=tp+ts*(j-ti);if(upLine?c[j]<v-tol:c[j]>v+tol)return true}return false};
+  // 이탈한 추세선: 첫 점 i1에서 시간 순서로 따라가며 그때까지 확정된 작은 반전으로 가장 완만한 선을 잡고, 종가가 넘은 봉을 찾음 (jEnd까지의 마지막 이탈)
+  const brokenTl=(i1,p1,MI,MP,up,minGap,jEnd)=>{let rI2=-1,rP2=0,rJ=-1,i2=-1,p2=0,sl=0,live=false,y=0;const ny=MI.length,j0=i1+minGap+P.pvN;
+    if(ny>0&&j0<=jEnd)for(let j=j0;j<=jEnd;j++){
+      while(y<ny&&MI[y]+P.pvN<=j){const iy=MI[y],py=MP[y];if(iy-i1>=minGap&&(up?py>p1:py<p1)){const s=(py-p1)/(iy-i1);if(i2<0||(up?s<sl:s>sl)){i2=iy;p2=py;sl=s;live=true}}y++}
+      if(live){const v=p1+sl*(j-i1);if(up?c[j]<v-tol:c[j]>v+tol){live=false;rI2=i2;rP2=p2;rJ=j}}}
+    return[rI2,rP2,rJ]};
+  // MTR의 첫 요건: i1 때 살아 있던 추세선을 i1~i2 사이에 종가로 넘었거나, 첫 점보다 먼저 깨진 추세선이 있고(이탈이 둘째 점 앞 dtMax봉 안) 그 뒤 추세가 재개되지 않았을 것
+  const mtrBrk=(LI,LP,MI,MP,i1,i2,upLine)=>{if(!(i1>=12&&i1+1<=i2))return false;const[tf,ti,tp,ts]=tlAt(LI,LP,MI,MP,i1,i1-11,upLine,15,20*ra,false);
+    if(tf)for(let j=i1+1;j<=i2;j++){const v=tp+ts*(j-ti);if(upLine?c[j]<v-tol:c[j]>v+tol)return true}
+    let cnt=0;for(let x=LI.length-1;x>=0;x--){const a1=LI[x];if(!(a1<i1-10&&cnt<15))continue;cnt++;
+      const[r2,,rj]=brokenTl(a1,LP[x],MI,MP,upLine,10,i1);
+      if(rj>=0&&r2-a1>=10&&i2-rj<=P.dtMax){let ex=c[a1];for(let j=a1;j<=rj;j++)ex=upLine?Math.max(ex,c[j]):Math.min(ex,c[j]);
+        let resumed=false;for(let j=rj+1;j<=i2;j++)if(upLine?c[j]>ex+2*ra:c[j]<ex-2*ra)resumed=true;if(!resumed)return true}}
+    return false};
+  // 웻지의 반대쪽 선: 되돌림 끝 두 점을 잇되 사이 봉들이 선 밖으로 나오지 않게 (24A-6·24B-9의 선은 봉을 담음)
+  const oppLine=(i2,i3,ia0,top)=>{let a=ia0,b=i2+1;for(let it=0;it<=5;it++){const pa=top?l[a]:h[a];b=i2+1;let sb=((top?l[b]:h[b])-pa)/(b-a);
+      for(let j=i2+2;j<=i3-1;j++){const sj=((top?l[j]:h[j])-pa)/(j-a);if(top?sj<sb:sj>sb){sb=sj;b=j}}
+      let w=-1,wx=tol;for(let j=a+1;j<=i2;j++){const v=pa+sb*(j-a),ex=top?v-l[j]:h[j]-v;if(ex>wx){wx=ex;w=j}}
+      if(w<0)break;a=w}
+    return[a,top?l[a]:h[a],b,top?l[b]:h[b]]};
   const fmt=v=>typeof comma==='function'?comma(v):String(v);
   const wEnd=[-1,-1];
   for(let side=0;side<=1;side++){const top=side===0,PI=top?hsI:lsI,PP=top?hsP:lsP,np=PI.length,col=top?PATC.top:PATC.bot,dirP=top?1:-1;
@@ -2410,7 +2433,9 @@ function patCalc(cc){
         if(iT!==PI[np-1]&&iT-i1>=P.dtGap&&iT-i1<=P.dtMax&&Math.abs(pT-p1)<=P.dtTol*ra){const extT=top?Math.max(p1,pT):Math.min(p1,pT);
           if(!closedBeyond(i1+1,extT,dirP,tol)){let nk=top?l[i1]:h[i1];for(let j=i1;j<=iT;j++)nk=top?Math.min(nk,l[j]):Math.max(nk,h[j]);
             if(Math.abs(nk-extT)>=3*ra){tF=true;line(i1,p1,iT,pT,col,{dash:[6,4],a:.8});
-              lab(Math.round((i1+iT)/2),(p1+pT)/2,top?'이중 천장?':'이중 바닥?',(top?'이중 천장':'이중 바닥')+' 시험 중 (미확정) · 종가가 넘으면 무효 · 신호봉 직접 확인','db',col,top?'below':'above',{a:.8})}}}}}
+              const mT=S.pat.mtr==='1'&&mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i1,iT,top),tgL=mT?(top?' · MTR 후보: 상승 추세선 이탈 뒤 고점 시험 (성공 40%)':' · MTR 후보: 하락 추세선 이탈 뒤 저점 시험 (성공 40%)'):'';
+              // 시험 중 이름표는 두 점을 이은 선의 바깥쪽(천장은 위, 바닥은 아래) — 확정 이름표는 그대로 선 안쪽
+              lab(Math.round((i1+iT)/2),(p1+pT)/2,(top?'이중 천장?':'이중 바닥?')+(mT?' · MTR':''),(top?'이중 천장':'이중 바닥')+' 시험 중 (미확정)'+tgL+' · 종가가 넘으면 무효 · 신호봉 직접 확인','db',col,top?'above':'below',{a:.8})}}}}}
     // ①-2 MTR 후보
     if(S.pat.mtr==='1'&&np>=2){const yM=np-1,iM2=PI[yM],pM2=PP[yM];
       if(n0-1-iM2<=P.recentN){let xb=-1;for(let x=yM-1;x>=0;x--){const ix=PI[x];if(iM2-ix>=P.dtGap&&iM2-ix<=P.dtMax){if(xb<0)xb=x;else if(top?PP[x]>PP[xb]:PP[x]<PP[xb])xb=x}}
@@ -2427,20 +2452,22 @@ function patCalc(cc){
       const r=runExt(WI,WP,z,top,P.wgSpan),rs=r.length;if(!(rs>=3&&r[rs-1]===z))continue;
       const i3=WI[z],p3=WP[z],i1=WI[r[rs-3]],i2=WI[r[rs-2]],p1=WP[r[rs-3]],p2=WP[r[rs-2]];
       if(!(i2-i1>=P.wgGap&&i3-i2>=P.wgGap&&Math.abs(p3-p1)>=P.wgRise*ra&&!closedBeyond(i3+1,p3,dirP,tol)))continue;
-      const[ia,ma]=pbExt(i1,i2,top),[ib,mb]=pbExt(i2,i3,top);
+      const[ia]=pbExt(i1,i2,top),[ib,mb]=pbExt(i2,i3,top),[oa,oma,ob,omb]=oppLine(i2,i3,ia,top);
       const st2=Math.abs(p2-p1),st3=Math.abs(p3-p2),sp3=st3/barsBeyond(ib,i3,p2,top)/ra,bo3=st3>=P.boM*ra&&(st3>=P.boX*st2||(st3>=P.boR*st2&&sp3>=P.boV));
       const g12=i2-i1,g23=i3-i2,spBad=g12>=P.spR*g23||g23>=P.spR*g12;if(bo3||spBad)continue;
       const v3=p1+(p2-p1)*(i3-i1)/(i2-i1),dv=(p3-v3)*dirP,os=dv>tol?'선 넘음(오버슈트)':dv<-tol?'선에 못 미침(언더슈트)':'선에 닿음';
-      let nm=top?'웻지 천장':'웻지 바닥';line(i1,p1,i3,p3,col,{w:2});line(i1,p1,i2,p2,col,{dash:[6,4],a:.55,ext:true});
+      const early=n0-1-i3<3;   // 레이더 ③: 3번 뒤 봉 3개 전에는 미확정
+      let nm=top?'웻지 천장':'웻지 바닥';line(i1,p1,i3,p3,col,early?{w:2,dash:[6,4]}:{w:2});line(i1,p1,i2,p2,col,{dash:[6,4],a:.55,ext:true});
       lab(i1,p1,'1','','num',col,top?'above':'below');lab(i2,p2,'2','','num',col,top?'above':'below');
-      if((mb-ma)*dirP<-tol)nm+=' · 확장 삼각형';
+      if((omb-oma)*dirP<-tol)nm+=' · 확장 삼각형';
       let bad='';if(top?mb>=p1:mb<=p1)bad='나쁜 웻지: 겹침 없음(갭) — 추세가 강함, 첫 반전은 실패하기 쉬움';
-      let brk=-1;for(let j=i3+1;j<=n0-1;j++){const lv=ma+(mb-ma)*(j-ia)/(ib-ia);if(brk<0&&(top?c[j]<lv-tol:c[j]>lv+tol))brk=j}
-      const opp=top?'하단선':'상단선',bs=brk>=0?opp+' 넘음(종가)':opp+' 아직';line(ia,ma,ib,mb,col,{a:.8,ext:true});
+      let brk=-1;for(let j=i3+1;j<=n0-1;j++){const lv=oma+(omb-oma)*(j-oa)/(ob-oa);if(brk<0&&(top?c[j]<lv-tol:c[j]>lv+tol))brk=j}
+      const opp=top?'하단선':'상단선',bs=brk>=0?opp+' 넘음(종가)':opp+' 아직',oxe=brk>=0?Math.min(n0-1,brk+3):Math.min(n0-1,i3+P.candExt);
+      line(oa,oma,oxe,oma+(omb-oma)*(oxe-oa)/(ob-oa),col,{a:.8});   // 넘었으면 넘은 봉 3봉 뒤까지, 아직이면 3번 뒤 candExt봉까지
       if(brk>=0)lab(brk,top?h[brk]:l[brk],opp+' 돌파','','num',col,top?'above':'below',{sm:true});
       const[tf3]=tlAt(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i3,i3-11,top,15,20*ra,false),[tfN]=tlAt(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,n0-1,i3-1,top,15,20*ra,true);
       const ts=tfN?(top?'상승 추세선 위 — 아직 추세 안':'하락 추세선 아래 — 아직 추세 안'):tf3?(top?'상승 추세선 깨짐(종가)':'하락 추세선 넘음(종가)'):'';
-      lab(i3,p3,'3 · '+nm+(bad?' ⚠':''),'3 · '+nm+' · 3번째 밀기 '+os+(bad?'\n'+bad:'')+'\n'+bs+(ts?'\n'+ts:''),'wg',col,top?'above':'below',{fill:true});
+      lab(i3,p3,'3 · '+nm+(early?'?':'')+(bad?' ⚠':''),'3 · '+nm+(early?' (미확정 — 3번 뒤 봉 3개가 지나기 전, 더 밀릴 수 있음)':'')+' · 3번째 밀기 '+os+(bad?'\n'+bad:'')+'\n'+bs+(ts?'\n'+ts:''),'wg',col,top?'above':'below',early?{a:.85}:{fill:true});
       wFound=true;wEnd[side]=i3}
     // ③ 웻지 후보선 (밀기 2번 뒤)
     if(S.pat.wg==='1'&&!wFound&&nw>=2){const r=runExt(WI,WP,nw-1,top,P.wgSpan),rs=r.length;
@@ -2467,7 +2494,7 @@ function patCalc(cc){
       if(zn-ofs>=5){const k0=zn-5-ofs,[i1,i2,i3,i4,i5]=zI.slice(k0,k0+5),[p1,p2,p3,p4,p5]=zP.slice(k0,k0+5),tA=zT[k0],ft=P.trFlat*ra,g13=i3-i1,g35=i5-i3;
         const spOk=i3-i1>=P.wgGap&&i5-i3>=P.wgGap&&g13<P.spR*g35&&g35<P.spR*g13;
         if(n0-1-i5<=P.trExt&&i5-i1<=P.wgSpan&&i5-i1>=P.trMin&&spOk){const dA=p5-p1,dB=p4-p2,sA=dA>ft?1:dA<-ft?-1:0,sB=dB>ft?1:dB<-ft?-1:0;
-          const monoOk=sA===0||((p3-p1)*sA>=-ft&&(p5-p3)*sA>=-ft),hiS=tA>0?sA:sB,loS=tA>0?sB:sA;
+          const monoOk=sA===0?(Math.abs(p3-p1)<=ft&&Math.abs(p5-p3)<=ft):((p3-p1)*sA>=-ft&&(p5-p3)*sA>=-ft),hiS=tA>0?sA:sB,loS=tA>0?sB:sA;   // 레이더 ①
           const kind=hiS<0&&loS>0?'수렴형':hiS===0&&loS>0?'상승형':hiS<0&&loS===0?'하락형':hiS===0&&loS===0?'수평':hiS>0&&loS<0?'확장형':'';
           const isET=kind==='확장형';let skip=kind===''||!monoOk;
           if(isET&&!skip){const e2=Math.abs(p3-p1),e3=Math.abs(p5-p3),ev=e3/barsBeyond(i4,i5,p3,tA>0)/ra;if(e3>=P.boM*ra&&(e3>=P.boX*e2||(e3>=P.boR*e2&&ev>=P.boV)))skip=true;if(wEnd[tA>0?0:1]===i5)skip=true}
@@ -2482,12 +2509,82 @@ function patCalc(cc){
       if(!triDrawn&&zn-ofs>=4){const c0=zn-4-ofs,[j1,j2,j3,j4]=zI.slice(c0,c0+4),[r1,r2,r3,r4]=zP.slice(c0,c0+4),tC=zT[c0];
         const ux1=tC>0?j1:j2,ux2=tC>0?j3:j4,uy1=tC>0?r1:r2,uy2=tC>0?r3:r4,vx1=tC>0?j2:j1,vx2=tC>0?j4:j3,vy1=tC>0?r2:r1,vy2=tC>0?r4:r3;
         const conv=uy2<uy1&&vy2>vy1&&(uy1-uy2)+(vy2-vy1)>=P.trFlat*ra;
-        if(conv&&n0-1-j4<=P.trExt&&j4-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap){const xF=j4+P.trExt,uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
+        const open4=ux2>ux1&&vx2>vx1&&uy1+(uy2-uy1)/(ux2-ux1)*(n0-1-ux1)>vy1+(vy2-vy1)/(vx2-vx1)*(n0-1-vx1);   // 레이더 ②: 두 선이 아직 안 만남
+        if(conv&&open4&&n0-1-j4<=P.trExt&&j4-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap){const xF=j4+P.trExt,uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
           line(ux1,uy1,xF,uy1+uSl*(xF-ux1),tcol,{w:2,dash:[6,4]});line(vx1,vy1,xF,vy1+vSl*(xF-vx1),tcol,{w:2,dash:[6,4]});
           const[,d2,d3]=triBrk(j4+1,Math.min(n0-1,xF),ux1,uy1,uSl,vx1,vy1,vSl),stC=stTxt(d2,d3),yE=((uy1+uSl*(xF-ux1))+(vy1+vSl*(xF-vx1)))/2;triDrawn=true;
           lab(xF,yE,'삼각형 후보'+(tentHere?'?':''),'삼각형 후보(4점)'+(tentHere?' (미확정)':'')+' · 50:50'+(stC?'\n'+stC:''),'tri',tcol,'right',{fill:true,dark:true})}}}}
+  if(S.pat.wc==='1')patWc(cc,out);
   return out}
-function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri;
+/* 웻지 후보선·중첩 (12/15): '브룩스 구조' 25~38번째 저장의 추가분(이름이 wc로 시작)과 같은 규칙 — 위 웻지 규칙과 따로 돎
+   고점·저점을 두 크기로 찾음(넓게 = 좌우 10봉, 좁게 = 좌우 3봉). 위·아래 × 두 크기 = 4개가 따로 셈
+   1번 = 기준점 → 더 나아간 점이 5봉 이상 떨어져 나오면 2번(1·2번을 이은 회색 점선 = 후보선) → 2번보다 더 나아간 점이 3번('3번 넘음/닿음/못 미침', 1→3번 흰 실선은 3번 뒤 20봉까지)
+   중첩: 좁게 잡은 웻지가 3번을 찍을 때 넓게 잡은 쪽 후보선이 살아 있고 그 2번 뒤에서 시작해 2번을 넘었으면 '중첩 · 3번 …' (24A-6)
+   세기를 처음부터: 종가가 1번 앞의 반대편 극점(3번 뒤에는 2~3번 사이 되돌림 극점)을 넘어 마감, 또는 2번 뒤 (1~2번 간격의 4배, 최소 30봉)이 지남. 완성선·'3번' 이름표는 남김(같은 쪽 다음 3번이 잡히거나 200봉이 지날 때까지)
+   세기 시작한 자리에 따라 1·2·3번이 달라지는 규칙임(밀기가 이어지면 3번이 다음 1번이 됨) — 트레이딩뷰는 불러온 차트의 맨 처음 봉부터 이어서 셈
+   레이더는 최근 600~800봉을 처음부터 다시 셈. 시작 봉은 200봉 단위 시각에 맞춤 → 봉이 하나 늘 때마다 시작이 밀려 표시가 바뀌는 일이 없고, 실시간·리플레이가 같은 시각에 같은 결과
+   (200봉에 한 번 시작이 옮겨질 때 표시가 바뀔 수 있음. 트레이딩뷰와는 같은 자리에 다른 번호가 붙을 수 있음)
+   '닿음·넘음'은 트레이딩뷰는 진행 중인 봉, 레이더는 마지막 마감봉 기준. 숫자는 파인스크립트 기본값(Claude가 정한 값). 진입 신호 아님 */
+const WCP={lenL:10,lenS:3,gap:5,tolX:.25,farX:10,steepX:.12,ageX:4,doneLen:20,win:600,grid:200},WCC={cand:'#cfd8dc',done:'#ffffff'};
+function patWc(cc,out){
+  const P=WCP,N=cc.length,L=N-1;if(N<60)return;
+  let bm=Infinity;for(let k=Math.max(1,N-10);k<N;k++)bm=Math.min(bm,cc[k].t-cc[k-1].t);
+  const T0=Math.floor((cc[L].t-P.win*bm)/(P.grid*bm))*(P.grid*bm);let s0=0;   // 세기 시작: 600봉 이상 앞의 200봉 단위 시각
+  if(bm>0&&cc[0].t<=T0){let a=0,b=L;while(a<b){const m=(a+b)>>1;if(cc[m].t<T0)a=m+1;else b=m}s0=a}
+  const ps=[0];for(let k=0;k<N;k++)ps.push(ps[k]+cc[k].h-cc[k].l);
+  const raAt=t=>{const v=t>=49?(ps[t+1]-ps[t-49])/50:cc[t].h-cc[t].l;return v>0?v:1e-9};
+  // ta.pivothigh/pivotlow: 좌우 n봉 안에서 가장 높은(낮은) 봉. 같은 값이면 앞의 봉
+  const isP=(p,n,hi)=>{if(p-n<s0||p+n>L)return false;const v=hi?cc[p].h:cc[p].l;
+    for(let j=p-n;j<=p+n;j++){if(j===p)continue;const w=hi?cc[j].h:cc[j].l;if(hi?(j<p?w>=v:w>v):(j<p?w<=v:w<v))return false}return true};
+  const mk=(d,big)=>({d,big,aP:null,aB:0,bP:null,bB:0,refO:null,dX1:null,dY1:0,dX2:0,dY2:0,dPv:0,dTx:'',dTip:'',dEnd:null});
+  const tL=mk(1,true),bL=mk(-1,true),tS=mk(1,false),bS=mk(-1,false);
+  const lineAt=(s,b)=>s.aP+(s.bP-s.aP)*(b-s.aB)/(s.bB-s.aB);
+  const oppX=(d,fromB,toB,t)=>{let r=null;for(let k=Math.min(toB,Math.max(fromB,t-480,0));k<=toB;k++){const v=d>0?cc[k].l:cc[k].h;r=r===null?v:d>0?Math.min(r,v):Math.max(r,v)}return r};
+  const push=(s,pv,pb,lastOpp,tol,nest,t)=>{const d=s.d;
+    if(s.aP===null){s.aP=pv;s.aB=pb;s.refO=lastOpp;return}
+    if(!(d*pv>d*(s.bP===null?s.aP:s.bP)))return;
+    if(s.bP===null){if(pb-s.aB<P.gap){s.aP=pv;s.aB=pb}else{s.bP=pv;s.bB=pb}return}
+    if(pb-s.bB<P.gap){s.bP=pv;s.bB=pb;return}
+    const df=d*(pv-lineAt(s,pb)),tt=df>tol?'넘음':df<-tol?'못 미침':'닿음';
+    let f=(d>0?'위로':'아래로')+' 3번째 밀기 ('+(s.big?'넓게':'좁게')+' 잡은 웻지) — 1·2번을 이은 선을 '+(df>tol?'넘음 = 클라이맥스. 여기서 반전하면 스윙 확률↑ (24B-10)':df<-tol?'못 미침. 신호봉까지 나쁘면 확률이 낮아 2번째 반전을 기다림 (24B-9)':'닿음');
+    if(nest)f+='\n중첩: 넓게 잡은 웻지의 3번째 밀기 안에서 다시 세 번 밀었음 (24A-6). 긋는 방법이 많을수록 많은 트레이더가 봄 → 반전 확률↑ (셋업 사전 #217)';
+    f+='\n세 번 밀면 모양이 나빠도 웻지 (24B-7). 단 좁은 채널·강한 추세에서는 80%가 깃발이 됨 — 좁은 채널 뒤의 중첩 웻지도 작은 반전에 그치기 쉬움';
+    f+='\n흰 실선 = 1번과 3번을 이은 웻지 선 — 2번이 선 밖에 있어도 됨 (셋업 사전 #341). 3번 뒤 '+P.doneLen+'봉까지만 긋고, 종가가 선 밖으로 넘으면 3봉 뒤에서 끝';
+    f+='\n진입 신호 아님 — 반전 신호봉을 직접 확인';
+    s.dX1=s.aB;s.dY1=s.aP;s.dX2=pb;s.dY2=pv;s.dPv=pv;s.dEnd=null;s.dTx=(nest?'중첩 · ':'')+'3번 '+tt;s.dTip=s.dTx+'\n'+f;
+    s.refO=oppX(d,s.bB,pb,t);s.aP=pv;s.aB=pb;s.bP=null;s.bB=0};
+  const tick=(s,t)=>{const d=s.d,cl=cc[t].c;
+    // 완성선의 끝 봉: 종가가 선 바깥으로 넘으면 그 봉 3봉 뒤, 아니면 3번 뒤 doneLen봉
+    if(s.dX1!==null&&s.dEnd===null&&t>s.dX2){if(d*(cl-(s.dY2+(s.dY2-s.dY1)/(s.dX2-s.dX1)*(t-s.dX2)))>0)s.dEnd=Math.min(t+3,s.dX2+P.doneLen);else if(t>=s.dX2+P.doneLen)s.dEnd=s.dX2+P.doneLen}
+    if(s.aP!==null){let dead=s.refO!==null&&d*cl<d*s.refO;if(!dead&&s.bP!==null)dead=t-s.bB>Math.max(P.ageX*(s.bB-s.aB),30);if(dead){s.aP=null;s.bP=null;s.refO=null}}};
+  let lHL=null,lLL=null,lHS=null,lLS=null;
+  for(let t=s0;t<=L;t++){const tol=P.tolX*raAt(t);let p=t-P.lenL;
+    if(isP(p,P.lenL,true)){push(tL,cc[p].h,p,lLL,tol,false,t);lHL=cc[p].h}
+    if(isP(p,P.lenL,false)){push(bL,cc[p].l,p,lHL,tol,false,t);lLL=cc[p].l}
+    p=t-P.lenS;
+    if(isP(p,P.lenS,true)){const nt=tL.bP!==null&&tS.bP!==null&&tS.aB>tL.bB&&cc[p].h>tL.bP;push(tS,cc[p].h,p,lLS,tol,nt,t);lHS=cc[p].h}
+    if(isP(p,P.lenS,false)){const nt=bL.bP!==null&&bS.bP!==null&&bS.aB>bL.bB&&cc[p].l<bL.bP;push(bS,cc[p].l,p,lHS,tol,nt,t);lLS=cc[p].l}
+    tick(tL,t);tick(bL,t);tick(tS,t);tick(bS,t)}
+  // 그리기 (마지막 마감봉 기준)
+  const ra0=raAt(L),tolL=P.tolX*ra0,cL=cc[L].c,RW=PATP.recentW,colOf=s=>s.d>0?PATC.top:PATC.bot,shown=s=>s.dX1!==null&&L-s.dX2<=RW;
+  for(const s of[tL,bL,tS,bS]){
+    if(s.bP!==null){const sl=(s.bP-s.aP)/(s.bB-s.aB),lv=lineAt(s,L);
+      // 안 그리는 후보선: 지금 가격에서 평소 봉 길이의 10배보다 먼 선, 봉 하나에 0.12배보다 가파른 선
+      if(Math.abs(lv-cL)<=P.farX*ra0&&Math.abs(sl)<=P.steepX*ra0)out.L.push({i1:s.aB,p1:s.aP,i2:s.bB,p2:s.bP,col:WCC.cand,dash:[2,4],a:s.big?.8:.55,w:s.big?2:1,ext:true});
+      const df=s.d*((s.d>0?cc[L].h:cc[L].l)-lv),st=df>tolL?'후보선 넘음':df>=-tolL?'후보선 닿음':'웻지 후보선';
+      const f=(s.d>0?'웻지 천장':'웻지 바닥')+' 후보선 ('+(s.big?'넓게':'좁게')+') — '+(s.d>0?'위로 밀기 1·2번 고점':'아래로 밀기 1·2번 저점')+'을 이은 선'
+        +'\n두 번 반전하면 바로 선을 긋고, 다음에 닿을 때 반전하는지 지켜본다 (24B-9·10)'
+        +'\n선을 살짝 넘으면 클라이맥스 — 거기서 반전하면 스윙 확률↑ · 못 미치고 신호봉이 나쁘면 2번째 반전을 기다림'
+        +'\n세 번째 밀기가 확정돼야 웻지 — 아직 웻지 아님. 좁은 채널·강한 추세에서는 80%가 깃발 (24강)'
+        +'\n진입 신호 아님 — 반전 신호봉을 직접 확인';
+      out.B.push({i:L+4,p:lineAt(s,L+4),short:st,full:st+'\n'+f,cat:'wc',col:colOf(s),sty:'right',key:'wc|live|'+s.d+(s.big?'L':'S'),nudge:true})}
+    if(shown(s)){const sl=(s.dY2-s.dY1)/(s.dX2-s.dX1);
+      if(Math.abs(sl)<=P.steepX*ra0){const e=Math.min(s.dEnd===null?s.dX2+P.doneLen:s.dEnd,L);out.L.push({i1:s.dX1,p1:s.dY1,i2:e,p2:s.dY2+sl*(e-s.dX2),col:WCC.done,a:.65,w:1})}}}
+  const dLab=(s,short,full)=>out.B.push({i:s.dX2,p:s.dPv+s.d*.3*ra0,short,full,cat:'wc',col:colOf(s),sty:s.d>0?'above':'below',key:'wc|'+s.dX2+'|'+s.d+'|'+short,nudge:true});
+  for(const[b,s]of[[tL,tS],[bL,bS]]){   // 넓게·좁게가 같은 봉에서 3번이면 이름표 하나로
+    if(shown(b)&&shown(s)&&b.dX2===s.dX2)dLab(b,b.dTx+' (좁게: '+s.dTx+')',b.dTip+'\n── 좁게 잡은 웻지도 같은 자리에서 3번 ──\n'+s.dTip);
+    else{if(shown(b))dLab(b,b.dTx,b.dTip);if(shown(s))dLab(s,s.dTx,s.dTip)}}}
+function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri+S.pat.wc;
   if(patCache.k!==k){let r=null;try{r=patCalc(C.slice(0,-1))}catch(e){console.log('패턴 계산 오류',e)}patCache={k,r}}return patCache.r}
 function drawPat(){if(S.hid.bPat)return;const R=patCur();if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
@@ -2497,18 +2594,25 @@ function drawPat(){if(S.hid.bPat)return;const R=patCur();if(!R)return;const pw=p
   ctx.setLineDash([]);ctx.globalAlpha=1;ctx.textBaseline='middle';ctx.textAlign='left';
   const big=[];
   for(const B of R.B){const x=idxToX(B.i),y=pToY(B.p);
+    if(B.cat==='wc'&&x<-4)continue;   // 화면 왼쪽 밖으로 나간 지난 '3번' 이름표는 가장자리에 붙이지 않음
     if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=B.sty==='above'?y-14:y+4;
       ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';continue}
-    const full=S.pat.full[B.cat]||patPin.has(B.key),hov=patHov===B.key,lines=(full||hov?B.full:B.short).split('\n');
-    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    const full=S.pat.full[B.cat]||patPin.has(B.key),hov=patHov===B.key;
+    ctx.font='bold 10.5px system-ui';const lines=(full||hov?B.full:B.short).split('\n').flatMap(t=>patWrap(t,pw-24));   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
+    const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=B.sty==='right'?x+6:x-w/2,by=B.sty==='above'?y-hh-8:B.sty==='below'?y+8:y-hh/2;
-    bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
+    bx=Math.max(2,Math.min(pw-w-4,bx));
+    if(B.nudge&&!full&&!hov){const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0),r=hit();   // 같은 봉의 '3 · 웻지'·MTR 이름표와 겹치면 옆으로(자리가 없으면 바깥쪽으로) 비킴
+      if(r){const bx0=bx;bx=r.x1+3;if(bx+w>pw-4||hit()){bx=r.x0-w-3;if(bx<2||hit()){bx=bx0;by=B.sty==='above'?r.y0-hh-2:r.y1+2}}}}
+    if(B.cat==='wc'&&!full&&!hov)by=Math.max(PT()+2,Math.min(PB()-hh-2,by));   // 맨 아래·맨 위 봉의 '3번' 이름표가 칸 밖으로 잘리지 않게
+    if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill?B.col:'#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle=B.fill?(B.dark?'#111':'#fff'):B.col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1};
     if(hov&&!full){big.push(draw1);patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);draw1();ctx.restore()}}else draw1();
     PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key})}
   big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
   ctx.restore();ctx.textBaseline='middle'}
+function patWrap(t,mw){if(mw<80||ctx.measureText(t).width<=mw)return[t];const o=[];let cur='';for(const w of t.split(' ')){const nx=cur?cur+' '+w:w;if(cur&&ctx.measureText(nx).width>mw){o.push(cur);cur=w}else cur=nx}if(cur)o.push(cur);return o}
 let xhPat=false,patTop=null;   // patTop: 펼친 안내문을 십자선 위에 한 번 더 그림 (선이 글자를 가리지 않게)
 function patNear(x,y){let best=null,bd=1e9;for(const b of PATLB){const d=Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1));if(d<=18&&d<bd){bd=d;best=b.key}}return best}
 function patHit(x,y){for(let i=PATLB.length-1;i>=0;i--){const b=PATLB[i];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b.key}return null}
