@@ -491,8 +491,10 @@ async function getK(bar,pages){
   return a}
 function mergeK(A,arr){for(const b of arr){const i=A.length&&b.t>=A[Math.max(0,A.length-5)].t?A.findIndex(x=>x.t===b.t):-1;if(i>=0)A[i]=b;else if(!A.length||b.t>A[A.length-1].t)A.push(b)}return A}
 const HT={};let htKey='';   // 상위·하위 시간봉 캔들 (Multi EMA용) {bar:[...]}
+// 자동선의 상위 시간봉 선에 필요한 시간봉 (12/15)
+const alHtfNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.htf!=='off'?['4H','1H'].filter(tf=>(S.alA.htf==='both'||S.alA.htf===tf)&&TFMS[tf]>TFMS[S.bar]):[];
 async function loadHT(full){
-  const need=[...new Set(EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf))],key=S.inst;
+  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf),...alHtfNeed()])],key=S.inst;
   if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;full=true}
   for(const tf of need){try{
     if(full||!HT[tf]){const a=await getK(tf,3);if(RP)return;HT[tf]=a}
@@ -693,7 +695,7 @@ function draw(){
    MACD: 종가 12/26/9 지수, 히스토그램 #26a69a/#b2dfdb/#ffcdd2/#ff5252, MACD #2962ff, 시그널 #ff6d00, 0선 점선 */
 S.ip={vma:20,rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
 const EMAS=S.ip.ema;   // 설정에서 이 배열을 그대로 고침
-const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5};
+const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5,'4H':144e5};
 let vMax=1,vInv=null,PANES=[];
 const vls=()=>{S.vl=S.vl||{};return S.vl[S.inst]=S.vl[S.inst]||[]};
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':String(Math.round(v));
@@ -882,7 +884,7 @@ function indMenu(){
 const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bGap:'브룩스 갭',bCnt:'H·L 카운팅'};
 const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?S.rng.on==='1':k==='bPat'?S.pat.on==='1':k==='bGap'?S.gap.on==='1':S.cnt.side!=='off');
 function brkLeg(k){const g='#787b86';
-  if(k==='bAl')return[[BRK[k],AXT],[`위·아래 ${S.alA.nH} · 지지·저항 ${S.alA.hz==='dash'?'점선':'띠 '+S.alA.hzT+' · '+S.alA.hzA}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
+  if(k==='bAl')return[[BRK[k],AXT],[`지지·저항 ${S.alA.hz==='dash'?'점선':'띠 '+S.alA.hzT+' · '+S.alA.hzA}${S.alA.htf==='off'?'':' · 상위 '+({both:'1·4시간','4H':'4시간','1H':'1시간'}[S.alA.htf]||'1·4시간')}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
   if(k==='bRng')return[[BRK[k],AXT],['20봉 · 3레그','#b39ddb']];
   if(k==='bPat')return[[BRK[k],AXT],[[['dt','이중'],['sdt','작은 이중'],['mtr','MTR'],['wg','웻지'],['wc','후보선'],['tri','삼각형']].filter(([a])=>S.pat[a]==='1').map(x=>x[1]).join('·')||'모두 끔',g]];
   if(k==='bGap')return[[BRK[k],AXT],[[['bp','돌파'],['mic','마이크로'],['mag','MAG']].filter(([a])=>S.gap[a]==='1').map(x=>x[1]).join('·')||'모두 끔','#26c6da']];
@@ -891,7 +893,7 @@ function brkOff(k){if(k==='bAl'){S.alA.on='0';alCache.k='';paintAl()}else if(k==
 function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';gapCache.k='';cntCache.k='';paintAl();paintCnt();draw()}
 function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
-  if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('수평선',sel('bsNH',[[2,'위·아래 2개'],[3,'3개'],[4,'4개']],S.alA.nH))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
+  if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 갭 (돌파 지점–되돌림, 몸통 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내</div>';
@@ -899,7 +901,7 @@ function openBrk(k){
   const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt,gap:S.gap});
   m.innerHTML=`<div class="imh">${BRK[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const v=id=>$(id)&&$(id).value;
-  const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';S.alA.nH=+v('bsNH');S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
+  const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';{const hv=v('bsHtf');if(hv!==S.alA.htf){S.alA.htf=hv;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{alCache.k='';draw()})}}S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
     else if(k==='bRng')S.rng.full=$('bsRngF').checked;
     else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
     else if(k==='bGap'){S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.full=$('bsGapF').checked}
@@ -1906,7 +1908,7 @@ async function rpWin(id,bar,from,to){
   return[...m.values()].sort((a,b)=>a.t-b.t)}
 // 보이는 마지막 봉을 화면 x 자리에 놓는 off 값 (왼쪽 30%보다 왼쪽에서는 시작 안 함)
 const rpOffAt=x=>clampOff(1-(plotW()-barW/2-Math.max(plotW()*.3,Math.min(plotW()-barW/2-barW*3,x)))/barW);
-const rpHT=()=>[...new Set(EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf))];
+const rpHT=()=>[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf),...alHtfNeed()])];
 async function rpLoad(T,x){
   const tok=++rpTok,id=S.inst,bar=S.bar,bm=TFMS[bar],tfs=rpHT();T=Math.min(T,Date.now());
   const from=Math.floor(T/bm)*bm-(RPW+RPB)*bm,to=Math.floor(T/bm)*bm+RPB*bm;
@@ -2170,10 +2172,18 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
       지금 가격에서 평소 봉 길이의 20배보다 먼 선은 안 그림 (1·2판은 8배 → 4시간봉 큰 하락 추세선이 빠졌음)
       종가가 선을 뚫은 적 있으면 버림. 두 점 간격 10봉 미만은 약한 선. 두 번째 점 뒤로 간격의 4배가 지나도록 안 닿으면 지움 (나쁜 대칭)
    ④ 채널선 — 추세선과 평행하게, 반대편 가장 먼 극점에 그음
-   ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈 */
-const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:2,cross:2,big:5,K:15,dist:20};
+   ⑤ 검증 — 선이 생긴 뒤 닿은 횟수와, 닿은 뒤 5봉 안에 평소 봉 길이만큼 튕겼는지(브룩스 70% 규칙)를 선마다 셈
+   (12/15) 파인스크립트 '브룩스 자동선' 24번째 저장(코드 주석 17판)과 같은 규칙으로 옮김 — 위 ②의 '가까운 선 1개 + 강한 순 1개'는 아래로 바뀜:
+   · 계산은 최근 300봉 (트레이딩뷰와 같게. 전에는 불러온 봉 전부)
+   · 수평선(15판): 같은 가격대에 큰 반전이 2번 이상이거나 한 번이어도 아주 큰 반전(5배)인 자리는 전부 잡고, 한 번 잡히면 가격 고정. 최대 6개.
+     빼는 때 = 반응 없이 넘나들기만 함 / 300봉 안에서 한 번도 안 닿음 / 6개를 넘으면 지금 가격에서 가장 먼 선. 선 사이 최소 간격 1.5배
+     (17판) 큰 반전이 있는 가격대에 닿은 '중간 크기 반전'(기준의 절반 이상 되돌림)도 같은 자리 반전으로 셈
+     '한 번 잡히면 고정'은 기억이 필요함 → 최근 300~400봉을 한 봉씩 차례로 다시 밟아서 기억을 만듦. 시작 봉은 100봉 단위 시각에 맞춤(봉마다 시작이 밀려 선이 바뀌지 않게, 실시간·리플레이가 같게)
+   · 상위 시간봉 선(12~14판): 1시간·4시간봉의 큰 반전(좌우 5봉) 가격을 6개까지 기억. 지금 가격에서 그 시간봉 평소 봉 길이 8배 안 + 지금 화면에 보이는 가격 범위 안의 것만 그림. 알림 없음
+   · 이탈한 추세선(16판): 종가가 넘은 추세선을 바로 지우지 않고 옅은 선 + ✕로 100봉까지 남김(방향마다 2개). 이탈 뒤 종가가 앞선 극점을 2배 넘게 지나가면(추세 재개) 지움 */
+const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:1.5,cross:2,big:5,K:15,dist:20,look:300,maxLv:6,mid:.5,simG:100,htfD:5,htfX:8,htfW:600,htfG:200,bkKeep:100,bkMax:2,bkExt:10,bkOv:2};
 function alPivots(c,ra){
-  const n=c.length,hs=[],ls=[],mh=[],ml=[],N=ALD.N,W=ALD.W;
+  const n=c.length,hs=[],ls=[],mh=[],ml=[],md=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
     let isH=true,isL=true;
     for(let j=i-N;j<=Math.min(n-1,i+N);j++){if(j===i)continue;
@@ -2181,11 +2191,11 @@ function alPivots(c,ra){
       if(j<i?c[j].l<=c[i].l:c[j].l<c[i].l)isL=false}
     if(i+N<=n-1){if(isH)mh.push({i,p:c[i].h,t:c[i].t});if(isL)ml.push({i,p:c[i].l,t:c[i].t})}   // 작은 반전(오른쪽 3봉까지 확인된 것만) — 추세선의 둘째 점 후보
     if(isH){let a=Infinity,b=Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.min(a,c[j].l);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.min(b,c[j].l);
-      const d=Math.min(c[i].h-a,c[i].h-b);if(d>=ALD.P*ra)hs.push({i,p:c[i].h,t:c[i].t,d})}
+      const d=Math.min(c[i].h-a,c[i].h-b);if(d>=ALD.P*ra)hs.push({i,p:c[i].h,t:c[i].t,d});else if(d>=ALD.P*ALD.mid*ra)md.push(c[i].h)}
     if(isL){let a=-Infinity,b=-Infinity;for(let j=Math.max(0,i-W);j<i;j++)a=Math.max(a,c[j].h);for(let j=i+1;j<=Math.min(n-1,i+W);j++)b=Math.max(b,c[j].h);
-      const d=Math.min(a-c[i].l,b-c[i].l);if(d>=ALD.P*ra)ls.push({i,p:c[i].l,t:c[i].t,d})}
+      const d=Math.min(a-c[i].l,b-c[i].l);if(d>=ALD.P*ra)ls.push({i,p:c[i].l,t:c[i].t,d});else if(d>=ALD.P*ALD.mid*ra)md.push(c[i].l)}
   }
-  return{hs,ls,mh,ml};
+  return{hs,ls,mh,ml,md};   // md = 중간 크기 반전의 가격 (17판)
 }
 // 선 위의 값 (수평선은 a.p 그대로)
 const alV=(L,i)=>L.k==='h'?L.a.p:L.a.p+(L.b.p-L.a.p)*(i-L.a.i)/(L.b.i-L.a.i)+(L.o||0);
@@ -2213,52 +2223,93 @@ function alFlip(c,p,from,ra){
     const t=x.c>p+tol?1:x.c<p-tol?-1:0;if(t){if(s&&t!==s)cross++;s=t}}
   return{tn,okS,okR,cross};
 }
-function autoLines(c,weakOn,nH){nH=nH||2;
-  const n=c.length;if(n<40)return null;
-  const R=c.slice(-50);const ra=R.reduce((a,x)=>a+x.h-x.l,0)/R.length||1e-9;
-  const{hs,ls,mh,ml}=alPivots(c,ra),px=c[n-2].c,out=[];   // 직전 봉 종가 기준으로 선의 위·아래를 정해야 이번 봉의 돌파를 잡음
-  // ② 수평 지지·저항
+const alRa=w=>{let s=0;const n=w.length,m=Math.min(50,n);for(let k=n-m;k<n;k++)s+=w[k].h-w[k].l;return s/m||1e-9};
+// 수평선 기억을 한 봉 나아감 (15판·17판). w = 그 봉까지의 최근 300봉, M = 기억한 선 [{p 가격(고정), s 시작 시각, t 마지막으로 닿은 시각}]
+function alLvStep(w,M,weakOn){
+  const n=w.length;if(n<42)return null;const ra=alRa(w),PV=alPivots(w,ra),{hs,ls,md}=PV,px=w[n-2].c,tol=ALD.tol*ra,t0=w[0].t;
   const pts=[...hs,...ls].sort((a,b)=>a.p-b.p),G=[];
   for(const p of pts){const g=G[G.length-1];if(g&&p.p-g[g.length-1].p<=ALD.tolH*ra)g.push(p);else G.push([p])}
-  const cand=[],rHi=Math.max(...R.map(x=>x.h)),rLo=Math.min(...R.map(x=>x.l));
+  const cand=[];
   for(const g of G){const mid=g.reduce((a,x)=>a+x.p,0)/g.length,f=g.reduce((a,b)=>a.i<b.i?a:b),l=g.reduce((a,b)=>a.i>b.i?a:b);
-    const dir=mid>px?1:-1,p=dir>0?g[g.length-1].p:g[0].p,dmax=Math.max(...g.map(x=>x.d)),m=g.length;
-    const F=alFlip(c,p,f.i+1,ra),ok=F.okS+F.okR;
-    if(F.cross>=ALD.cross&&ok===0)continue;                      // 8판: 반응이 한 번도 없이 지나다니기만 한 선만 버림
-    const weak=m<2&&dmax<ALD.big*ra&&ok<2;if(weak&&!weakOn)continue;   // 반응이 2번 이상 확인된 선은 약한 선이 아님
-    const flip=F.okS>0&&F.okR>0,dist=Math.abs(p-px)/ra,pos=(p-rLo)/((rHi-rLo)||1e-9),isMid=pos>=0.3&&pos<=0.7;   // mid: 최근 50봉 범위의 가운데 30~70%
-    cand.push({k:'h',a:{i:f.i,t:f.t,p},b:{i:l.i,t:l.t,p},sd:-dir,nm:dir>0?'저항':'지지',key:`h${f.t}`,weak,flip,mid:isMid,tc:F.tn+1,ok,tn:F.tn,dist,
-      sc:2*ok+Math.min(dmax/ra,8)/2+(flip?1:0)-0.5*F.cross-0.02*dist})}
-  {const cnt={1:0,[-1]:0},got=[];cand.sort((a,b)=>b.sc-a.sc);
-    // 위·아래 각각 가장 가까운 선은 무조건 넣고 (6판: 강한 순만 보다가 바로 아래 지지를 놓쳤음), 남은 한 자리를 강한 순으로
-    const near=[1,-1].map(sd=>cand.filter(L=>L.sd===sd).sort((a,b)=>a.dist-b.dist)[0]).filter(Boolean);
-    for(const L of [...near,...cand.filter(L=>!near.includes(L))]){if(cnt[L.sd]>=nH||got.some(v=>Math.abs(v-L.a.p)<ALD.gap*ra))continue;cnt[L.sd]++;got.push(L.a.p);out.push(L)}}
+    const dir=mid>px?1:-1,p=dir>0?g[g.length-1].p:g[0].p,dmax=Math.max(...g.map(x=>x.d));let mAll=g.length;
+    for(const q of md)if(Math.abs(q-p)<=ALD.tolH*ra)mAll++;
+    const F=alFlip(w,p,f.i+1,ra),ok=F.okS+F.okR,weak=mAll<2&&dmax<ALD.big*ra;
+    if((F.cross>=ALD.cross&&ok===0)||(weak&&!weakOn))continue;
+    cand.push({p,s:f.t,t:l.t,sc:10*mAll+Math.min(dmax/ra,8)+(F.okS>0&&F.okR>0?1:0)})}
+  cand.sort((a,b)=>b.sc-a.sc);
+  for(const L of cand){let far=true;for(const z of M)if(Math.abs(z.p-L.p)<ALD.gap*ra){far=false;z.t=Math.max(z.t,L.t)}if(far)M.push({p:L.p,s:L.s,t:L.t})}
+  for(let z=M.length-1;z>=0;z--){const q=M[z];let lt=q.t;
+    for(let j=n-1;j>=0;j--){if(w[j].t<=lt)break;if(w[j].l<=q.p+tol&&w[j].h>=q.p-tol){lt=w[j].t;break}}
+    q.t=lt;let az=0;while(az<n-1&&w[az].t<q.s)az++;
+    const F=alFlip(w,q.p,az+1,ra);q.az=az;q.F=F;
+    if((F.cross>=ALD.cross&&F.okS+F.okR===0)||lt<t0)M.splice(z,1)}
+  while(M.length>ALD.maxLv){let iz=0;for(let z=1;z<M.length;z++)if(Math.abs(M[z].p-px)>Math.abs(M[iz].p-px))iz=z;M.splice(iz,1)}
+  return{ra,PV,px};
+}
+// 상위 시간봉(1시간·4시간)의 큰 반전 가격대 (12판). A = 그 시간봉의 마감봉. 큰 반전 = 좌우 5봉 중 가장 높고(낮고) 양쪽으로 평소 봉 길이의 2.5배 이상 되돌린 고점·저점
+// 가격은 잡힐 때 고정, 간격 한도 안의 새 반전은 같은 선에 닿은 것으로만 셈. 6개까지, 넘으면 마지막으로 닿은 지 가장 오래된 것부터 뺌
+function alHtf(A,hm){
+  const n=A.length,d=ALD.htfD;if(n<60)return null;
+  const ps=[0];for(let k=0;k<n;k++)ps.push(ps[k]+A[k].h-A[k].l);const raAt=k=>k>=49?(ps[k+1]-ps[k-49])/50:null;
+  const T0=Math.floor((A[n-1].t-ALD.htfW*hm)/(ALD.htfG*hm))*(ALD.htfG*hm);let s0=0;if(A[0].t<=T0)while(s0<n&&A[s0].t<T0)s0++;   // 세기 시작을 200봉 단위 시각에 맞춤
+  const P=[],T=[];
+  for(let k=Math.max(s0,2*d);k<n;k++){const ra=raAt(k);if(ra===null)continue;const i=k-d,hi=A[i].h,lo=A[i].l;
+    let hh=-Infinity,ll=Infinity,loA=Infinity,hiA=-Infinity,loB=Infinity,hiB=-Infinity;
+    for(let j=k-2*d;j<=k;j++){hh=Math.max(hh,A[j].h);ll=Math.min(ll,A[j].l);if(j>i){loA=Math.min(loA,A[j].l);hiA=Math.max(hiA,A[j].h)}else if(j<i){loB=Math.min(loB,A[j].l);hiB=Math.max(hiB,A[j].h)}}
+    let np=null;if(hi>=hh&&hi-loA>=ALD.P*ra&&hi-loB>=ALD.P*ra)np=hi;else if(lo<=ll&&hiA-lo>=ALD.P*ra&&hiB-lo>=ALD.P*ra)np=lo;
+    if(np===null)continue;let near=false;for(let z=0;z<P.length;z++)if(Math.abs(P[z]-np)<ALD.gap*ra){near=true;T[z]=k}
+    if(!near){P.push(np);T.push(k);if(P.length>6){let iz=0;for(let z=1;z<P.length;z++)if(T[z]<T[iz])iz=z;P.splice(iz,1);T.splice(iz,1)}}}
+  return{p:P,ra:raAt(n-1)};
+}
+// c = 마감봉(오래된 것부터). M = 수평선 기억(없으면 지금 300봉으로 새로 잡음 — 레이더 종목 훑기용). H = {tf:[그 시간봉 마감봉]}
+function autoLines(c,weakOn,M,H){
+  const N0=c.length;if(N0<40)return null;const base=Math.max(0,N0-ALD.look),w=base?c.slice(base):c,n=w.length;
+  if(!M){M=[];if(!alLvStep(w,M,weakOn))return null}
+  const ra=alRa(w),{hs,ls,mh,ml}=alPivots(w,ra),px=w[n-2].c,out=[],R=w.slice(-50),rHi=Math.max(...R.map(x=>x.h)),rLo=Math.min(...R.map(x=>x.l));
+  // ② 수평 지지·저항: 기억한 선 (지지·저항은 지금 가격의 위·아래로만 정함)
+  for(const q of M){let az=0;while(az<n-1&&w[az].t<q.s)az++;const F=alFlip(w,q.p,az+1,ra),dz=q.p>px?1:-1,ok=F.okS+F.okR,pos=(q.p-rLo)/((rHi-rLo)||1e-9),pt={i:az,t:w[az].t,p:q.p};
+    out.push({k:'h',a:pt,b:pt,sd:-dz,nm:dz>0?'저항':'지지',key:`h${q.s}`,weak:false,flip:F.okS>0&&F.okR>0,mid:pos>=0.3&&pos<=0.7,tc:F.tn+1,ok,tn:F.tn,dist:Math.abs(q.p-px)/ra})}
   // ③ 추세선 + ④ 채널선
   // 첫 점 = 큰 반전, 둘째 점 = 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (그래야 다른 반전이 선 밖으로 안 나감)
-  const tl=(P,M,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[],minGap=weakOn?5:10;
+  const brk=[];
+  const tl=(P,M2,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[],minGap=weakOn?5:10,tol=ALD.tol*ra;
     for(const p1 of Q){let p2=null,sb=0;
-      for(const m of M){if(m.i-p1.i<minGap||(up?m.p<=p1.p:m.p>=p1.p))continue;const sl=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?sl<sb:sl>sb)){p2=m;sb=sl}}
+      for(const m of M2){if(m.i-p1.i<minGap||(up?m.p<=p1.p:m.p>=p1.p))continue;const sl=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?sl<sb:sl>sb)){p2=m;sb=sl}}
       if(!p2)continue;const gap=p2.i-p1.i;
-      const L={k:'t',a:p1,b:p2},tol=ALD.tol*ra;let bad=false;
-      for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?c[j].c<v-tol:c[j].c>v+tol){bad=true;break}}
+      const L={k:'t',a:p1,b:p2};let bad=false;
+      for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?w[j].c<v-tol:w[j].c>v+tol){bad=true;break}}
       if(bad)continue;
-      const sd=up?1:-1,T=alTouches(c,L,p2.i+3,ra,sd),since=n-1-p2.i;
+      const sd=up?1:-1,T=alTouches(w,L,p2.i+3,ra,sd),since=n-1-p2.i;
       if(since>4*gap&&T.n===0)continue;                       // 나쁜 대칭 — 너무 오래 안 닿음
       const v=alV(L,n-1);if(Math.abs(v-px)>ALD.dist*ra)continue;    // 지금 가격과 너무 멀면 쓸모없음
       const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
       all.push({...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra})}
+    // 이탈한 추세선 (16판): 첫 점에서 시간 순서로 따라가며 그때까지 확정된 작은 반전으로 가장 완만한 선을 잡고, 종가가 넘은 봉(마지막 이탈)을 찾음
+    {const B=[];for(const p1 of Q){let rI=null,rJ=-1,p2=null,sl=0,live=false,y=0;
+        for(let j=p1.i+10+ALD.N;j<=n-2;j++){
+          while(y<M2.length&&M2[y].i+ALD.N<=j){const m=M2[y];if(m.i-p1.i>=10&&(up?m.p>p1.p:m.p<p1.p)){const s=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?s<sl:s>sl)){p2=m;sl=s;live=true}}y++}
+          if(live){const v=p1.p+sl*(j-p1.i);if(up?w[j].c<v-tol:w[j].c>v+tol){live=false;rI=p2;rJ=j}}}
+        if(rJ<0||rI.i-p1.i<10||n-1-rJ>ALD.bkKeep)continue;
+        let ex=up?w[p1.i].h:w[p1.i].l;for(let j=p1.i;j<=rJ;j++)ex=up?Math.max(ex,w[j].h):Math.min(ex,w[j].l);
+        let res=false;for(let j=rJ+1;j<=n-1;j++)if(up?w[j].c>ex+ALD.bkOv*ra:w[j].c<ex-ALD.bkOv*ra)res=true;
+        if(!res)B.push({a:p1,b:rI,j:rJ,up,len:rJ-p1.i})}
+      B.sort((x,y)=>y.len-x.len);const used=[];for(const q of B){if(used.length>=ALD.bkMax)break;if(used.some(u=>Math.abs(u-q.j)<5))continue;used.push(q.j);brk.push(q)}}
     all.sort((a,b)=>b.sc-a.sc);best=all[0];if(!best)return;out.push(best);
-    {const vb=alV(best,n-1),s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10&&Math.abs(alV(x,n-1)-vb)>=0.5*ra);if(s2)out.push(s2)}   // 지금 위치가 1등 선과 겹치면(평소 봉 길이의 0.5배 안) 안 그림
-       // 출발점이 10봉 이상 떨어진 2등 선 (큰 선과 작은 선이 같이 보이게, 붙은 저점 둘에서 나온 겹친 선은 제외)
+    {const vb=alV(best,n-1),s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10&&Math.abs(alV(x,n-1)-vb)>=0.5*ra);if(s2)out.push(s2)}   // 출발점이 10봉 이상 떨어진 2등 선. 지금 위치가 1등 선과 겹치면(평소 봉 길이의 0.5배 안) 안 그림
     // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
-    let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,c[j].h-v):Math.min(o,c[j].l-v)}
-    if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(c,ch,best.b.i+3,ra,ch.sd);
+    let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,w[j].h-v):Math.min(o,w[j].l-v)}
+    if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(w,ch,best.b.i+3,ra,ch.sd);
       out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}};
   tl(ls,ml,true);tl(hs,mh,false);
   // 수평선 이름표: 플립(지지로도 저항으로도 반응) · 범위 중간. 기울어진 추세선이 살아 있으면 '채널 안 중간'으로 구분 (지우지 않고 성격만 표시)
   {const inCh=out.some(L=>L.k==='t'&&!L.ch&&Math.abs(alV(L,n-1)-alV(L,Math.max(0,n-51)))>=2*ra);
     for(const L of out)if(L.k==='h'){const tg=[];if(L.flip)tg.push('플립');if(L.mid)tg.push(inCh?'채널 안 중간':'범위 중간');if(tg.length)L.nm+=`(${tg.join('·')})`}}
-  return{ra,lines:out,n};
+  // ②-2 상위 시간봉 지지·저항: 4시간 먼저, 1시간은 4시간 선과 겹치지 않는 것만. 지금 가격에서 그 시간봉 평소 봉 길이 8배 안의 것만 (화면 범위는 그릴 때 거름)
+  const htf=[];if(H)for(const[tf,nm]of[['4H','4시간'],['1H','1시간']]){const r=H[tf]&&alHtf(H[tf],TFMS[tf]);if(!r||!(r.ra>0))continue;
+    for(const v of r.p){if(Math.abs(v-px)>ALD.htfX*r.ra||htf.some(q=>Math.abs(q.p-v)<ALD.gap*ra))continue;htf.push({p:v,nm,up:v>px})}}
+  // 배열 위치를 c 기준으로 되돌림
+  const sh=q=>({...q,i:q.i+base});
+  return{ra,n:N0,lines:out.map(L=>({...L,a:sh(L.a),b:sh(L.b)})),brk:brk.map(q=>({a:sh(q.a),b:sh(q.b),j:q.j+base,up:q.up})),htf};
 }
 // 마지막 마감봉에서 생긴 일: 돌파(종가가 선을 넘음) · 터치(꼬리가 선에 닿고 종가는 제자리) · 근접
 // 터치·근접은 '새로 다가왔을 때'만 — 직전 봉도 이미 닿아(가까이) 있었으면 다시 울리지 않음
@@ -2271,19 +2322,45 @@ function alEvent(c,L,ra){
   return null;
 }
 
-S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',hzT:0.35,hzA:78,fold:'0',...(S.alA||{})};S.alFb=S.alFb||{};
+S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',hzT:0.35,hzA:78,fold:'0',htf:'both',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
+let alSim={k:'',te:0,M:[]};   // 수평선 기억: 시작 시각(100봉 단위)부터 한 봉씩 밟아 온 상태. 다음 봉이 오면 이어서 한 봉만 더 밟음
 function alCur(){
   if(S.alA.on!=='1'||C.length<42)return null;
-  const k=S.inst+S.bar+C[C.length-2].t+'|'+C.length+S.alA.weak+S.alA.nH;if(alCache.k===k)return alCache.r;
-  const r=autoLines(C.slice(0,-1),S.alA.weak==='1',+S.alA.nH);alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
+  const z=C[C.length-2],end=C[C.length-1].t,need=alHtfNeed(),H={};
+  for(const tf of need){const A=HT[tf];if(!A||!A.length)continue;let j=A.length;while(j>0&&A[j-1].t+TFMS[tf]>end)j--;H[tf]=j===A.length?A:A.slice(0,j)}   // 그 시각까지 마감된 봉만 (진행 중인 봉은 뺌)
+  const k=S.inst+S.bar+z.t+'|'+C.length+S.alA.weak+S.alA.htf+need.map(tf=>H[tf]?H[tf].length+'/'+H[tf][H[tf].length-1].t:'-').join(',');if(alCache.k===k)return alCache.r;
+  const c=C.slice(0,-1),n=c.length,weakOn=S.alA.weak==='1';let r=null;
+  try{let bm=Infinity;for(let q=Math.max(1,n-10);q<n;q++)bm=Math.min(bm,c[q].t-c[q-1].t);
+    const T0=Math.floor((z.t-ALD.look*bm)/(ALD.simG*bm))*(ALD.simG*bm);let e0=0;while(e0<n&&c[e0].t<T0)e0++;   // e0 = 처음 밟는 봉
+    if(!(bm>0)||c[0].t>T0||e0<ALD.look)r=autoLines(c,weakOn,null,H);   // 봉이 모자라면 지금 300봉으로 새로 잡음
+    else{const sk=S.inst+S.bar+T0+weakOn;let from=e0;
+      if(alSim.k===sk&&alSim.te<=z.t){from=n;while(from>e0&&c[from-1].t>alSim.te)from--}else alSim={k:sk,te:0,M:[]};
+      for(let e=from;e<n;e++)alLvStep(c.slice(e+1-ALD.look,e+1),alSim.M,weakOn);
+      alSim.te=z.t;r=autoLines(c,weakOn,alSim.M.map(q=>({p:q.p,s:q.s,t:q.t})),H)}
+  }catch(e){console.log('자동선 계산 오류',e)}
+  alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
 }
 const alFbKey=L=>S.inst+'|'+L.key;
 function drawAuto(){
   if(S.hid.bAl)return;const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW,placed=[];
+  // 이름표: 선 위 → 겹치면 선 아래 → 그래도 겹치면 왼쪽으로 밈
+  const putLb=(t,y,col)=>{ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';const tw=ctx.measureText(t).width+6;
+    let tx=pw-tw-6,ly=y-15;const clash=()=>placed.find(q=>Math.abs(q.y-ly)<15&&tx<q.x+q.w&&tx+tw>q.x);
+    if(clash()){ly=y+2;for(let z=0;z<6;z++){const hit=clash();if(!hit)break;tx=hit.x-tw-8}}placed.push({x:tx,y:ly,w:tw});
+    ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,ly,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,tx+3,ly+13)};
+  // 이탈한 추세선 (16판): 살아 있는 선과 같은 색의 옅은 실선 + 이탈한 자리에 ✕. 이탈한 봉 뒤 10봉까지만
+  for(const q of R.brk||[]){const col=q.up?ALC.up:ALC.dn,sl=(q.b.p-q.a.p)/(q.b.i-q.a.i),xe=Math.min(n-2,q.j+ALD.bkExt);
+    ctx.globalAlpha=.3;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(q.a.i),pToY(q.a.p));ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();
+    ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
+  // 상위 시간봉 지지·저항 (12~14판): 지금 화면에 보이는 봉들의 고가~저가(위·아래 평소 봉 길이 1배 여유) 안의 것만. 띠를 두 배 두께로 더 진하게 + 테두리
+  if(R.htf&&R.htf.length){let vH=-Infinity,vL=Infinity;for(let j=Math.max(0,Math.floor(fiX(0)));j<=Math.min(n-1,Math.ceil(fiX(pw)));j++){vH=Math.max(vH,C[j].h);vL=Math.min(vL,C[j].l)}
+    for(const q of R.htf){if(q.p>vH+R.ra||q.p<vL-R.ra)continue;const col=q.up?ALC.dn:ALC.up,hf=(+S.alA.hzT||0.35)*R.ra,y1=pToY(q.p+hf),hh=Math.max(4,pToY(q.p-hf)-y1);
+      ctx.globalAlpha=1-Math.min(95,Math.max(0,(+S.alA.hzA)-12))/100;ctx.fillStyle=col;ctx.fillRect(0,y1,pw,hh);ctx.globalAlpha=.6;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(-2,y1+.5,pw+4,hh-1);
+      if(S.alA.lb!=='off')putLb(`${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,pToY(q.p),col)}}
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);
     if(L.k==='h'&&!L.ch&&S.alA.hz!=='dash'){   // 12/14 수평 지지·저항 = 옅은 띠 (트레이딩뷰 자동선 9판과 같음: 두께 평소 봉 길이 0.35배, 투명도 78)
@@ -2293,12 +2370,7 @@ function drawAuto(){
     ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([])}
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
     if(S.alA.lb==='off')return;   // 이름표 숨김 (선만)
-    const y=pToY(alV(L,fe));ctx.globalAlpha=1;ctx.font='bold 10.5px system-ui';ctx.textBaseline='bottom';
-    const t=S.alA.lb==='short'?`${L.nm} ${fp(rt(alV(L,C.length-2)))}`:`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,tw=ctx.measureText(t).width+6;
-    // 이름표: 선 위 → 겹치면 선 아래 → 그래도 겹치면 왼쪽으로 밈
-    let tx=pw-tw-6,ly=y-15;const clash=()=>placed.find(q=>Math.abs(q.y-ly)<15&&tx<q.x+q.w&&tx+tw>q.x);
-    if(clash()){ly=y+2;for(let z=0;z<6;z++){const hit=clash();if(!hit)break;tx=hit.x-tw-8}}placed.push({x:tx,y:ly,w:tw});
-    ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,ly,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,tx+3,ly+13)});
+    putLb(S.alA.lb==='short'?`${L.nm} ${fp(rt(alV(L,C.length-2)))}`:`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,pToY(alV(L,fe)),col)});
   ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1;
 }
 function paintAl(){
@@ -2311,11 +2383,11 @@ function paintAl(){
   let tn=0,ok=0;if(R)R.lines.forEach(L=>{tn+=L.tn;ok+=L.ok});
   const fd=S.alA.fold==='1';b.classList.toggle('fold',fd);
   b.innerHTML=`<div class="alh"><button class="sm2" id="alFold" title="접기·펴기" style="padding:0 6px">${fd?'▸':'▾'}</button><b id="alFoldT" style="cursor:pointer">자동선 검증</b><span class="lbl">${short(S.inst||'')} · 브룩스 16·19강 규칙</span>
-    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><select id="alNH" class="sm2" title="위·아래로 보여줄 수평선 개수"><option value="2">수평선 위·아래 2개</option><option value="3">3개</option><option value="4">4개</option></select><select id="alLb" class="sm2" title="선 이름표"><option value="full">이름표: 전체</option><option value="short">이름표: 짧게 (이름·가격)</option><option value="off">이름표: 숨김 (선만)</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
+    <select id="alTgt" class="sm2" title="자동선 알림"><option value="btc">알림: BTC만 소리</option><option value="all">알림: 고정 종목 모두 소리</option><option value="log">알림: 기록만 (소리 없음)</option><option value="off">알림 끄기</option></select><select id="alHtf" class="sm2" title="상위 시간봉(1시간·4시간)의 큰 지지·저항을 이 차트에 표시"><option value="both">상위: 1시간·4시간</option><option value="4H">상위: 4시간만</option><option value="1H">상위: 1시간만</option><option value="off">상위: 끔</option></select><select id="alLb" class="sm2" title="선 이름표"><option value="full">이름표: 전체</option><option value="short">이름표: 짧게 (이름·가격)</option><option value="off">이름표: 숨김 (선만)</option></select><button class="sm2" id="alWk">약한 선 ${S.alA.weak==='1'?'보는 중':'숨김'}</button></div>
     <div id="alBody" ${fd?'hidden':''}>${rows||'<div class="lbl">지금은 기준에 맞는 선이 없어요 (큰 반전이 부족하거나, 가격이 넘나든 선만 있음)</div>'}
     <div class="als">내 검증 👍 ${up} · 👎 ${dn}${up+dn?` (맞음 ${Math.round(up/(up+dn)*100)}%)`:''}${tn?` · 이 차트 선들 닿은 뒤 반응 ${ok}/${tn} (${Math.round(ok/tn*100)}%, 브룩스 기준 약 70%)`:''}<br>👎 누른 선은 차트에서 숨겨요. 알림은 레이더 '고정' 종목만 확인해요.</div></div>`;
   $('alFold').onclick=$('alFoldT').onclick=()=>{S.alA.fold=fd?'0':'1';save();paintAl()};
-  $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alNH').value=String(S.alA.nH);$('alNH').onchange=e=>{S.alA.nH=+e.target.value;save();alCache.k='';draw();paintAl()};$('alLb').value=S.alA.lb||'full';$('alLb').onchange=e=>{S.alA.lb=e.target.value;save();draw()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
+  $('alWk').onclick=()=>{S.alA.weak=S.alA.weak==='1'?'0':'1';save();alCache.k='';draw();paintAl()};$('alHtf').value=S.alA.htf||'both';$('alHtf').onchange=e=>{S.alA.htf=e.target.value;save();alCache.k='';if(RP)rpLoad(RP.T);else loadHT(false).then(()=>draw());draw();paintAl()};$('alLb').value=S.alA.lb||'full';$('alLb').onchange=e=>{S.alA.lb=e.target.value;save();draw()};$('alTgt').value=S.alA.tgt;$('alTgt').onchange=e=>{S.alA.tgt=e.target.value;save()};
   b.querySelectorAll('.alfb button').forEach(x=>x.onclick=()=>{const L=R.lines[+x.dataset.j],k=alFbKey(L),v=+x.dataset.v,o=S.alFb[k];
     if(o&&o.v===v)delete S.alFb[k];else S.alFb[k]={v,k:L.ch?'c':L.k,nm:L.nm,at:Date.now()};
     const ks=Object.keys(S.alFb);if(ks.length>600)ks.sort((a,b)=>S.alFb[a].at-S.alFb[b].at).slice(0,ks.length-600).forEach(k=>delete S.alFb[k]);
@@ -2776,13 +2848,13 @@ function paintCnt(){const b=$('cntBtn'),v=S.cnt.side;b.classList.toggle('on',v!=
 $('cntBtn').onclick=()=>{const o=['off','both','up','dn'];S.cnt.side=o[(o.indexOf(S.cnt.side)+1)%4];save();cntCache.k='';paintCnt();draw();
   msg({off:'카운팅 끔',both:'카운팅 양방향 — H는 봉 아래 초록, L은 봉 위 빨강 (진입 신호 아님)',up:'카운팅 상승 — H만',dn:'카운팅 하락 — L만'}[S.cnt.side])};
 setTimeout(paintCnt,0);
-$('alBtn').onclick=()=>{S.alA.on=S.alA.on==='1'?'0':'1';save();alCache.k='';paintAl();draw();if(S.alA.on==='1')msg('자동선 켬 — 선마다 👍/👎로 맞는지 표시해 주세요')};
+$('alBtn').onclick=()=>{S.alA.on=S.alA.on==='1'?'0':'1';save();alCache.k='';paintAl();draw();if(S.alA.on==='1'){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>draw())}if(S.alA.on==='1')msg('자동선 켬 — 선마다 👍/👎로 맞는지 표시해 주세요')};
 setTimeout(paintAl,0);
 // 레이더: 고정 종목의 자동선에 닿거나 뚫으면 알림 (같은 선·같은 봉은 한 번만)
 let alSeen={},alCool={};
 function alScan(id,c){
   if(S.alA.on!=='1'||S.alA.tgt==='off'||c.length<42)return;
-  const R=autoLines(c,S.alA.weak==='1',+S.alA.nH);if(!R)return;const bt=c[c.length-1].t;
+  const R=autoLines(c,S.alA.weak==='1');if(!R)return;const bt=c[c.length-1].t;
   for(const L of R.lines){const f=S.alFb[id+'|'+L.key];if(f&&f.v<0)continue;
     const ev=alEvent(c,L,R.ra);if(!ev)continue;const sk=id+L.key+ev.e+bt;if(alSeen[sk])continue;alSeen[sk]=Date.now();
     const what={brk:L.sd>0?'아래로 뚫음':'위로 뚫음',tch:'닿음',near:'가까워짐'}[ev.e];
