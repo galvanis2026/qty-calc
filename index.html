@@ -1930,6 +1930,10 @@ async function rpLoad(T,x){
   else if(RP.id!==id)last=0;
   RP={T,A,i,H,id,bar,st:A[0].t>from+2*bm,play:false};rpPick=false;xh=null;autoY=true;off=x!=null?rpOffAt(x):had&&off<2?clampOff(off):rpOffAt(plotW()*.66);rpShow();rpUI();
 }
+// 세로 자동 맞춤이 꺼져 있을 때(차트를 위아래로 끌면 꺼짐) 마지막 봉이 화면 밖으로 흘러나가지 않게 따라감 — 눈금 간격은 형이 잡은 그대로, 가운데 30%(35~65%)를 벗어난 만큼만 옮김
+function rpFollow(){
+  if(autoY||g||off>=2||!(mHi>mLo))return;const s=mHi-mLo,f=(C[LI()].c-mLo)/s,e=f<.35?f-.35:f>.65?f-.65:0;
+  if(!e)return;const d=(Math.abs(e)>.2?e-Math.sign(e)*.1:e*.5)*s;mLo+=d;mHi+=d}   // 많이 벗어났으면 한 번에, 조금이면 부드럽게
 // 지금 시점의 화면을 만듦
 function rpShow(){
   const R=RP,bm=TFMS[R.bar],z=R.A[R.i],end=z.t+bm,e=(z.h-z.l)*1e-3;
@@ -1937,7 +1941,7 @@ function rpShow(){
   C.push({t:end,o:z.c,h:Math.max(z.l,Math.min(z.c,z.h-e)),l:Math.min(z.h,Math.max(z.c,z.l+e)),c:z.c,v:0,vb:0,ph:1});
   for(const k in HT)delete HT[k];htKey=S.inst;
   for(const tf in R.H){const a=R.H[tf],hm=TFMS[tf];let j=a.length;while(j>0&&a[j-1].t+hm>end)j--;HT[tf]=a.slice(Math.max(0,j-1000),j)}
-  $('last').textContent=comma(z.c);rpLabel();paint();
+  $('last').textContent=comma(z.c);rpLabel();rpFollow();paint();
 }
 function rpLabel(){if(!RP)return;const d=new Date(RP.A[RP.i].t),y=d.getFullYear();
   $('rpT').innerHTML=`${y!==new Date().getFullYear()?String(y).slice(2)+'/':''}${d.getMonth()+1}/${d.getDate()}<span class="rnw">(${'일월화수목금토'[d.getDay()]})</span> ${pad2(d.getHours())}:${pad2(d.getMinutes())}<span class="rmo"> ▾</span>`}
