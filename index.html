@@ -98,7 +98,7 @@ summary{color:var(--dim);padding:4px 0}
 .foot{display:flex;gap:4px;margin-top:6px}
 .sendr select{flex:0 0 auto;height:32px;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px;padding:0 4px}#sendOkx{border-color:#3d5a80;color:#9cc4ff}#sendProp{border-color:#6b4fa0;color:#c9b3ff}.foot button.pset{flex:0 0 32px;padding:0}.foot button.pset.on{border-color:#6b4fa0;color:#c9b3ff}#propSet{margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:9px;background:#0d1015;font-size:12px}#propSet .psh{display:flex;flex-direction:column;gap:1px;margin-bottom:6px}#propSet .psh span,#propSet .psn{color:#8a8f98;font-size:11px}#propSet .psr{display:flex;align-items:center;gap:6px;margin:4px 0}#propSet .psr label{flex:1;display:flex;align-items:center;gap:5px;min-width:0}#propSet .psr label i{color:#6f7480;font-style:normal;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#propSet .psr input[type=number]{width:70px;height:26px;border-radius:7px;border:1px solid var(--line);background:#11141a;color:var(--ink);padding:0 6px;font-size:13px;text-align:right}.tpb.sel{outline:2px solid var(--en)}
 .foot button{flex:1;height:32px;font-size:13px!important;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
-#msg{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px}
+#msg{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px}.sideL,.sideR{min-width:0}body.side2 .side{display:grid;grid-template-columns:minmax(366px,1fr) minmax(0,1fr);gap:10px;align-items:start}@media (min-width:1100px){body.side2 .side{grid-template-columns:420px minmax(0,1fr)}}body.side2 .sideL>#calcBox>.rows{margin-top:6px}
 .split{flex:none;height:16px;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:row-resize}
 .split::after{content:'';width:44px;height:5px;border-radius:3px;background:#3a3f4a}
 .split.on::after{background:var(--en)}
@@ -375,7 +375,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
-
+  <div class="sideL">
   <div id="calcBox" hidden>
   <div class="rows">
     <div class="pr en" id="rowE"><button class="arm" id="aE">진입 찍기</button><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
@@ -419,6 +419,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   </div>
   </div>
   <div id="msg"></div>
+  </div><div class="sideR">
   <div class="rad" id="rad">
     <div class="radh"><b>레이더</b><span class="lbl" id="radSt">준비 중</span><span class="rbtns"><button class="sm2" id="sndBtn" title="알림 소리 크기"></button><button class="sm2" id="radHelpBtn" title="레이더 용어 설명">❓ 설명</button><button class="sm2" id="radLog">알림 내역</button><button class="sm2" id="radOn">끄기</button></span></div>
     <div class="sndp" id="sndPop" hidden>
@@ -490,6 +491,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl" id="sFMsg" style="grid-column:1/-1;font-size:12px"></span>
     </div>
   </details>
+  </div>
   </div></div>
 </div>
 
@@ -2003,9 +2005,12 @@ const zoom=f=>{barW=Math.min(30,Math.max(2,barW*f));draw()};
 $('zI').onclick=()=>zoom(1.25);$('zO').onclick=()=>zoom(0.8);
 const wide=matchMedia('(min-width:720px)');
 const isRow=()=>S.scr==='row'||(S.scr!=='col'&&wide.matches);   // 좌우 배치인지 (설정 '화면 배치' + 화면 너비)
+// (12/15) 위아래 배치에서 아래 칸이 한 줄로 길게 늘어서 낭비 → 계산기가 열려 있고 폭이 넉넉하면(660px 이상) 왼쪽 계산기 · 오른쪽 레이더 두 칸 (폰·PC 같음)
+function sideTwo(){document.body.classList.toggle('side2',!PANE&&!isRow()&&!!calcOpen&&innerWidth>=660)}
+addEventListener('resize',()=>{const was=document.body.classList.contains('side2');sideTwo();if(was!==document.body.classList.contains('side2'))try{resize();placeDT()}catch(e){}});
 function applySize(){
   const side=document.querySelector('.side'),fig=$('figs');
-  document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');document.body.classList.toggle('is-row',isRow());
+  document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');document.body.classList.toggle('is-row',isRow());sideTwo();
   side.style.width='';fig.style.flex='';fig.style.height='';
   if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
   else if(S.figH&&(calcOpen||S.scr==='col')){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
