@@ -282,7 +282,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .alog .af2 span{font-size:11px;color:var(--dim)}
 .alog .ms b{font-weight:800;padding:0 5px;border-radius:4px;margin-right:2px}
 .ms-miss{background:#2a2e39;color:#c9ccd4}.ms-srv{background:#1c2a44;color:#7fa7ff}.rs-go{background:#173a26;color:var(--up)}.rs-fail{background:#3a1717;color:#ff6b6b}.rs-n{background:#22252c;color:var(--dim)}
-/* (12/15) 리플레이 막대 — 차트를 가리지 않게 차트 위 한 줄 */
+/* (12/15) 리플레이 막대 — PC: 트레이딩뷰처럼 차트 아래쪽 가운데(⋮⋮ 끌어서 옮기기) / 폰: 차트 위 한 줄 (placeRp) */
 .rpb{display:flex;align-items:center;gap:4px;margin-bottom:6px;padding:3px 4px 3px 8px;border:1px solid #f5a623;border-radius:9px;background:#2a1f0c;position:relative}
 .rpb[hidden],.rpb [hidden]{display:none!important}
 .rpb .rpt{flex:1 1 auto;min-width:0;color:#ffc566;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -293,11 +293,22 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .rpb .rpd{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;gap:6px;align-items:center;padding:8px;border:1px solid #f5a623;border-radius:9px;background:#1e222d;box-shadow:0 8px 24px #000a}
 .rpb .rpd input{height:36px;border-radius:7px;border:1px solid #363a45;background:#0b0d11;color:#e9ecf1;font-size:16px;padding:0 6px;color-scheme:dark}
 .rpb .rpt{cursor:pointer}.rpb .rmo{display:none}
-@media (max-width:480px){.rpb{padding-left:6px;gap:3px}.rpb .rnw,.rpb #rpDay{display:none}.rpb .rmo{display:inline}.rpb button,.rpb select{min-width:31px;padding:0 5px;font-size:12px}.rpb select{min-width:46px;padding:0}.rpb .rpd{left:0;right:auto}.rpb.pick #rpDay{display:flex}}
+.rpb.sm{padding-left:6px;gap:3px}.rpb.sm .rnw,.rpb.sm #rpDay,.rpb.sm .rpl{display:none}.rpb.sm .rmo{display:inline}.rpb.sm button,.rpb.sm select{min-width:31px;padding:0 5px;font-size:12px}.rpb.sm select{min-width:46px;padding:0}.rpb.sm .rpd{left:0;right:auto}.rpb.sm.pick #rpDay{display:flex}
+.rpb .rpgr{display:none}
+.rpb #rpP{background:#f5a623;color:#1a1400;border-color:#f5a623;gap:5px}
+.rpb #rpP.on{background:#fff;border-color:#fff}
+.rpb.fl{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:9;margin:0;gap:6px;padding:6px 8px 6px 4px;width:max-content;box-shadow:0 6px 22px #000c;border-width:2px}
+body.lay-col .rpb.fl{bottom:34px}
+.rpb.fl .rpgr{display:flex;align-items:center;justify-content:center;width:18px;height:36px;color:#c98a1e;cursor:grab;touch-action:none;flex:none}
+.rpb.fl .rpt{font-size:14px;margin-right:6px;flex:0 0 auto}
+.rpb.fl button,.rpb.fl select{height:36px;min-width:38px;font-size:13px}
+.rpb.fl #rpP{min-width:84px;font-size:14px}
+.rpb.fl .rpd{top:auto;bottom:calc(100% + 6px)}
+@media (max-width:719px){body.rp .rcard{top:auto;bottom:10px}}
 body.rp .fig{border-color:#f5a623}body.rp #last{color:#ffc566}
 body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 #rpBtn.on{border-color:#f5a623;color:#ffc566}
-.rpto{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
+.rpto{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
 .rpto[hidden]{display:none}
 </style>
 </head>
@@ -312,7 +323,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   </div>
 
   <div class="rpb" id="rpb" hidden>
-    <span class="rpt" id="rpT"></span>
+    <span class="rpgr" id="rpGr" title="끌어서 옮기기 · 두 번 누르면 처음 자리"></span><span class="rpt" id="rpT"></span>
     <button id="rpCut" title="시작할 봉 고르기">봉 고르기</button><button id="rpDay" title="날짜·시간으로 가기" aria-label="날짜·시간으로 가기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg></button>
     <button id="rpB" title="한 봉 뒤로 (←)" aria-label="한 봉 뒤로"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M11 3v10L4 8z"/><path d="M12 3h1.6v10H12z"/></svg></button><button id="rpP" title="재생·멈춤 (스페이스)" aria-label="재생·멈춤"></button><button id="rpF" title="한 봉 앞으로 (→)" aria-label="한 봉 앞으로"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3v10l7-5z"/><path d="M2.4 3H4v10H2.4z"/></svg></button>
     <select id="rpS" title="속도 (1배 = 1초에 한 봉)"><option value="0.5">0.5배</option><option value="1">1배</option><option value="3">3배</option><option value="5">5배</option><option value="10">10배</option></select>
@@ -557,7 +568,7 @@ function placeDT(){
     g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)});
   g.addEventListener('dblclick',home);
 }
-function resize(){LY=null;const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(S.dtPos&&window.dtReady)placeDT();draw()}
+function resize(){LY=null;const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(S.dtPos&&window.dtReady)placeDT();if(RP||rpPick)placeRp();draw()}
 const plotW=()=>W-AX;
 /* 창 배치 (12/6 사용자 영상 = 트레이딩뷰): 창 순서 S.lay.order, 비율 w, 접기 col, 최대화 max. 경계선을 끌어 크기 조절 */
 if(typeof S.lay==='string'){S.scr=S.scr||S.lay;delete S.lay}   // 12/10: 화면 배치(좌우/위아래)는 S.scr — 예전엔 창 배치와 이름(S.lay)이 겹쳐 '위아래'로 바꾸면 차트가 검게 됨
@@ -1965,12 +1976,26 @@ async function rpEnd(noLoad){
 async function rpPoll(){const id=S.inst,a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${S.bar}&limit=1`));
   if(!a.length||id!==S.inst||!RP)return;const p0=last;last=a[0].c;try{hAlerts(p0,last,a[0].t)}catch(e){}}
 function rpSay(t){msg(t);const b=$('rpTo');b.textContent=t;b.hidden=false;clearTimeout(rpToT);rpToT=setTimeout(()=>{b.hidden=true},2600)}
+// 막대 자리: PC는 차트 안에 떠 있음 (옮긴 자리는 S.rpPos에 비율로 기억), 폰은 차트 위 한 줄
+const rpNar=()=>$('fig').clientWidth<600;   // 차트 폭이 좁으면(폰·좁은 창) 차트 위 한 줄
+function placeRp(){
+  const b=$('rpb'),f=$('fig'),m=document.querySelector('.main');
+  const sm=rpNar();b.classList.toggle('sm',sm);if(sm){if(b.parentNode===f)m.parentNode.insertBefore(b,m);b.classList.remove('fl');b.style.left=b.style.top=b.style.bottom=b.style.transform='';return}
+  if(b.parentNode!==f)f.appendChild(b);b.classList.add('fl');const q=S.rpPos;
+  if(!q||b.hidden){b.style.left=b.style.top=b.style.bottom=b.style.transform='';return}
+  b.style.transform='none';b.style.bottom='auto';b.style.left=Math.max(0,q.x*(f.clientWidth-b.offsetWidth))+'px';b.style.top=Math.max(0,q.y*(f.clientHeight-b.offsetHeight))+'px'}
+{const gr=$('rpGr');gr.innerHTML=DI.grip;
+  gr.addEventListener('pointerdown',e=>{e.preventDefault();const b=$('rpb'),f=$('fig'),r=b.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;gr.setPointerCapture(e.pointerId);
+    const mv=v=>{const q=f.getBoundingClientRect(),c=(x,n)=>Math.max(0,Math.min(1,x/Math.max(1,n)));S.rpPos={x:c(v.clientX-q.left-dx,q.width-b.offsetWidth),y:c(v.clientY-q.top-dy,q.height-b.offsetHeight)};placeRp()};
+    const up=()=>{gr.removeEventListener('pointermove',mv);gr.removeEventListener('pointerup',up);gr.removeEventListener('pointercancel',up);save()};
+    gr.addEventListener('pointermove',mv);gr.addEventListener('pointerup',up);gr.addEventListener('pointercancel',up)});
+  gr.addEventListener('dblclick',()=>{delete S.rpPos;save();placeRp()})}
 function rpUI(){
   const on=!!RP;document.body.classList.toggle('rp',on);$('rpb').hidden=!on&&!rpPick;$('rpBtn').classList.toggle('on',on||rpPick);
   for(const id of['rpB','rpP','rpF','rpS'])$(id).hidden=!on||rpPick;
-  $('rpCut').hidden=!on;$('rpCut').classList.toggle('on',rpPick);$('rpCut').innerHTML=rpPick?'고르기 취소':'봉<span class="rnw"> 고르기</span>';$('rpb').classList.toggle('pick',rpPick);$('rpX').textContent=on?'끝내기':'취소';
-  $('rpP').innerHTML=on&&RP.play?'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>':'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>';$('rpP').classList.toggle('on',on&&RP.play);
-  if(rpPick)$('rpT').textContent='시작할 봉을 누르세요';else rpLabel()}
+  $('rpCut').hidden=!on;$('rpCut').classList.toggle('on',rpPick);$('rpCut').innerHTML=rpPick?'고르기 취소':'봉<span class="rnw">&nbsp;고르기</span>';$('rpb').classList.toggle('pick',rpPick);$('rpX').textContent=on?'끝내기':'취소';
+  $('rpP').innerHTML=on&&RP.play?'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span class="rpl">멈춤</span>':'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg><span class="rpl">재생</span>';$('rpP').classList.toggle('on',on&&RP.play);
+  if(rpPick)$('rpT').textContent='시작할 봉을 누르세요';else rpLabel();placeRp()}
 function rpPickOn(){if(tlOn)setTL(false);if(pathOn)setPath(false);if(tsel>=0)selTL(-1);rpStop();xh=null;rpPick=true;rpUI();draw()}
 function rpKey(e,typing){   // → 한 봉 앞으로, ← 뒤로, 스페이스 재생·멈춤, Esc 봉 고르기 취소
   if(e.key==='Escape'&&rpPick){if(RP){rpPick=false;rpUI();draw()}else rpEnd();return true}
