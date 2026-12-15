@@ -302,7 +302,20 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .rpb.fl{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:9;margin:0;gap:6px;padding:6px 8px 6px 4px;width:max-content;box-shadow:0 6px 22px #000c;border-width:2px}
 body.lay-col .rpb.fl{bottom:34px}
 /* (12/15) 오른쪽 칸 접기 — 차트만 넓게. 계산기를 열면 다시 펴짐 */
-body.side-hid .side,body.side-hid .split{display:none!important}#sideBtn.on{border-color:var(--en);color:var(--en)}
+body.side-hid .side,body.side-hid .split{display:none!important}
+/* (12/15) 차트 분할 */
+#figs{flex:1;display:grid;gap:4px;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#figs>.fig{min-height:0;min-width:0}#figs>iframe{width:100%;height:100%;min-height:0;min-width:0;border:1px solid var(--line);border-radius:10px;background:#0f0f0f;display:block}
+#figs.l2v,#figs.l3,#figs.l4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#figs.l2h,#figs.l3,#figs.l4{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}#figs.l3>.fig{grid-row:1/3}
+#figs:not(.l1)>.act{border-color:#2962ff!important}
+#splitBtn.on{border-color:var(--en);color:var(--en)}#splitBtn svg{display:block}
+.splm{position:absolute;top:36px;right:0;z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:10px;padding:10px 12px;min-width:250px;box-shadow:0 8px 24px #000a;font-size:13px;color:#d1d4dc}
+.splm .lays{display:flex;gap:6px;margin:4px 0 10px}.splm .lays button{width:38px;height:32px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#b2b5be;display:flex;align-items:center;justify-content:center;padding:0}
+.splm .lays button.on{background:#2962ff33;border-color:#2962ff;color:#fff}.splm .sh{color:#787b86;font-size:12px;margin:2px 0 6px}
+.splm label{display:flex;align-items:center;justify-content:space-between;padding:5px 0;cursor:pointer}.splm .nt{color:#787b86;font-size:11.5px;margin-top:6px;line-height:1.45}
+/* 분할 칸(iframe) 안: 차트만 */
+html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #indBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
+html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:3px}html.pane .fig{border:0;border-radius:0}html.pane body{background:#0f0f0f}#sideBtn.on{border-color:var(--en);color:var(--en)}
 .rpb.fl .rpgr{display:flex;align-items:center;justify-content:center;width:18px;height:36px;color:#c98a1e;cursor:grab;touch-action:none;flex:none}
 .rpb.fl .rpt{font-size:14px;margin-right:6px;flex:0 0 auto}
 .rpb.fl button,.rpb.fl select{height:36px;min-width:38px;font-size:13px}
@@ -323,7 +336,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
-    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="rpb" id="rpb" hidden>
@@ -341,7 +354,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div></div>
+  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint">차트를 눌러 진입가를 찍으세요</div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -461,8 +474,15 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 {
 const $=id=>document.getElementById(id);
 const DEF={R:35,fee:'1',fEn:'tk',fSl:'tk',fTp:'tk',fTk:0.05,fMk:0.02,fRbOn:'1',fRb:30,tick:1,mag:'1',inst:'BTC-USDT-SWAP',bar:'5m'};
+const PANE=(()=>{try{return Math.max(0,Math.min(3,+new URLSearchParams(location.search).get('pane')||0))}catch(e){return 0}})();
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('qtyCalc')||'{}')}}catch(e){}
-const save=()=>{try{localStorage.setItem('qtyCalc',JSON.stringify(S))}catch(e){}};
+if(PANE){const pc=(S.panes||[])[PANE-1]||{};if(pc.inst)S.inst=pc.inst;if(pc.bar)S.bar=pc.bar;S.rad={...(S.rad||{}),on:false};document.documentElement.classList.add('pane')}
+/* (12/15) 차트 분할: 2·3·4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe. 칸은 레이더·알림·계산기·리플레이 없이 차트만.
+   칸이 저장하는 것은 자기 종목·시간봉(S.panes[N-1])과 그 종목의 작도뿐 — 나머지 설정은 첫 칸(본 창)이 주인 */
+const save=()=>{try{
+  if(PANE){const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');B.panes=B.panes||[];B.panes[PANE-1]={...(B.panes[PANE-1]||{}),inst:S.inst,bar:S.bar};
+    for(const k of['tls','paths']){B[k]=B[k]||{};if(S[k]&&S[k][S.inst])B[k][S.inst]=S[k][S.inst]}localStorage.setItem('qtyCalc',JSON.stringify(B));return}
+  localStorage.setItem('qtyCalc',JSON.stringify(S))}catch(e){}};
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
@@ -526,7 +546,7 @@ async function loadCandles(full){
 /* ---------- 차트 ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1,lo=0,hi=1;
 const BG='#0f0f0f',GRID='#1c1c1c',AXT='#8b8f99',BORDER='#2a2b30';
-let autoY=true,mLo=0,mHi=1,hov=null,kin=null,xh=null;   // xh: 폰 십자선 (한 번 톡 = 켜기, 끌기 = 옮기기, 다시 톡 = 끄기)
+let autoY=true,mLo=0,mHi=1,hov=null,kin=null,xh=null,xT=null;   // xT: 다른 분할 칸에서 온 십자선 시각   // xh: 폰 십자선 (한 번 톡 = 켜기, 끌기 = 옮기기, 다시 톡 = 끄기)
 /* ---------- 그리기 도구 묶음 (트레이딩뷰식 아이콘, 끌어서 옮기기) ---------- */
 const DI={
   grip:'<svg width="8" height="16" viewBox="0 0 8 16" fill="currentColor"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="8" r="1.1"/><circle cx="6" cy="8" r="1.1"/><circle cx="2" cy="13" r="1.1"/><circle cx="6" cy="13" r="1.1"/></svg>',
@@ -696,6 +716,10 @@ function draw(){
     const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left';
   }
+  if(!cp&&xT!=null&&C.length){const i=tToIdx(xT),x=Math.round(idxToX(i))+.5;   // 다른 칸의 십자선 → 같은 시각에 세로선
+    if(x>=0&&x<=pw){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();
+      const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()}`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      ctx.font='11px system-ui';ctx.textBaseline='middle';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left'}}
   if(rpPick&&hov&&!g&&hov.x<pw&&hov.y<H-BOT){const i=Math.max(0,Math.min(LI(),xToIdx(hov.x))),x=Math.round(idxToX(i)+barW/2)+.5;   // 봉 고르기: 가려질 쪽을 어둡게
     ctx.save();ctx.fillStyle='rgba(15,15,15,.72)';ctx.fillRect(x,0,pw-x,H-BOT);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore()}
   $('goRT').hidden=off<2;$('aBtn').classList.toggle('on',autoY);
@@ -1625,7 +1649,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointerleave',()=>{if(patHov){patHov=null;draw()}if(legHov||paneHov){legHov=null;paneHov=null;draw()}});
 cv.addEventListener('pointermove',e=>{
-  if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};cv.style.cursor=e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&(lh.b||lh.k==='pat'))cv.style.cursor='pointer';const nh=lh&&lh.k==='pat'?lh.key:null;if(nh!==patHov){patHov=nh;draw()}const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
+  if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};splitCross(e.offsetX<plotW()&&e.offsetY<H-BOT?idxToT(xToIdx(e.offsetX)):null);cv.style.cursor=e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&(lh.b||lh.k==='pat'))cv.style.cursor='pointer';const nh=lh&&lh.k==='pat'?lh.key:null;if(nh!==patHov){patHov=nh;draw()}const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
   if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(bAt(e.offsetX,e.offsetY));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
@@ -1720,7 +1744,7 @@ cv.addEventListener('touchend',e=>{
     if(n===0){P.clear();if(g&&g.type==='pinch')g=null}
   },120);
 },{passive:true});cv.addEventListener('pointercancel',e=>{if(g&&g.type==='bdraw'){g=null;bCur=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='tdraw'){g=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
-cv.addEventListener('pointerleave',e=>{if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
+cv.addEventListener('pointerleave',e=>{if(isMouse(e)){splitCross(null)}if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
 cv.addEventListener('dblclick',e=>{  if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){autoY=true;draw();return}
   if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
@@ -1764,7 +1788,7 @@ function paint(){
     if(last&&(r.long?last<=stop:last>=stop))W2.push('현재가가 손절가 바깥에 있어요');
   }
   $('warn').innerHTML=W2.map(t=>`<div class="warn">${t}</div>`).join('');
-  draw();
+  draw();splitCalc();
 }
 
 /* ---------- 입력 ---------- */
@@ -1862,6 +1886,7 @@ async function pick(id,keep){
   S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);save();
   entry=stop=null;active='en';off=-3;tsel=-1;tlOn=false;tA=null;tlUI();autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   await start();
+  if(!qcQuiet&&S.split&&S.split.sym!==false)hubSend({t:'sym',inst:id});
 }
 // 트레이딩뷰 OKX 무기한 선물 기호: BTC-USDT-SWAP → OKX:BTCUSDT.P (5분봉으로 열기)
 // 내 트레이딩뷰 레이아웃 주소(예: tradingview.com/chart/AbCd1234/)를 설정에 넣으면, 작도·지표·검은 바탕이 그대로인 내 화면에서 종목만 바꿔 열림
@@ -1913,7 +1938,7 @@ $('zI').onclick=()=>zoom(1.25);$('zO').onclick=()=>zoom(0.8);
 const wide=matchMedia('(min-width:720px)');
 const isRow=()=>S.scr==='row'||(S.scr!=='col'&&wide.matches);   // 좌우 배치인지 (설정 '화면 배치' + 화면 너비)
 function applySize(){
-  const side=document.querySelector('.side'),fig=$('fig');
+  const side=document.querySelector('.side'),fig=$('figs');
   document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');
   side.style.width='';fig.style.flex='';fig.style.height='';
   if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
@@ -1927,7 +1952,7 @@ wide.addEventListener('change',()=>placeDT());
   sp.addEventListener('pointermove',e=>{
     if(!drag)return;
     if(isRow()){const w=Math.round(Math.max(260,Math.min(innerWidth-220,document.querySelector('.wrap').getBoundingClientRect().right-e.clientX-8)));S.sideW=w;document.querySelector('.side').style.width=w+'px'}
-    else{const h=Math.round(Math.max(120,Math.min(innerHeight-160,e.clientY-$('fig').getBoundingClientRect().top-8)));S.figH=h;$('fig').style.flex='none';$('fig').style.height=h+'px'}
+    else{const h=Math.round(Math.max(120,Math.min(innerHeight-160,e.clientY-$('figs').getBoundingClientRect().top-8)));S.figH=h;$('figs').style.flex='none';$('figs').style.height=h+'px'}
   });
   const end=()=>{if(!drag)return;drag=false;sp.classList.remove('on');save()};
   sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
@@ -1940,7 +1965,64 @@ $('sideBtn').onclick=()=>setSideHid(!S.sideHid);
 if(!S.layA){S.layA=1;if(innerWidth>=1200&&S.scr==='col')S.scr='row';save()}
 applySize();window.dtReady=1;placeDT();
 if(S.sideHid)setSideHid(true);
-if(S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
+/* ---------- (12/15) 차트 분할 — 트레이딩뷰처럼 1·좌우 2·위아래 2·3(왼쪽 큰 칸 + 오른쪽 위아래)·4칸 ----------
+   첫 칸 = 이 창의 차트(계산기·레이더·리플레이가 붙은 칸). 2~4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe
+   모든 차트에 싱크: 심볼(기본 켬) · 인터벌(기본 끔) · 십자선(기본 켬). 진입·손절은 첫 칸과 같은 종목인 칸이면 어느 칸에서 찍어도 계산기로 들어감
+   화면 폭 900px 미만(폰)에서는 1칸만 */
+var qcQuiet=0;
+S.split={lay:'1',sym:true,int:false,cross:true,...(S.split||{})};
+var SPN={'1':1,'2v':2,'2h':2,'3':3,'4':4},SPDEF=['15m','1m','4H'],actK=0,gotCalc=false;
+function splitLay(){return S.split&&innerWidth>=900&&SPN[S.split.lay]?S.split.lay:'1'}
+function splitOn(){return PANE?true:splitLay()!=='1'}
+function hubSend(m){try{if(PANE){parent.__qcHub&&parent.__qcHub(PANE,m)}else window.__qcHub(0,m)}catch(e){}}
+async function quiet(f){qcQuiet++;try{await f()}finally{qcQuiet--}}
+var xSent;function splitCross(t){if(!splitOn()||t===xSent)return;xSent=t;hubSend({t:'x',time:t})}
+var calcK='';function splitCalc(){if(PANE&&!gotCalc)return;const k=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);if(k===calcK)return;calcK=k;
+  if(PANE)hubSend({t:'calcIn',entry,stop,armed,inst:S.inst});else if(splitOn())hubSend({t:'calc',entry,stop,armed,open:calcOpen,inst:S.inst})}
+window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.split,...m.sp};   // 싱크 설정은 첫 칸이 보낸 것으로
+  if(m.t==='x'){if(sp.cross===false)return;xT=m.time;if(!hov)draw()}
+  else if(m.t==='sym'){if(!PANE&&(RP||rpPick))return;if(sp.sym!==false&&m.inst!==S.inst)quiet(()=>pick(m.inst,true))}
+  else if(m.t==='int'){if(!PANE&&(RP||rpPick))return;if(sp.int&&m.bar!==S.bar&&TFMS[m.bar])quiet(()=>setBar(m.bar))}
+  else if(m.t==='calc'&&PANE){gotCalc=true;const same=m.inst===S.inst;entry=same?m.entry:null;stop=same?m.stop:null;armed=same?m.armed:null;calcOpen=same&&m.open;
+    calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':''}
+  else if(m.t==='calcIn'&&!PANE){if(m.inst!==S.inst)return;entry=m.entry;stop=m.stop;armed=m.armed;paint()}
+  else if(m.t==='act'&&!PANE){actK=from;splitMark()}
+  else if(m.t==='hello'&&!PANE){calcK='';splitCalc()}};
+function splitMark(){const F=$('figs');$('fig').classList.toggle('act',actK===0);F.querySelectorAll('iframe').forEach(f=>f.classList.toggle('act',+f.dataset.k===actK))}
+if(!PANE){
+  window.__qcHub=(from,m)=>{if(from!==0)window.__qcRecv(m,from);m={...m,sp:S.split};$('figs').querySelectorAll('iframe').forEach(f=>{const k=+f.dataset.k;if(k===from)return;try{f.contentWindow.__qcRecv&&f.contentWindow.__qcRecv(m,from)}catch(e){}})};
+  function applySplit(){const lay=splitLay(),n=SPN[lay],F=$('figs');F.className='l'+lay;S.panes=S.panes||[];let ch=false;
+    for(let k=1;k<=3;k++){let f=F.querySelector(`iframe[data-k="${k}"]`);
+      if(k<n){if(!f){if(!S.panes[k-1]||!S.panes[k-1].bar){S.panes[k-1]={inst:S.inst,bar:SPDEF[k-1]};ch=true}else if(S.split.sym!==false&&S.panes[k-1].inst!==S.inst){S.panes[k-1].inst=S.inst;ch=true}
+        f=document.createElement('iframe');f.dataset.k=k;f.title='차트 '+(k+1);f.src=location.pathname+'?pane='+k;F.appendChild(f)}}
+      else if(f)f.remove()}
+    if(ch)save();if(actK>=n)actK=0;splitMark();$('splitBtn').classList.toggle('on',n>1);
+    requestAnimationFrame(()=>{try{resize();placeDT();if(typeof placeBar==='function')placeBar()}catch(e){}})}
+  const LAYS=[['1','1칸','<rect x="2" y="2" width="20" height="16" rx="2"/>'],['2v','좌우 2칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16"/>'],['2h','위아래 2칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M2 10h20"/>'],
+    ['3','3칸 (왼쪽 큰 칸 + 오른쪽 위아래)','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16M12 10h10"/>'],['4','4칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16M2 10h20"/>']];
+  function paintSplitMenu(){const m=$('splitMenu');
+    m.innerHTML=`<div class="sh">차트 분할</div><div class="lays">${LAYS.map(([k,t,svg])=>`<button data-l="${k}" title="${t}" class="${S.split.lay===k?'on':''}"><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.4">${svg}</svg></button>`).join('')}</div>
+      <div class="sh">모든 차트에 싱크</div>${[['sym','심볼'],['int','인터벌'],['cross','십자선']].map(([k,t])=>`<label><span>${t}</span><input type="checkbox" data-s="${k}" ${S.split[k]!==false&&S.split[k]?'checked':''}></label>`).join('')}
+      <div class="nt">칸을 눌러 고르면 파란 테두리 · 계산기 진입·손절은 첫 칸과 같은 종목인 칸에서 찍을 수 있어요${innerWidth<900?'<br>지금 화면이 좁아서 1칸만 보여요':''}</div>`;
+    m.querySelectorAll('.lays button').forEach(b=>b.onclick=()=>{S.split.lay=b.dataset.l;save();applySplit();paintSplitMenu()});
+    m.querySelectorAll('input[data-s]').forEach(c=>c.onchange=()=>{S.split[c.dataset.s]=c.checked;save();
+      if(c.dataset.s==='sym'&&c.checked)hubSend({t:'sym',inst:S.inst});if(c.dataset.s==='int'&&c.checked)hubSend({t:'int',bar:S.bar});if(c.dataset.s==='cross'&&!c.checked)hubSend({t:'x',time:null})})}
+  $('splitBtn').onclick=e=>{e.stopPropagation();const m=$('splitMenu');m.hidden=!m.hidden;if(!m.hidden)paintSplitMenu()};
+  document.addEventListener('pointerdown',e=>{const m=$('splitMenu');if(!m.hidden&&!m.contains(e.target)&&e.target!==$('splitBtn')&&!$('splitBtn').contains(e.target))m.hidden=true});
+  $('fig').addEventListener('pointerdown',()=>{if(actK!==0){actK=0;splitMark()}},true);
+  let spW=splitLay();window.addEventListener('resize',()=>{const l=splitLay();if(l!==spW){spW=l;applySplit()}});
+  applySplit();
+}else{
+  $('fig').addEventListener('pointerdown',()=>hubSend({t:'act'}),true);
+  setTimeout(()=>hubSend({t:'hello'}),300);
+}
+function splitBar(b){if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
+// 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
+window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
+  if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in B)S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];   // 묶음 설정은 합쳐서(기본값 유지)
+    S.inst=ki;S.bar=kb;S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
+  else{if(B.tls)S.tls=B.tls;if(B.paths)S.paths=B.paths;if(B.panes)S.panes=B.panes;draw()}});
+if(!PANE&&S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
 /* ---------- 리플레이 (12/15) — 브룩스 지표 검증용 ----------
    · 고른 시각까지 마감된 봉만 C에 넣고 나머지는 화면·지표 어디에도 주지 않음. 지표 코드는 실시간과 같은 것을 그대로 씀
    · C 끝에는 '방금 열린 빈 봉'을 하나 둠 (지표들이 진행 중인 마지막 봉을 빼고 계산하므로 실시간에서 새 봉이 열린 순간과 똑같아짐)
@@ -3054,7 +3136,8 @@ function alScan(id,c){
     if(loud)notify(id,r);else{logAlert(id,r);rang[id]={at:Date.now(),st:'ln'}}}
   for(const k in alSeen)if(Date.now()-alSeen[k]>6*36e5)delete alSeen[k];
 }
-async function radScan(){
+async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
   try{
     try{await refreshUni()}catch(e){if(!radUni.length)throw e}   // 변동률 순위가 바뀌므로 매번 갱신 (요청 1번)
@@ -3093,7 +3176,8 @@ async function radScan(){
 S.rad.ew=S.rad.ew||'1';S.rad.ewVol=S.rad.ewVol||2.5;
 let radRange={},early={},ewBusy=false,ewReady=false;
 const fp=v=>String(+(+v).toPrecision(6));
-async function ewScan(){
+async function ewScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
   const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
   const BM1={};   // (12/10) 기준 종목 1분봉 — 그 1분에 시장(BTC·QQQ)이 뭘 했는지 비교
@@ -3221,7 +3305,8 @@ function svMap(e){
     :st==='flag'?'플래그 시작 — 신호봉은 직접 확인':st==='mood'?'분위기 돌파 — BTC 판단용':(e.msg||'1분 조기 경보')+(e.sent?' · 텔레그램 보냄':'');
   return{id:e.id,st,dir:e.dir,px:e.px==null?null:+e.px,at,msg,t:e.bt||null,srv:1,k:`${e.ts}|${e.kind}|${e.id}`};
 }
-async function svFetch(){
+async function svFetch(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   if(!S.srv||svBusy)return;svBusy=true;
   try{
     const since=svTs?svTs-60:Math.floor(Date.now()/1000)-7*86400;
@@ -3241,7 +3326,8 @@ function allLog(){
 setInterval(()=>{if(!document.hidden)svFetch()},6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)svFetch()});
 setTimeout(svFetch,1500);
-function logAlert(id,r){
+function logAlert(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   const wk=Date.now()-7*864e5;
   S.alog=[{id,st:r.st,dir:r.dir,px:r.px==null?null:+r.px,at:Date.now(),msg:r.msg||'',t:r.t||null},...S.alog.filter(x=>x.at>wk)].slice(0,1500);
   save();if(!$('alogBox').hidden)paintLog();
@@ -3366,7 +3452,8 @@ $('mkBtn').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();paintMk();
 $('aLogClr').onclick=()=>{if(!S.alog.length)return;if(!confirm('알림 내역을 모두 지울까요?'))return;S.alog=[];alSel=null;save();paintLog();draw()};
 let rang={};   // 방금 알림이 울린 종목 → 목록에 종 표시
 // 같은 스캔에서 여러 종목이 함께 돌파하면 소리는 한 번, 카드에 묶어서
-function notifyMany(L){
+function notifyMany(L){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   if(!L.length)return;
   if(L.length===1){notify(L[0].id,L[0].r);return}
   L.forEach(x=>{logAlert(x.id,x.r);rang[x.id]={at:Date.now(),st:x.r.st}});
@@ -3374,7 +3461,8 @@ function notifyMany(L){
   notify(a.id,{...a.r,msg:`${L.length}종목 동시 돌파 — ${names}`,_nolog:1});
   $('rcSym').textContent=`${short(a.id)} 외 ${L.length-1}`+(a.r.dir>0?' ▲':' ▼');
 }
-function notify(id,r){
+function notify(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
+
   if(!r._nolog)logAlert(id,r);
   rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
   beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'));
@@ -3471,7 +3559,8 @@ $('aSys').onchange=async()=>{
   }save();
 };
 let wakeL=null;
-async function wake(){if(S.al.wake!=='1'||document.hidden)return;try{wakeL=await navigator.wakeLock.request('screen')}catch(e){}}
+async function wake(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+if(S.al.wake!=='1'||document.hidden)return;try{wakeL=await navigator.wakeLock.request('screen')}catch(e){}}
 $('aWake').onchange=()=>{S.al.wake=$('aWake').value;save();if(S.al.wake==='1'){if(!('wakeLock' in navigator))msg('이 브라우저는 화면 꺼짐 방지를 지원하지 않아요');wake()}else if(wakeL){wakeL.release();wakeL=null}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});wake();
 $('radOn').onclick=()=>{S.rad.on=!S.rad.on;save();$('radOn').textContent=S.rad.on?'끄기':'켜기';$('radSt').textContent=S.rad.on?'확인 중…':'꺼짐';if(S.rad.on)radScan()};
@@ -3544,7 +3633,7 @@ setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
 // (12/12) 새로고침 단추: 저장 상태는 그대로 두고 최신 index.html을 다시 받음 (서비스워커 업데이트도 확인)
 $('reBtn').onclick=async()=>{$('reBtn').textContent='…';try{save()}catch(_){}try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!PANE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadCats();setTimeout(radScan,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!g&&!RP)loadCandles(true).then(paint).catch(()=>{})});
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
