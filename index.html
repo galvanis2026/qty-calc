@@ -112,6 +112,7 @@ summary{color:var(--dim);padding:4px 0}
 /* (12/15) 십자선 ⊕ 메뉴 */
 .pxm{position:absolute;z-index:45;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:5px 0;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px;min-width:270px}.pxm[hidden]{display:none}
 .pxm button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#d1d4dc;padding:7px 14px;text-align:left;cursor:pointer;font-size:13px}.pxm button:hover{background:#2a2e39}
+.pxm.ph{min-width:0;max-width:calc(100% - 8px)}.pxm.ph button{padding:11px 14px;font-size:14px}.pxm.ph .kb{display:none}
 .pxm .ic{width:18px;text-align:center;color:#b2b5be}.pxm .kb{margin-left:auto;color:#787b86;font-size:11.5px;padding-left:16px}.pxm hr{border:0;border-top:1px solid #363a45;margin:5px 0}
 .tpt{width:100%;height:34px;margin-top:6px;border-radius:8px;border:1px dashed #2f5a3e;background:transparent;color:var(--tp);font-size:14px;font-weight:700}
 .tps[hidden]{display:none}
@@ -750,9 +751,9 @@ function draw(){
       ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10;ctx.fillStyle='#0d0f13e0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,9,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
-    PXP=null;if(!xh&&hov.y>=PT()&&hov.y<=PB()&&!g&&!rpPick){const px=pw-12;PXP={x:px,y,p:rt(yToP(hov.y))};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절
-      ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,8,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
-      ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(px-4,y);ctx.lineTo(px+4,y);ctx.moveTo(px,y-4);ctx.lineTo(px,y+4);ctx.stroke();ctx.restore()}
+    PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
+      ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,rr_,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
+      ctx.strokeStyle='#fff';ctx.lineWidth=xh?1.8:1.4;const pl=xh?6:4;ctx.beginPath();ctx.moveTo(px-pl,y);ctx.lineTo(px+pl,y);ctx.moveTo(px,y-pl);ctx.lineTo(px,y+pl);ctx.stroke();ctx.restore()}
     const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left';
   }
@@ -1644,6 +1645,7 @@ let lastPT='';
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button===0&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=10){openPxm(PXP);return}
+  if(!isMouse(e)&&xh&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=PXP.r+12){e.preventDefault();window._pxmT=Date.now();openPxm(PXP);return}   // 폰: 십자선 ⊕를 손가락으로 누름 (넉넉하게)
   $('pxm').hidden=true;
   if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&tlOn){e.preventDefault();cancelTL()}else if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
   $('ppop').hidden=true;$('tpop').hidden=true;$('tmore').hidden=true;stopKin();
@@ -2125,12 +2127,13 @@ function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p'
 function calcPrice(kind,p){$('pxm').hidden=true;if(PANE){hubSend({t:'calcSet',kind,p,inst:S.inst});return}
   if(RP){rpSay('리플레이 중에는 계산기를 잠가 뒀어요 — 끝내면 풀려요');return}
   if(!calcOpen)$('calcT').onclick();if(kind==='en')entry=p;else stop=p;active=kind;armed=null;paint()}
-function openPxm(P){const m=$('pxm'),p=P.p,f=comma(fx(p)),i=hov?xToIdx(hov.x):LI();
+function openPxm(P){const m=$('pxm'),p=P.p,f=comma(fx(p)),cq=hov||xh,i=cq?xToIdx(cq.x):LI();
   const it=(ic,t,kb,fn)=>{const b=document.createElement('button');b.innerHTML=`<span class="ic">${ic}</span><span>${t}</span>${kb?`<span class="kb">${kb}</span>`:''}`;b.onclick=fn;return b};
   m.innerHTML='';m.append(it('🔔',`${short(S.inst)} ${f}에 가격 알림 만들기`,'Alt+A',()=>addHLine(p,true,i)),it('—',`${f}에 수평선 그리기`,'Alt+H',()=>addHLine(p,false,i)),document.createElement('hr'),
     it('<span style="color:#2962ff">▲</span>',`진입가로 찍기 (${f})`,'',()=>calcPrice('en',p)),it('<span style="color:#e5484d">▼</span>',`손절가로 찍기 (${f})`,'',()=>calcPrice('sl',p)));
-  m.hidden=false;const fw=$('fig').clientWidth,fh=$('fig').clientHeight,w=m.offsetWidth,h=m.offsetHeight;
+  m.classList.toggle('ph',COARSE);m.hidden=false;const fw=$('fig').clientWidth,fh=$('fig').clientHeight,w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=Math.max(4,Math.min(fw-w-4,P.x-w+10))+'px';m.style.top=(P.y+14+h<fh-4?P.y+14:Math.max(4,P.y-14-h))+'px'}
+document.addEventListener('click',e=>{if(Date.now()-(window._pxmT||0)<600&&$('pxm').contains(e.target)){e.stopPropagation();e.preventDefault()}},true);   // 폰: ⊕를 누른 손가락이 떼질 때의 클릭이 방금 뜬 메뉴 항목을 누르지 않게
 document.addEventListener('pointerdown',e=>{const m=$('pxm');if(!m.hidden&&!m.contains(e.target)&&e.target!==cv)m.hidden=true});
 // 가기: 날짜·시간으로 (지난 봉이 모자라면 OKX에서 더 받아 옴). 그 시각이 가운데 오게, 주황 점선으로 4초 표시
 function goDOpen(){const d=$('goD');if(!d.hidden){d.hidden=true;return}if(RP){rpSay('리플레이 중에는 아래 리플레이 막대의 날짜로 가세요');return}
