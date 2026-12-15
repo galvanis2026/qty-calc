@@ -2186,7 +2186,7 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
      '한 번 잡히면 고정'은 기억이 필요함 → 최근 300~400봉을 한 봉씩 차례로 다시 밟아서 기억을 만듦. 시작 봉은 100봉 단위 시각에 맞춤(봉마다 시작이 밀려 선이 바뀌지 않게, 실시간·리플레이가 같게)
    · 상위 시간봉 선(12~14판): 1시간·4시간봉의 큰 반전(좌우 5봉) 가격을 6개까지 기억. 지금 가격에서 그 시간봉 평소 봉 길이 8배 안 + 지금 화면에 보이는 가격 범위 안의 것만 그림. 알림 없음
    · 이탈한 추세선(16판): 종가가 넘은 추세선을 바로 지우지 않고 옅은 선 + ✕로 100봉까지 남김(방향마다 2개). 이탈 뒤 종가가 앞선 극점을 2배 넘게 지나가면(추세 재개) 지움 */
-const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:1.5,cross:2,big:5,K:15,dist:20,look:300,maxLv:6,mid:.5,simG:100,htfD:5,htfX:8,htfW:600,htfG:200,bkKeep:100,bkMax:2,bkExt:10,bkOv:2};
+const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:1.5,cross:2,big:5,K:15,dist:20,look:300,maxLv:6,mid:.5,simG:100,htfD:5,htfX:8,htfW:600,htfG:200,bkKeep:100,bkMax:2,bkExt:10,bkOv:2,tlM:1,tlLoose:2,tlDist:1.25};
 function alPivots(c,ra){
   const n=c.length,hs=[],ls=[],mh=[],ml=[],md=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
@@ -2266,46 +2266,64 @@ function alHtf(A,hm){
     if(!near){P.push(np);T.push(k);if(P.length>6){let iz=0;for(let z=1;z<P.length;z++)if(T[z]<T[iz])iz=z;P.splice(iz,1);T.splice(iz,1)}}}
   return{p:P,ra:raAt(n-1)};
 }
+// 추세선 + 채널선을 한 방향(up = 상승 추세선) 계산. D = 지금 보여 주는 선의 첫 점 기억 [{t,p,d}] (1등, 2등) — 비어 있으면 예전처럼 점수 순으로 새로 고름
+// (12/15, 레이더에서 먼저) 한 번 그린 선은 뚜렷이 깨질 때까지 유지: 기억한 선은 느슨한 기준(종가 관통 0.5배, 거리 25배)으로 다시 확인하고,
+//   새 선은 점수가 1등보다 1점 넘게 앞설 때만 1등 자리를 바꿈. 모든 기준이 '지금의 평소 봉 길이'에 곱해져 봉마다 바뀌는 탓에 아슬아슬한 선이 켜졌다 꺼졌다 했음
+function alTlStep(w,ra,PV,px,weakOn,D,up){
+  const n=w.length,P=up?PV.ls:PV.hs,M2=up?PV.ml:PV.mh,minGap=weakOn?5:10,tol=ALD.tol*ra,sd=up?1:-1;
+  // 첫 점 = 큰 반전, 둘째 점 = 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (그래야 다른 반전이 선 밖으로 안 나감)
+  const mk=(p1,loose)=>{let p2=null,sb=0;
+    for(const m of M2){if(m.i-p1.i<minGap||(up?m.p<=p1.p:m.p>=p1.p))continue;const sl=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?sl<sb:sl>sb)){p2=m;sb=sl}}
+    if(!p2)return null;const gap=p2.i-p1.i,L={k:'t',a:p1,b:p2},tl=loose?ALD.tlLoose*tol:tol;
+    for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?w[j].c<v-tl:w[j].c>v+tl)return null}     // 종가가 선을 뚫은 적 있으면 버림
+    const T=alTouches(w,L,p2.i+3,ra,sd),since=n-1-p2.i;
+    if(since>4*gap&&T.n===0)return null;                       // 나쁜 대칭 — 너무 오래 안 닿음
+    const v=alV(L,n-1);if(Math.abs(v-px)>(loose?ALD.tlDist:1)*ALD.dist*ra)return null;    // 지금 가격과 너무 멀면 쓸모없음
+    const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
+    return{...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra}};
+  const all=[];for(const p1 of P.slice(-ALD.K)){const L=mk(p1,false);if(L)all.push(L)}all.sort((a,b)=>b.sc-a.sc);
+  const cur=[];for(const m of D){let i=0,j=n-1;while(i<j){const q=(i+j)>>1;if(w[q].t<m.t)i=q+1;else j=q}if(w[i].t!==m.t)continue;   // 300봉 밖으로 나간 선은 놓음
+    const L=all.find(x=>x.a.t===m.t)||mk({i,p:m.p,t:m.t,d:m.d},true);if(L)cur.push(L)}
+  const top=all[0];
+  if(!cur.length){if(top)cur.push(top)}
+  else if(top){const at=cur.findIndex(x=>x.a.t===top.a.t);
+    if(at<0){if(top.sc>cur[0].sc+ALD.tlM){const rest=cur.filter(x=>Math.abs(x.a.i-top.a.i)>=10).sort((a,b)=>b.sc-a.sc);cur.length=0;cur.push(top);if(rest[0])cur.push(rest[0])}}
+    else if(at===1&&top.sc>cur[0].sc+ALD.tlM)cur.reverse()}
+  // 출발점이 10봉 이상 떨어진 2등 선 (큰 선과 작은 선이 같이 보이게). 새로 고를 때는 지금 위치가 1등 선과 겹치면(평소 봉 길이의 0.5배 안) 안 고름
+  if(cur.length===1){const vb=alV(cur[0],n-1),s2=all.find(x=>x.a.t!==cur[0].a.t&&Math.abs(x.a.i-cur[0].a.i)>=10&&Math.abs(alV(x,n-1)-vb)>=0.5*ra);if(s2)cur.push(s2)}
+  D.length=0;for(const L of cur)D.push({t:L.a.t,p:L.a.p,d:L.a.d});
+  const out=cur.slice(0,2),best=cur[0];
+  if(best){let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,w[j].h-v):Math.min(o,w[j].l-v)}   // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
+    if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(w,ch,best.b.i+3,ra,ch.sd);
+      out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}}
+  return out}
+// 기억(수평선 M · 추세선 D)을 한 봉 나아감. w = 그 봉까지의 최근 300봉
+function alSimStep(w,Z,weakOn){const r=alLvStep(w,Z.M,weakOn);if(!r){Z.tl=null;return}
+  Z.tl=[...alTlStep(w,r.ra,r.PV,r.px,weakOn,Z.D.u,true),...alTlStep(w,r.ra,r.PV,r.px,weakOn,Z.D.d,false)]}
 // c = 마감봉(오래된 것부터). M = 수평선 기억(없으면 지금 300봉으로 새로 잡음 — 레이더 종목 훑기용). H = {tf:[그 시간봉 마감봉]}
-function autoLines(c,weakOn,M,H){
+function autoLines(c,weakOn,M,H,tlPre){
   const N0=c.length;if(N0<40)return null;const base=Math.max(0,N0-ALD.look),w=base?c.slice(base):c,n=w.length;
   if(!M){M=[];if(!alLvStep(w,M,weakOn))return null}
   const ra=alRa(w),{hs,ls,mh,ml}=alPivots(w,ra),px=w[n-2].c,out=[],R=w.slice(-50),rHi=Math.max(...R.map(x=>x.h)),rLo=Math.min(...R.map(x=>x.l));
   // ② 수평 지지·저항: 기억한 선 (지지·저항은 지금 가격의 위·아래로만 정함)
   for(const q of M){let az=0;while(az<n-1&&w[az].t<q.s)az++;const F=alFlip(w,q.p,az+1,ra),dz=q.p>px?1:-1,ok=F.okS+F.okR,pos=(q.p-rLo)/((rHi-rLo)||1e-9),pt={i:az,t:w[az].t,p:q.p};
     out.push({k:'h',a:pt,b:pt,sd:-dz,nm:dz>0?'저항':'지지',key:`h${q.s}`,weak:false,flip:F.okS>0&&F.okR>0,mid:pos>=0.3&&pos<=0.7,tc:F.tn+1,ok,tn:F.tn,dist:Math.abs(q.p-px)/ra})}
-  // ③ 추세선 + ④ 채널선
-  // 첫 점 = 큰 반전, 둘째 점 = 그 뒤의 작은 반전 중 선을 가장 완만하게 만드는 점 (그래야 다른 반전이 선 밖으로 안 나감)
-  const brk=[];
-  const tl=(P,M2,up)=>{let best=null;const Q=P.slice(-ALD.K),all=[],minGap=weakOn?5:10,tol=ALD.tol*ra;
-    for(const p1 of Q){let p2=null,sb=0;
-      for(const m of M2){if(m.i-p1.i<minGap||(up?m.p<=p1.p:m.p>=p1.p))continue;const sl=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?sl<sb:sl>sb)){p2=m;sb=sl}}
-      if(!p2)continue;const gap=p2.i-p1.i;
-      const L={k:'t',a:p1,b:p2};let bad=false;
-      for(let j=p1.i+1;j<n-1;j++){const v=alV(L,j);if(up?w[j].c<v-tol:w[j].c>v+tol){bad=true;break}}
-      if(bad)continue;
-      const sd=up?1:-1,T=alTouches(w,L,p2.i+3,ra,sd),since=n-1-p2.i;
-      if(since>4*gap&&T.n===0)continue;                       // 나쁜 대칭 — 너무 오래 안 닿음
-      const v=alV(L,n-1);if(Math.abs(v-px)>ALD.dist*ra)continue;    // 지금 가격과 너무 멀면 쓸모없음
-      const sc=T.n*2+T.ok+(gap>=10?2:0)+p2.i/n+Math.min(p1.d/ra,8)/2+Math.min(gap,100)/50;   // 강한 레그의 극점에서 출발한 선 우선
-      all.push({...L,sd,sc,tc:T.n+2,ok:T.ok,tn:T.n,weak:gap<10,gap,key:`${up?'u':'d'}${p1.t}_${p2.t}`,nm:up?'상승 추세선':'하락 추세선',dist:Math.abs(v-px)/ra})}
-    // 이탈한 추세선 (16판): 첫 점에서 시간 순서로 따라가며 그때까지 확정된 작은 반전으로 가장 완만한 선을 잡고, 종가가 넘은 봉(마지막 이탈)을 찾음
-    {const B=[];for(const p1 of Q){let rI=null,rJ=-1,p2=null,sl=0,live=false,y=0;
-        for(let j=p1.i+10+ALD.N;j<=n-2;j++){
-          while(y<M2.length&&M2[y].i+ALD.N<=j){const m=M2[y];if(m.i-p1.i>=10&&(up?m.p>p1.p:m.p<p1.p)){const s=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?s<sl:s>sl)){p2=m;sl=s;live=true}}y++}
-          if(live){const v=p1.p+sl*(j-p1.i);if(up?w[j].c<v-tol:w[j].c>v+tol){live=false;rI=p2;rJ=j}}}
-        if(rJ<0||rI.i-p1.i<10||n-1-rJ>ALD.bkKeep)continue;
-        let ex=up?w[p1.i].h:w[p1.i].l;for(let j=p1.i;j<=rJ;j++)ex=up?Math.max(ex,w[j].h):Math.min(ex,w[j].l);
-        let res=false;for(let j=rJ+1;j<=n-1;j++)if(up?w[j].c>ex+ALD.bkOv*ra:w[j].c<ex-ALD.bkOv*ra)res=true;
-        if(!res)B.push({a:p1,b:rI,j:rJ,up,len:rJ-p1.i})}
-      B.sort((x,y)=>y.len-x.len);const used=[];for(const q of B){if(used.length>=ALD.bkMax)break;if(used.some(u=>Math.abs(u-q.j)<5))continue;used.push(q.j);brk.push(q)}}
-    all.sort((a,b)=>b.sc-a.sc);best=all[0];if(!best)return;out.push(best);
-    {const vb=alV(best,n-1),s2=all.find(x=>Math.abs(x.a.i-best.a.i)>=10&&Math.abs(alV(x,n-1)-vb)>=0.5*ra);if(s2)out.push(s2)}   // 출발점이 10봉 이상 떨어진 2등 선. 지금 위치가 1등 선과 겹치면(평소 봉 길이의 0.5배 안) 안 그림
-    // 채널선: 첫 점 이후 반대편으로 가장 멀리 간 극점에 평행
-    let o=0;for(let j=best.a.i;j<n;j++){const v=alV(best,j);o=up?Math.max(o,w[j].h-v):Math.min(o,w[j].l-v)}
-    if(Math.abs(o)>=ra){const ch={k:'t',a:best.a,b:best.b,o,sd:-best.sd,nm:'채널선',key:best.key+'c',ch:1};const T=alTouches(w,ch,best.b.i+3,ra,ch.sd);
-      out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}};
-  tl(ls,ml,true);tl(hs,mh,false);
+  // ③ 추세선 + ④ 채널선: 기억이 있으면 한 봉씩 밟아 온 결과(tlPre)를 그대로 씀. 없으면 지금 300봉으로 새로 고름
+  const PVn={hs,ls,mh,ml},tls=tlPre||[...alTlStep(w,ra,PVn,px,weakOn,[],true),...alTlStep(w,ra,PVn,px,weakOn,[],false)];
+  for(const L of tls)out.push(L);
+  // 이탈한 추세선 (16판): 첫 점에서 시간 순서로 따라가며 그때까지 확정된 작은 반전으로 가장 완만한 선을 잡고, 종가가 넘은 봉(마지막 이탈)을 찾음
+  const brk=[],tol=ALD.tol*ra,shown=new Set(tls.filter(L=>!L.ch).map(L=>(L.sd>0?'u':'d')+L.a.t));
+  for(const up of[true,false]){const Q=(up?ls:hs).slice(-ALD.K),M2=up?ml:mh,B=[];
+    for(const p1 of Q){if(shown.has((up?'u':'d')+p1.t))continue;   // 아직 살아 있는 선으로 보여 주는 것은 뺌
+      let rI=null,rJ=-1,p2=null,sl=0,live=false,y=0;
+      for(let j=p1.i+10+ALD.N;j<=n-2;j++){
+        while(y<M2.length&&M2[y].i+ALD.N<=j){const m=M2[y];if(m.i-p1.i>=10&&(up?m.p>p1.p:m.p<p1.p)){const s=(m.p-p1.p)/(m.i-p1.i);if(!p2||(up?s<sl:s>sl)){p2=m;sl=s;live=true}}y++}
+        if(live){const v=p1.p+sl*(j-p1.i);if(up?w[j].c<v-tol:w[j].c>v+tol){live=false;rI=p2;rJ=j}}}
+      if(rJ<0||rI.i-p1.i<10||n-1-rJ>ALD.bkKeep)continue;
+      let ex=up?w[p1.i].h:w[p1.i].l;for(let j=p1.i;j<=rJ;j++)ex=up?Math.max(ex,w[j].h):Math.min(ex,w[j].l);
+      let res=false;for(let j=rJ+1;j<=n-1;j++)if(up?w[j].c>ex+ALD.bkOv*ra:w[j].c<ex-ALD.bkOv*ra)res=true;
+      if(!res)B.push({a:p1,b:rI,j:rJ,up,len:rJ-p1.i})}
+    B.sort((x,y)=>y.len-x.len);const used=[];for(const q of B){if(used.length>=ALD.bkMax)break;if(used.some(u=>Math.abs(u-q.j)<5))continue;used.push(q.j);brk.push(q)}}
   // 수평선 이름표: 플립(지지로도 저항으로도 반응) · 범위 중간. 기울어진 추세선이 살아 있으면 '채널 안 중간'으로 구분 (지우지 않고 성격만 표시)
   {const inCh=out.some(L=>L.k==='t'&&!L.ch&&Math.abs(alV(L,n-1)-alV(L,Math.max(0,n-51)))>=2*ra);
     for(const L of out)if(L.k==='h'){const tg=[];if(L.flip)tg.push('플립');if(L.mid)tg.push(inCh?'채널 안 중간':'범위 중간');if(tg.length)L.nm+=`(${tg.join('·')})`}}
@@ -2330,7 +2348,7 @@ function alEvent(c,L,ra){
 S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',hzT:0.35,hzA:78,fold:'0',htf:'both',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
-let alSim={k:'',te:0,M:[]};   // 수평선 기억: 시작 시각(100봉 단위)부터 한 봉씩 밟아 온 상태. 다음 봉이 오면 이어서 한 봉만 더 밟음
+let alSim={k:'',te:0,M:[],D:{u:[],d:[]},tl:null};   // 수평선 기억: 시작 시각(100봉 단위)부터 한 봉씩 밟아 온 상태. 다음 봉이 오면 이어서 한 봉만 더 밟음
 function alCur(){
   if(S.alA.on!=='1'||C.length<42)return null;
   const z=C[C.length-2],end=C[C.length-1].t,need=alHtfNeed(),H={};
@@ -2341,9 +2359,9 @@ function alCur(){
     const T0=Math.floor((z.t-ALD.look*bm)/(ALD.simG*bm))*(ALD.simG*bm);let e0=0;while(e0<n&&c[e0].t<T0)e0++;   // e0 = 처음 밟는 봉
     if(!(bm>0)||c[0].t>T0||e0<ALD.look)r=autoLines(c,weakOn,null,H);   // 봉이 모자라면 지금 300봉으로 새로 잡음
     else{const sk=S.inst+S.bar+T0+weakOn;let from=e0;
-      if(alSim.k===sk&&alSim.te<=z.t){from=n;while(from>e0&&c[from-1].t>alSim.te)from--}else alSim={k:sk,te:0,M:[]};
-      for(let e=from;e<n;e++)alLvStep(c.slice(e+1-ALD.look,e+1),alSim.M,weakOn);
-      alSim.te=z.t;r=autoLines(c,weakOn,alSim.M.map(q=>({p:q.p,s:q.s,t:q.t})),H)}
+      if(alSim.k===sk&&alSim.te<=z.t){from=n;while(from>e0&&c[from-1].t>alSim.te)from--}else alSim={k:sk,te:0,M:[],D:{u:[],d:[]},tl:null};
+      for(let e=from;e<n;e++)alSimStep(c.slice(e+1-ALD.look,e+1),alSim,weakOn);
+      alSim.te=z.t;r=autoLines(c,weakOn,alSim.M.map(q=>({p:q.p,s:q.s,t:q.t})),H,alSim.tl)}
   }catch(e){console.log('자동선 계산 오류',e)}
   alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
 }
