@@ -90,6 +90,7 @@ summary{color:var(--dim);padding:4px 0}
 .set{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;align-items:center;margin:6px 0}
 .set input,.set select{height:40px;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:16px;padding:0 8px;width:100%}
 .foot{display:flex;gap:4px;margin-top:6px}
+.sendr select{flex:0 0 auto;height:32px;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:12px;padding:0 4px}#sendOkx{border-color:#3d5a80;color:#9cc4ff}#sendProp:disabled{opacity:.4}.tpb.sel{outline:2px solid var(--en)}
 .foot button{flex:1;height:32px;font-size:13px!important;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px}
 #msg{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px}
 .split{flex:none;height:16px;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:row-resize}
@@ -373,6 +374,11 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   <div class="foot">
     <button id="swap">진입⇄손절</button>
     <button id="clear">지우기</button>
+  </div>
+  <div class="foot sendr">
+    <select id="tpSel" title="주문창에 같이 채울 익절가"><option value="t1">익절 1:1</option><option value="t15">익절 1.5:1</option><option value="t2">익절 2:1</option><option value="">익절 없음</option></select>
+    <button id="sendOkx" title="OKX 트리거 주문창에 진입·손절·익절·수량을 채움 (PC 크롬 + 확장 프로그램). 주문 버튼은 직접 누름">OKX에 채우기 ↗</button>
+    <button id="sendProp" disabled title="프랍(Breakout) 터미널 채우기 — 준비 중">프랍 (준비 중)</button>
   </div>
   </div>
   <div id="msg"></div>
@@ -1776,7 +1782,21 @@ async function copyText(t,el,label){
 $('copy').onclick=()=>{const r=calc();if(r)copyText(String(+r.qty.toFixed(6)),$('copy'),'수량')};
 $('cE').onclick=()=>{if(entry!=null)copyText(fx(entry),$('cE'),'진입가')};
 $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
-document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
+document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();setTp(b.dataset.t);if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
+/* (12/15) 주문창 채우기: 계산기 값을 OKX 트리거 주문창에 채움 — PC 크롬 확장 프로그램 '플래그 레이더 주문 채우기'가 OKX 탭을 찾아(없으면 열어) 채움. 주문 버튼은 형이 직접
+   확장 프로그램이 없으면(폰 등) 지금처럼 OKX 화면만 엶 */
+function setTp(k){S.tpSel=k;save();$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
+setTp(S.tpSel==null?'t1':S.tpSel);$('tpSel').onchange=()=>setTp($('tpSel').value);
+function sendOkx(){
+  if(rpNo())return;const r=calc();if(!r){msg('진입가·손절가를 먼저 찍으세요');return}
+  if(r.ct<spec.min){msg(`수량이 최소 수량(${spec.min}계약)보다 작아요 — 손절 금액이나 손절폭을 바꾸세요`);return}
+  if(!/-SWAP$/.test(S.inst||'')){msg('선물(무기한) 종목만 채울 수 있어요');openOKX(S.inst);return}
+  if(!document.documentElement.dataset.qcExt){openOKX(S.inst);msg('확장 프로그램이 없어서 OKX 화면만 열었어요 — PC 크롬에 설치하면 값까지 채워져요');return}
+  const k=S.tpSel||'',p={inst:S.inst,entry,stop,tp:k?r[k]:null,ct:r.ct,qty:+r.qty.toFixed(8),notional:+r.notional.toFixed(2),long:r.long,dec:dec(spec.tickS),ccy:spec.ccy};
+  window.postMessage({qcFill:1,p},location.origin);msg('OKX 주문창으로 보내는 중…');
+}
+window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.qcFillAck!==1)return;msg(e.data.ok?'OKX 주문창에 채웠어요 — OKX에서 값 확인 후 주문 버튼은 직접':'OKX 채우기 실패: '+(e.data.err||'알 수 없음'))});
+$('sendOkx').onclick=sendOkx;
 document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
 $('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
