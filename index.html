@@ -1553,12 +1553,12 @@ cv.addEventListener('pointerdown',e=>{
   if(P.size===2){const[a,b]=[...P.values()];
     if(a.x>plotW()-10&&b.x>plotW()-10){g={type:'pinchY',dy0:Math.max(10,Math.abs(a.y-b.y)),lo0:lo,hi0:hi};prev=null;return}   // 가격 축에서 두 손가락 = 세로 확대/축소
     g={type:'pinch',dx:Math.abs(a.x-b.x),bw:barW,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,lo0:lo,hi0:hi};prev=null;draw();return}
+  if(rpPick&&e.offsetX<plotW()&&e.offsetY<H-BOT){g=mkPan(e,{view:1,rp:1});return}   // 리플레이 봉 고르기: 톡 = 그 봉부터(이름표·범례 위를 눌러도), 끌면 차트 이동
   if(P.size===1&&!tlOn&&!pathOn){const lh=legHit(e.offsetX,e.offsetY);if(lh){g={type:'leg',h:lh};return}}   // 지표 범례·창 단추
   if(P.size===1&&e.offsetX<plotW()){const sp=sepHit(e.offsetY,isMouse(e)?4:9);if(sp){const L=LYc();g={type:'psep',a:sp.a,b:sp.b,y0:e.offsetY,ha:L[sp.a].h,hb:L[sp.b].h,wa:S.lay.w[sp.a]||.15,wb:S.lay.w[sp.b]||.15};return}}   // 창 경계선 끌기 = 창 크기
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){g={type:'yaxis',y0:e.offsetY,lo0:lo,hi0:hi,moved:false};return}
   if(e.offsetY>H-BOT){g={type:'xaxis',x0:e.offsetX,bw0:barW,off0:off,moved:false};return}
-  if(rpPick){g=mkPan(e,{view:1,rp:1});return}   // 리플레이 봉 고르기: 톡 = 그 봉부터, 끌면 차트 이동
   if(xh&&!isMouse(e)&&!tlOn&&!pathOn){g={type:'xh',x0:e.offsetX,y0:e.offsetY,cx0:xh.x,cy0:xh.y,moved:false};draw();return}   // 십자선이 켜져 있으면: 끌면 십자선 이동, 톡 하면 끄기
   if(tlOn&&tKind==='b'){bCur=[bAt(e.offsetX,e.offsetY)];g={type:'bdraw',lx:e.offsetX,ly:e.offsetY};draw();return}   // 브러시: 누른 채로 끌어서
   if(tlOn&&ONE(tKind)){tPrev={x:e.offsetX,y:e.offsetY};g={type:'tone',x0:e.offsetX,y0:e.offsetY,moved:false};draw();return}   // 수평선·포지션: 한 번 찍기
@@ -1642,7 +1642,7 @@ cv.addEventListener('pointermove',e=>{
 function up(e){
   P.delete(e.pointerId);if(!g)return;
   if(g.type==='pinch'||g.type==='pinchY'){if(P.size===0)g=null;return}
-  if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t;g=null;if(t&&e.type!=='pointercancel')rpSeek(t+(BMS[S.bar]||3e5));return}
+  if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel')rpSeek(t+(BMS[S.bar]||3e5),gx);return}
   if(g.type==='psep'){g=null;save();draw();return}
   if(g.type==='leg'){const h=g.h;g=null;legAct(h);return}
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
@@ -1769,7 +1769,7 @@ $('copy').onclick=()=>{const r=calc();if(r)copyText(String(+r.qty.toFixed(6)),$(
 $('cE').onclick=()=>{if(entry!=null)copyText(fx(entry),$('cE'),'진입가')};
 $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
 document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
-document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
+document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
 $('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
@@ -1904,8 +1904,10 @@ async function rpWin(id,bar,from,to){
   const R=await Promise.all(ps.map(e=>rpGet(`/api/v5/market/history-candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=${RPB}&after=${e}`)));
   const m=new Map();for(const d of R)for(const b of mapK(d.filter(x=>x[8]==='1')))if(b.t>=from&&b.t<to)m.set(b.t,b);
   return[...m.values()].sort((a,b)=>a.t-b.t)}
+// 보이는 마지막 봉을 화면 x 자리에 놓는 off 값 (왼쪽 30%보다 왼쪽에서는 시작 안 함)
+const rpOffAt=x=>clampOff(1-(plotW()-barW/2-Math.max(plotW()*.3,Math.min(plotW()-barW/2-barW*3,x)))/barW);
 const rpHT=()=>[...new Set(EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf))];
-async function rpLoad(T){
+async function rpLoad(T,x){
   const tok=++rpTok,id=S.inst,bar=S.bar,bm=TFMS[bar],tfs=rpHT();T=Math.min(T,Date.now());
   const from=Math.floor(T/bm)*bm-(RPW+RPB)*bm,to=Math.floor(T/bm)*bm+RPB*bm;
   rpStop();$('rpT').textContent='봉 불러오는 중…';
@@ -1915,10 +1917,11 @@ async function rpLoad(T){
   if(tok!==rpTok)return;
   let i=A.length-1;while(i>=0&&A[i].t+bm>T)i--;
   if(i<60){const had=RP;if(had)await rpEnd();else rpUI();rpSay(`${short(id)}는 그때 봉이 없어요 (상장 전이거나 너무 옛날)`);return}
+  const had=!!RP;
   if(!RP){   // 실시간 상태를 따로 보관 — 옛 가격으로 수량을 계산하거나 주문하지 않게 계산기를 닫고 진입·손절선을 숨김
     rpSaved={C,inst:id,bar,entry,stop,calc:calcOpen};if(calcOpen)$('calcT').onclick();entry=stop=null;armed=null}
   else if(RP.id!==id)last=0;
-  RP={T,A,i,H,id,bar,st:A[0].t>from+2*bm,play:false};rpPick=false;xh=null;off=-3;autoY=true;rpShow();rpUI();
+  RP={T,A,i,H,id,bar,st:A[0].t>from+2*bm,play:false};rpPick=false;xh=null;autoY=true;off=x!=null?rpOffAt(x):had&&off<2?clampOff(off):rpOffAt(plotW()*.66);rpShow();rpUI();
 }
 // 지금 시점의 화면을 만듦
 function rpShow(){
@@ -1957,11 +1960,11 @@ function rpPlay(){
     rpTm=setTimeout(f,r==='wait'?200:1000/(+S.rpS||1))};
   f()}
 const rpBtn=d=>{if(!RP)return;rpStop();const r=rpStep(d);if(r==='wait')rpSay('봉을 더 받는 중이에요 — 잠깐 뒤에 다시 눌러 주세요');else if(!r)rpSay(d>0?'지금 시각까지 다 봤어요':'이 종목의 첫 봉 근처예요')};
-function rpSeek(T){   // 시작할 봉 고름 (T = 그 봉이 끝나는 시각)
+function rpSeek(T,x){   // 시작할 봉 고름 (T = 그 봉이 끝나는 시각)
   S.rpT=T;save();
   if(RP){const bm=TFMS[RP.bar];let i=RP.A.length-1;while(i>=0&&RP.A[i].t+bm>T)i--;
-    if(i>=60&&(RP.st||i>=RPW-1)&&RP.A[RP.A.length-1].t+bm>=T){rpStop();rpPick=false;off=-3;autoY=true;rpMove(i);rpUI();return}}
-  return rpLoad(T)}
+    if(i>=60&&(RP.st||i>=RPW-1)&&RP.A[RP.A.length-1].t+bm>=T){rpStop();rpPick=false;autoY=true;RP.i=i;RP.T=RP.A[i].t+bm;off=x!=null?rpOffAt(x):off<2?off:rpOffAt(plotW()*.66);rpShow();rpMore();rpUI();return}}
+  return rpLoad(T,x)}
 async function rpEnd(noLoad){
   rpStop();rpTok++;rpPick=false;$('rpD').hidden=true;
   if(RP){const s=rpSaved;S.rpT=RP.T;save();RP=null;rpSaved=null;
