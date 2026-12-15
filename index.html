@@ -3018,14 +3018,16 @@ function patWc(cc,out){
   for(const s of[tL,bL,tS,bS]){
     if(s.bP!==null){const sl=(s.bP-s.aP)/(s.bB-s.aB),lv=lineAt(s,L);
       // 안 그리는 후보선: 지금 가격에서 평소 봉 길이의 10배보다 먼 선, 봉 하나에 0.12배보다 가파른 선
-      if(Math.abs(lv-cL)<=P.farX*ra0&&Math.abs(sl)<=P.steepX*ra0)out.L.push({i1:s.aB,p1:s.aP,i2:s.bB,p2:s.bP,col:WCC.cand,dash:[2,4],a:s.big?.8:.55,w:s.big?2:1,ext:true});
+      // (12/16) 선을 안 그리면 이름표도 안 붙임 — 전에는 선 없이 '웻지 후보선' 이름표만 허공에 떠 있었음(형 캡처 12/16 0시)
+      if(Math.abs(lv-cL)<=P.farX*ra0&&Math.abs(sl)<=P.steepX*ra0){
+      out.L.push({i1:s.aB,p1:s.aP,i2:s.bB,p2:s.bP,col:WCC.cand,dash:[2,4],a:s.big?.8:.55,w:s.big?2:1,ext:true});
       const df=s.d*((s.d>0?cc[L].h:cc[L].l)-lv),st=df>tolL?'후보선 넘음':df>=-tolL?'후보선 닿음':'웻지 후보선';
       const f=(s.d>0?'웻지 천장':'웻지 바닥')+' 후보선 ('+(s.big?'넓게':'좁게')+') — '+(s.d>0?'위로 밀기 1·2번 고점':'아래로 밀기 1·2번 저점')+'을 이은 선'
         +'\n두 번 반전하면 바로 선을 긋고, 다음에 닿을 때 반전하는지 지켜본다 (24B-9·10)'
         +'\n선을 살짝 넘으면 클라이맥스 — 거기서 반전하면 스윙 확률↑ · 못 미치고 신호봉이 나쁘면 2번째 반전을 기다림'
         +'\n세 번째 밀기가 확정돼야 웻지 — 아직 웻지 아님. 좁은 채널·강한 추세에서는 80%가 깃발 (24강)'
         +'\n진입 신호 아님 — 반전 신호봉을 직접 확인';
-      out.B.push({i:L+4,p:lineAt(s,L+4),short:st,full:st+'\n'+f,cat:'wc',col:colOf(s),sty:'right',key:'wc|live|'+s.d+(s.big?'L':'S'),nudge:true})}
+      out.B.push({i:L+4,p:lineAt(s,L+4),short:st,full:st+'\n'+f,cat:'wc',col:colOf(s),sty:'right',key:'wc|live|'+s.d+(s.big?'L':'S'),nudge:true})}}
     if(shown(s)){const sl=(s.dY2-s.dY1)/(s.dX2-s.dX1);
       if(Math.abs(sl)<=P.steepX*ra0){const e=Math.min(s.dEnd===null?s.dX2+P.doneLen:s.dEnd,L);out.L.push({i1:s.dX1,p1:s.dY1,i2:e,p2:s.dY2+sl*(e-s.dX2),col:WCC.done,a:.65,w:1})}}}
   const dLab=(s,short,full)=>out.B.push({i:s.dX2,p:s.dPv+s.d*.3*ra0,short,full,cat:'wc',col:colOf(s),sty:s.d>0?'above':'below',key:'wc|'+s.dX2+'|'+s.d+'|'+short,nudge:true});
