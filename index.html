@@ -194,6 +194,10 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .pbar button{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:#d1d4dc;display:flex;align-items:center;justify-content:center}
 .pbar button:active,.pbar button:hover{background:#2a2e39}
 .pbar button.on{color:#2962ff;background:#2962ff22}
+/* (12/15) 감추기 옵션 (트레이딩뷰 왼쪽 막대의 눈) */
+.hidm{position:absolute;z-index:46;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:5px 0;box-shadow:0 8px 24px #000a;min-width:210px}.hidm[hidden]{display:none}
+.hidm .hh{color:#787b86;font-size:12px;padding:4px 14px 6px}.hidm button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#d1d4dc;padding:7px 14px;text-align:left;cursor:pointer;font-size:13px}.hidm button:hover{background:#2a2e39}.hidm button .ck{width:14px;color:#2962ff;font-weight:700}
+#hidOn.hid{color:#f5a623!important;background:#f5a62322!important}
 .pbar button svg{display:block}
 .pbar .dgrip{width:14px;height:28px;display:flex;align-items:center;justify-content:center;color:#5d606b;cursor:grab;touch-action:none}
 .pbar .dsep{width:1px;height:18px;background:#363a45;margin:0 2px}
@@ -368,7 +372,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div></div></div>
+  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -536,7 +540,7 @@ const HT={};let htKey='';   // 상위·하위 시간봉 캔들 (Multi EMA용) {b
 // 자동선의 상위 시간봉 선에 필요한 시간봉 (12/15)
 const alHtfNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.htf!=='off'?['4H','1H'].filter(tf=>(S.alA.htf==='both'||S.alA.htf===tf)&&TFMS[tf]>TFMS[S.bar]):[];
 async function loadHT(full){
-  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf),...alHtfNeed()])],key=S.inst;
+  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed()])],key=S.inst;
   if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;full=true}
   for(const tf of need){try{
     if(full||!HT[tf]){const a=await getK(tf,3);if(RP)return;HT[tf]=a}
@@ -712,11 +716,11 @@ function draw(){
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),W,PB()-PT());ctx.clip();
   // 익절·진입·손절
   const r=calc();
+  if(!HIDE.p){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
   if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
-  if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');
-  drawPaths();
-  drawTLs();
+  if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');}
+  if(!HIDE.d){drawPaths();drawTLs()}
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
@@ -788,7 +792,7 @@ function ind(){   // 지표 계산 (캔들이 바뀔 때만)
   const vw=new Array(C.length).fill(null);{let d=null,pv=0,vv=0;for(let i=0;i<C.length;i++){const x=C[i],dd=Math.floor(x.t/864e5);if(dd!==d){d=dd;pv=0;vv=0}const tp=(x.h+x.l+x.c)/3;pv+=tp*x.vb;vv+=x.vb;vw[i]=vv?pv/vv:tp}}
   // Multi EMA — 다른 시간봉이면 그 봉 캔들로 계산해서, 차트 봉이 끝나는 시각까지 마감된 봉 값
   const em=EMAS.filter(x=>x.on).map(x=>{
-    if(x.tf===S.bar)return{...x,v:emaOf(cl,x.n)};
+    if(x.tf===S.bar||x.tf==='chart'||!TFMS[x.tf])return{...x,v:emaOf(cl,x.n)};   // '차트' = 지금 차트 시간봉
     const A=HT[x.tf];if(!A||!A.length)return{...x,v:null};
     const E=emaOf(A.map(q=>q.c),x.n),hm=TFMS[x.tf]||3e5,v=new Array(C.length).fill(null);let j=-1;
     for(let i=0;i<C.length;i++){const tc=C[i].t+bm;while(j+1<A.length&&A[j+1].t+hm<=tc)j++;v[i]=i===C.length-1?E[E.length-1]:j>=0&&(hm<=bm||A[j].t+hm===tc)?E[j]:null}
@@ -805,13 +809,14 @@ function drawOverlays(){   // 가격 창 위 선: VWAP, EMA
   const line=(L,col,w,pts)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();let st=false;
     for(let i=Math.max(0,b-(pts?8:1));i<=Math.min(C.length-1,e+(pts?8:1));i++){const v=L[i];if(v==null){if(!pts)st=false;continue}const x=idxToX(i),y=pToY(v);
       st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true}ctx.stroke();ctx.lineWidth=1};
-  if(I.vw&&!S.hid.vwap)line(I.vw,S.ip.vwc||'#b39ddb',1);
-  if(!S.hid.ema)for(const x of I.em)if(x.v)line(x.v,x.c,1.5,x.pts);
+  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',1);
+  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,1.5,x.pts);
   ctx.restore();
 }
 function paneLabel(y){for(const p of PANES)if(y>=p.y0&&y<p.y1)return p.f(y);return comma(rt(yToP(y)))}
 /* ---------- 지표 범례·창 버튼 (트레이딩뷰: 범례에 눈·설정·삭제, 창 오른쪽 위에 위로·아래로·삭제·접기·최대화) ---------- */
 let LEG=[],PBTN=[],legHov=null,legPin=null,paneHov=null;
+const HIDE={d:false,i:false,p:false},hidK=k=>HIDE.i||!!S.hid[k];   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임)
 const INAME={vol:'거래량',vwap:'VWAP',ema:'Multi EMA',rsi:'RSI',macd:'MACD'},IFLAG={vol:'iVol',vwap:'iVwap',ema:'iEma',rsi:'iRsi',macd:'iMacd'},P2I={v:'vol',rsi:'rsi',macd:'macd'};
 function icon(kind,x,y,on){   // 18x18 단추 안 아이콘
   ctx.save();ctx.strokeStyle=on===false?'#5d606b':'#d1d4dc';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';const cx=x+9,cy=y+9;ctx.beginPath();
@@ -827,7 +832,7 @@ function btn(x,y,kind,on,rec){ctx.fillStyle='#1e222d';ctx.strokeStyle='#363a45';
 // 범례 한 줄: 이름·값, 마우스를 올리거나 (폰) 누르면 눈·설정·삭제 단추
 const LGF='500 12px system-ui,"Segoe UI","Malgun Gothic",sans-serif',LGT='#c9ccd3';   // 범례 글꼴·이름 색 (12/15 또렷하게)
 function legendK(k,x,y,parts){
-  ctx.font=LGF;ctx.textBaseline='middle';ctx.textAlign='left';const hid=!!S.hid[k],act=legHov===k||legPin===k;let xx=x;
+  ctx.font=LGF;ctx.textBaseline='middle';ctx.textAlign='left';const hid=hidK(k),act=legHov===k||legPin===k;let xx=x;
   const w=parts.reduce((a,[t])=>a+ctx.measureText(t).width+6,0);
   if(act){ctx.fillStyle='rgba(30,34,45,.9)';ctx.strokeStyle='#2962ff';rr(x-4,y-10,w+4+(3*22)+6,20,4);ctx.fill();ctx.stroke()}
   else{ctx.fillStyle='rgba(13,15,19,.86)';rr(x-4,y-10,w+2,20,3);ctx.fill()}   // 12/14 글자 뒤 옅은 바탕 — 선·상자 위에서도 읽히게
@@ -875,7 +880,7 @@ function drawPanes(li){
     if(nI){const r=[];btn(6,y-10,fold?'chevD':'chevU',true,r);let x1=26;if(fold){ctx.font=LGF;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=LGT;ctx.fillText(String(nI),30,y);x1=42}
       LEG.push({k:'fold',x0:6,y0:y-10,x1,y1:y+10,b:[{x0:6,y0:y-10,x1,y1:y+10,kind:'fold'}]})}}
   paneBtns('p',Lp.y0+(Lp.col?0:0));
-  for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=!!S.hid[ik];
+  for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=hidK(ik);
     if(pk==='v'){
       let m=0;for(let i=b;i<=e;i++)m=Math.max(m,C[i].v||0);for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,l.a.p*1.05);vMax=m||1;
       vInv=y=>(Bt-2-y)/(h-8)*vMax;
@@ -1002,7 +1007,7 @@ function openInd(k){
   else if(k==='rsi')h=num('RSI 길이','rsi',ip.rsi);
   else if(k==='macd')h=num('패스트 길이','mf',ip.mf)+num('슬로우 길이','ms',ip.ms)+num('시그널 길이','msig',ip.msig);
   else if(k==='vwap')h=`<div class="tr"><span>선 색</span><input type="color" data-ip="vwc" value="${ip.vwc}"></div><div class="tr" style="color:#9598a1">세션(한국 09:00 리셋), (고+저+종)/3</div>`;
-  else if(k==='ema')h=EMAS.map((x,i)=>`<div class="tr"><input type="checkbox" data-em="${i}" data-ef="on" ${x.on?'checked':''}><select data-em="${i}" data-ef="tf">${['1m','5m','15m','30m','1H'].map(t=>`<option value="${t}" ${x.tf===t?'selected':''}>${t.replace('m','분').replace('1H','1시간')}</option>`).join('')}</select><input type="number" min="1" step="1" data-em="${i}" data-ef="n" value="${x.n}" style="width:56px"><input type="color" data-em="${i}" data-ef="c" value="${x.c}"></div>`).join('')
+  else if(k==='ema')h=EMAS.map((x,i)=>`<div class="tr"><input type="checkbox" data-em="${i}" data-ef="on" ${x.on?'checked':''}><select data-em="${i}" data-ef="tf">${['chart',...Object.keys(TFMS)].map(t=>`<option value="${t}" ${x.tf===t?'selected':''}>${t==='chart'?'차트':TFL[t]}</option>`).join('')}</select><input type="number" min="1" step="1" data-em="${i}" data-ef="n" value="${x.n}" style="width:56px"><input type="color" data-em="${i}" data-ef="c" value="${x.c}"></div>`).join('')
     +'<button class="imb" id="emAdd">+ EMA 추가</button>';
   const snap=JSON.stringify(S.ip);
   m.innerHTML=`<div class="imh">${INAME[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
@@ -2049,6 +2054,17 @@ if(!PANE){
   $('fig').addEventListener('pointerdown',()=>hubSend({t:'act'}),true);
   setTimeout(()=>hubSend({t:'hello'}),300);
 }
+// 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
+function paintHid(){const any=HIDE.d||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
+  $('hidOn').title=any?'감추기 옵션 — 지금 숨김: '+[HIDE.d&&'드로잉',HIDE.i&&'인디케이터',HIDE.p&&'진입·손절선'].filter(Boolean).join('·'):'감추기 옵션 — 드로잉·인디케이터·진입·손절선'}
+function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.i&&HIDE.p;
+  const it=(k,t,on)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span>${t}</button>`;
+  m.innerHTML='<div class="hh">감추기 옵션</div>'+it('d','드로잉 숨기기',HIDE.d)+it('i','인디케이터 숨기기',HIDE.i)+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all);
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;if(k==='a'){const v=!(HIDE.d&&HIDE.i&&HIDE.p);HIDE.d=HIDE.i=HIDE.p=v}else HIDE[k]=!HIDE[k];paintHid();draw();m.hidden=true});
+  m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+  let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
+$('hidOn').onclick=e=>{e.stopPropagation();openHid()};paintHid();
+document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
 function splitBar(b){if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
 /* ---------- (12/15) 십자선 ⊕ 메뉴 · 가기 · 지표 템플릿 (트레이딩뷰처럼) ---------- */
 function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p',a:q,b:q,c:S.hStyle.c,w:S.hStyle.w,d:S.hStyle.d};if(al)o.al=true;
@@ -2120,7 +2136,7 @@ async function rpWin(id,bar,from,to){
   return[...m.values()].sort((a,b)=>a.t-b.t)}
 // 보이는 마지막 봉을 화면 x 자리에 놓는 off 값 (왼쪽 30%보다 왼쪽에서는 시작 안 함)
 const rpOffAt=x=>clampOff(1-(plotW()-barW/2-Math.max(plotW()*.3,Math.min(plotW()-barW/2-barW*3,x)))/barW);
-const rpHT=()=>[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar).map(x=>x.tf),...alHtfNeed()])];
+const rpHT=()=>[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed()])];
 async function rpLoad(T,x){
   const tok=++rpTok,id=S.inst,bar=S.bar,bm=TFMS[bar],tfs=rpHT();T=Math.min(T,Date.now());
   const from=Math.floor(T/bm)*bm-(RPW+RPB)*bm,to=Math.floor(T/bm)*bm+RPB*bm;
@@ -2621,7 +2637,7 @@ function alCur(){
 }
 const alFbKey=L=>S.inst+'|'+L.key;
 function drawAuto(){
-  if(S.hid.bAl)return;const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
+  if(hidK('bAl'))return;const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   const fiX=x=>C.length-1-off-(plotW()-barW/2-x)/barW,placed=[];
   // 이름표: 선 위 → 겹치면 선 아래 → 그래도 겹치면 왼쪽으로 밈
@@ -2969,7 +2985,7 @@ function patWc(cc,out){
     else{if(shown(b))dLab(b,b.dTx,b.dTip);if(shown(s))dLab(s,s.dTx,s.dTip)}}}
 function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri+S.pat.wc+S.pat.sdt;
   if(patCache.k!==k){let r=null;try{r=patCalc(C.slice(0,-1))}catch(e){console.log('패턴 계산 오류',e)}patCache={k,r}}return patCache.r}
-function drawPat(){if(S.hid.bPat)return;const R=patCur();if(!R)return;const pw=plotW();
+function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   for(const L of R.L){let x1=idxToX(L.i1),y1=pToY(L.p1),x2=idxToX(L.i2),y2=pToY(L.p2);
     if(L.ext&&x2!==x1){const s=(y2-y1)/(x2-x1);y2=y2+s*(pw-x2);x2=pw}
@@ -3035,7 +3051,7 @@ function ssCur(){
   if(ssCache.k!==k){let r=null;try{r=ssCalc(C.slice(0,-1),SSH.k===dk?SSH.a:null)}catch(e){console.log('장 시간 계산 오류',e)}ssCache={k,r}}return ssCache.r}
 const ssPB=b=>b>=24?'98%':b>=18?'90%':b>=12?'84%':b>=6?'67%':'31%',ssPR=b=>b>=80?'99.9%':b>=18?'90%':b>=12?'70%':b>=6?'50%':'20%';
 const SSTIP={7:'7번 봉 — 6번 봉 마감 때 고점·저점 중 하나가 생겼을 확률 브룩스 50% · BTC 67%. 7번 봉은 지표 발표로 촉매가 되기 쉬움',12:'12번 봉 = 첫 1시간 — 고점·저점이 이미 생겼을 확률 브룩스 70% · BTC 84%',18:'18번 봉 = 90분 — 브룩스 90% · BTC 90%. 18번 봉까지 뚜렷한 추세가 없으면 곧 시작될 가능성, 강한 돌파나 반전을 찾는 자리 (48D-18)',24:'24번 봉 = 첫 2시간 끝 — 이제 하루 중간 (스윙 시작 확률 50%, 채널·거래범위 많음)',40:'40번 봉 = 하루 한가운데 — 반전이 자주 나오는 자리(셋업 사전 P16 #72), 중반 끝의 지지·저항(시가) 시험을 봄 (48H-3)',55:'55번 봉 = 마지막 2시간 시작 — 스윙 시작 확률 80%, 마지막 1시간은 시간이 위험'};
-function drawSs(){if(S.hid.bSs)return;const R=ssCur();if(!R)return;const pw=plotW(),top=PT(),bot=PB();
+function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=plotW(),top=PT(),bot=PB();
   ctx.save();ctx.beginPath();ctx.rect(0,top,pw-2,bot-top);ctx.clip();ctx.setLineDash([]);
   // 이름표: 평소에는 짧게, 마우스(폰은 십자선)를 대거나 눌러 고정하면 전체 안내. ax·ay = 기준점에서 어느 쪽으로 붙일지
   const lb=(x,y,short,full,key,ax,ay,plain)=>{const open=S.ss.full||patPin.has(key)||patHov===key;ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
@@ -3104,7 +3120,7 @@ function rngCalc(cc){
     return{...b,short,full:short+(st?'\n'+st:'')+'\n상단·하단은 정확한 선이 아니라 대략의 자리 (강의: 결코 명확하지 않다)\n위·아래 돌파 확률은 50:50, 돌파 시도의 80%는 실패'}})}
 function rngCur(){if(S.rng.on!=='1'||C.length<62)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length;
   if(rngCache.k!==k){let r=null;try{r=rngCalc(C.slice(0,-1))}catch(e){console.log('거래범위 계산 오류',e)}rngCache={k,r}}return rngCache.r}
-function drawRng(){if(S.hid.bRng)return;const R=rngCur();if(!R)return;const pw=plotW(),col='#b39ddb';
+function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw=plotW(),col='#b39ddb';
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   for(const b of R){const x0=idxToX(b.s)-barW/2,x1=b.done?idxToX(b.end)+barW/2:Math.min(pw,idxToX(C.length-1)+barW*3),y0=pToY(b.top),y1=pToY(b.bot);
     if(x1<0||x0>pw)continue;const a=b.done?.45:1;
@@ -3163,7 +3179,7 @@ function gapCalc(cc){
   return{G,M}}
 function gapCur(){if(S.gap.on!=='1'||C.length<62)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.gap.bp+S.gap.mic+S.gap.mag;
   if(gapCache.k!==k){let r=null;try{r=gapCalc(C.slice(0,-1))}catch(e){console.log('갭 계산 오류',e)}gapCache={k,r}}return gapCache.r}
-function drawGap(){if(S.hid.bGap)return;const R=gapCur();if(!R)return;const pw=plotW(),UP='#26c6da',DN='#ec6fa0';
+function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw=plotW(),UP='#26c6da',DN='#ec6fa0';
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||patPin.has(key),hov=patHov===key,lines=(full||hov?fullT:short).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
@@ -3178,7 +3194,7 @@ function drawGap(){if(S.hid.bGap)return;const R=gapCur();if(!R)return;const pw=p
   for(const m of R.M){const x=idxToX(m.i);if(x<-20||x>pw+20)continue;lab(x,pToY(m.p),m.dir>0?'below':'above','MAG',m.full,'mag|'+C[m.i].t,'#ffa726')}
   ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
-  if(S.hid.bCnt||S.cnt.side==='off'||C.length<CNT_REF+5)return;
+  if(hidK('bCnt')||S.cnt.side==='off'||C.length<CNT_REF+5)return;
   const z=C[C.length-1],k=S.inst+S.bar+z.t+'|'+C.length+'|'+z.h+'|'+z.l;if(cntCache.k!==k)cntCache={k,r:cntCalc(C)};
   const R=cntCache.r;if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textAlign='center';ctx.textBaseline='middle';
