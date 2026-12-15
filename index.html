@@ -323,7 +323,7 @@ body.lay-col .rpb.fl{bottom:34px}
 body.side-hid .side,body.side-hid .split{display:none!important}
 /* (12/15) 차트 분할 */
 #figs{flex:1;display:grid;gap:4px;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-#figs>.fig{min-height:0;min-width:0}#figs>iframe{width:100%;height:100%;min-height:0;min-width:0;border:1px solid var(--line);border-radius:10px;background:#0f0f0f;display:block}
+#figs>.fig{min-height:0;min-width:0}html:not(.pane) #figs{min-height:170px}#figs>iframe{width:100%;height:100%;min-height:0;min-width:0;border:1px solid var(--line);border-radius:10px;background:#0f0f0f;display:block}
 #figs.l2v,#figs.l3,#figs.l4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#figs.l2h,#figs.l3,#figs.l4{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}#figs.l3>.fig{grid-row:1/3}
 #figs:not(.l1)>.act{border-color:#2962ff!important}
 #splitBtn.on{border-color:var(--en);color:var(--en)}#splitBtn svg{display:block}
@@ -1896,6 +1896,10 @@ window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.qcPr
   const t=(d.res||[]).filter(x=>!x.skip).map(x=>x.how==='nav'||x.how==='inject'?nm(x)+' 화면 여는 중':nm(x)+(x.ok?' '+x.qty+' 채움':' ⚠ '+((x.msgs||[])[0]||'확인 필요')));
   msg('프랍: '+t.join(' · ')+' — 값 확인 후 주문 버튼은 직접')});
 $('sendProp').onclick=sendProp;
+/* (12/15) 폰: 아래쪽 '설정'을 누르면 열리긴 해도 내용이 화면 밖(아래)이라 안 열린 것처럼 보였음 → 열면 그 칸 머리가 화면 위쪽으로 오게 내려 줌 */
+document.querySelectorAll('.side details').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;
+  requestAnimationFrame(()=>{const r=d.getBoundingClientRect(),sc=d.closest('.side'),box=getComputedStyle(sc).overflowY==='auto'?sc.getBoundingClientRect():{top:0,bottom:innerHeight};
+    if(r.top>box.top+(box.bottom-box.top)*.4)d.scrollIntoView({block:'start',behavior:'smooth'})})}));
 function paintBars(){document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x.dataset.b===S.bar));const m=$('barMore'),q=['1m','5m','15m'].includes(S.bar);m.classList.toggle('on',!q);m.value=q?'':S.bar;m.options[0].textContent=q?'▾':'▾'}
 async function setBar(b){if(!TFMS[b])return;S.bar=b;save();paintBars();if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw();if(typeof splitBar==='function')splitBar(b)}
 document.querySelectorAll('#bars button').forEach(bt=>{bt.onclick=()=>setBar(bt.dataset.b)});$('barMore').onchange=()=>{const v=$('barMore').value;if(v)setBar(v);else paintBars()};
