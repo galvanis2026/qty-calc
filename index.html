@@ -210,7 +210,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .pbar.dock .dgrip,.pbar.dock .dsep{flex:none}
 /* 12/11: 작도 즐겨찾기가 크기 조절 손잡이를 가리지 않게 — 툴바는 왼쪽, 손잡이는 오른쪽에 자리 따로 (좁으면 버튼이 줄어듦) */
 .split.dock{position:relative;height:36px!important;justify-content:flex-start;gap:10px;padding-right:8px}
-.split.dock::after{flex:none;margin-left:auto}
+.split.dock::after{flex:none;margin-left:auto}@media (pointer:coarse){body.is-row .split{width:26px!important}body.is-row .split::after{width:6px;height:56px}body:not(.is-row) .split:not(.dock){height:24px}}
 .pbar [hidden]{display:none!important}
 #pSty{width:28px}
 #pSty i{display:block;width:16px;height:var(--sw,3px);border-radius:3px;background:var(--sc,#e2c044)}
@@ -2005,7 +2005,7 @@ const wide=matchMedia('(min-width:720px)');
 const isRow=()=>S.scr==='row'||(S.scr!=='col'&&wide.matches);   // 좌우 배치인지 (설정 '화면 배치' + 화면 너비)
 function applySize(){
   const side=document.querySelector('.side'),fig=$('figs');
-  document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');
+  document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');document.body.classList.toggle('is-row',isRow());
   side.style.width='';fig.style.flex='';fig.style.height='';
   if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
   else if(S.figH&&(calcOpen||S.scr==='col')){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
@@ -2023,6 +2023,9 @@ wide.addEventListener('change',()=>placeDT());
   const end=()=>{if(!drag)return;drag=false;sp.classList.remove('on');save()};
   sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
   sp.addEventListener('dblclick',e=>{if(e.target.closest('#dtb'))return;if(isRow())delete S.sideW;else delete S.figH;save();applySize()});
+  // (12/15) 폰: 손가락으로 누르면 크롬이 '누를 수 있는 것'(옆의 익절 선택칸 등)으로 터치를 옮겨 버려서 막대를 못 잡았음
+  //  → 막대도 누를 수 있는 것으로 표시(빈 click/mousedown)하고, 터치 화면에서는 막대를 넓게
+  sp.addEventListener('click',()=>{});sp.addEventListener('mousedown',()=>{});
 }
 // (12/15) 오른쪽 칸 접기·펴기 (S.sideHid) — 좌우·위아래 어느 배치든 차트만 남김
 function setSideHid(v){S.sideHid=v?1:0;save();document.body.classList.toggle('side-hid',!!v);$('sideBtn').classList.toggle('on',!!v);$('sideBtn').textContent=v?'◧':'◨';requestAnimationFrame(()=>{try{resize();placeDT();if(typeof placeBar==='function')placeBar()}catch(e){}})}
