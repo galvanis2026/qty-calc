@@ -186,6 +186,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 #calcBox[hidden]{display:none}
 #calcT.on{border-color:var(--en);color:var(--en)}
 #rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
+.rcard.low{top:auto;transform:none;padding:4px 8px;border-radius:10px;box-shadow:0 4px 14px #0009}.rcard.low .rct b{font-size:14px}.rcard.low .rtag{display:none}.rcard.low .rct button{width:24px;height:22px;font-size:14px}.rcard.low #rcMsg{font-size:12px;margin:1px 0 0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rcard.low .rcHint{display:none}
 .gort{position:absolute;right:76px;bottom:34px;width:28px;height:26px;border-radius:6px;border:1px solid #3a3d45;background:#1e222de6;color:#d1d4dc;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.gort:hover{background:#2a2e39;color:#fff}
 .gort[hidden]{display:none}
 .abtn{position:absolute;right:0;bottom:0;width:62px;height:24px;border:0;border-left:1px solid #2a2b30;border-top:1px solid #2a2b30;background:#0f0f0f;color:#5d606b;font-size:12px;font-weight:700}
@@ -461,7 +462,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     </details>
   </div>
   <div class="alb" id="alBox" hidden></div>
-  <div class="rcard" id="rcard" hidden><div class="rct"><span class="rtag">레이더</span><b id="rcSym"></b><span class="lbl" id="rcTime"></span><button id="rcX" aria-label="닫기">✕</button></div><div id="rcMsg"></div><div class="lbl" style="font-size:12px">누르면 차트가 이 종목으로 바뀌어요</div></div>
+  <div class="rcard" id="rcard" hidden><div class="rct"><span class="rtag">레이더</span><b id="rcSym"></b><span class="lbl" id="rcTime"></span><button id="rcX" aria-label="닫기">✕</button></div><div id="rcMsg"></div><div class="lbl rcHint" style="font-size:12px">누르면 차트가 이 종목으로 바뀌어요</div></div>
 
   <details>
     <summary>설정</summary>
@@ -3767,9 +3768,19 @@ function notify(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
   $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':r.st==='ln'?'#00838f':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':r.st==='ln'?'#00bcd4':'#e5191f');
-  $('rcard').hidden=false;try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
+  $('rcard').hidden=false;rcPlace();try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
+// 알림 카드 자리 (12/16 형): 차트 바로 아래, 작도 도구줄 오른쪽 빈칸에 작게. 빈칸이 좁으면(160px 미만) 차트 안 오른쪽 아래(시간축 위)에
+//   차트가 화면 밖으로 스크롤돼 있으면 화면 아래쪽에 붙임. 분할 화면이면 첫 칸 기준
+function rcPlace(){const c=$('rcard');if(c.hidden)return;const f=$('fig');if(!f){c.classList.remove('low');return}
+  const F=f.getBoundingClientRect(),d=$('dtb'),D=d&&d.offsetParent?d.getBoundingClientRect():null,vh=innerHeight;c.classList.add('low');
+  const ins=D&&D.bottom<=F.bottom+2,rEdge=F.right-(ins?62:0),room=D?rEdge-D.right-12:0;   // 도구줄이 차트 안(PC)이면 가격축은 비킴
+  let L,W,top;
+  if(D&&room>=160){W=Math.min(room,420);L=D.right+8;c.style.width=W+'px';c.style.left=L+'px';const h=c.offsetHeight;top=ins?D.bottom-h:D.top}   // 도구줄 오른쪽 빈칸
+  else{W=Math.min(300,F.width-80);L=rEdge-W-(ins?0:62);c.style.width=W+'px';c.style.left=Math.max(4,L)+'px';const h=c.offsetHeight;top=(D&&ins?D.top:F.bottom-30)-h-4}   // 빈칸이 좁으면 도구줄(시간축) 바로 위 오른쪽
+  c.style.top=Math.max(4,Math.min(vh-c.offsetHeight-6,top))+'px';c.style.bottom='auto'}
+addEventListener('resize',rcPlace);addEventListener('scroll',rcPlace,{passive:true});
 $('rcard').onclick=e=>{if(e.target===$('rcX')){$('rcard').hidden=true;return}$('rcard').hidden=true;if(rcId)pick(rcId)};
 $('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=String(S.rad.minC);$('rMinS').value=String(S.rad.minS);$('rCorr').value=String(S.rad.shr);$('rRngX').value=String(S.rad.rngX);$('rExc').value=(S.rad.exc||[]).join(', ');$('rVol').value=S.rad.vol;$('rRng').value=S.rad.rng;$('rFix').value=S.rad.fixed.join(', ');
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
