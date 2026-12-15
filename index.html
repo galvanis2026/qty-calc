@@ -29,6 +29,11 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .seg{display:flex;background:#11141a;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
+/* (12/15) 지표 메뉴 탭·템플릿 */
+.imtab{display:flex;gap:4px;background:#131722;border-radius:7px;padding:3px;margin:-2px 0 10px}.imtab button{flex:1;height:28px;border:0;border-radius:5px;background:transparent;color:#9598a1;font-weight:600;cursor:pointer}.imtab button.on{background:#2a2e39;color:#fff}
+.tplsv{display:flex;gap:6px;margin-bottom:10px}.tplsv input{flex:1;min-width:0;height:30px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#d1d4dc;padding:0 8px}.tplsv button{height:30px;padding:0 10px;border-radius:6px;border:1px solid #2962ff;background:#2962ff33;color:#fff;cursor:pointer;white-space:nowrap}
+.tplh{color:#787b86;font-size:12px;margin:2px 0 6px}.tplr{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}.tpla{flex:1;text-align:left;background:#131722;border:1px solid #2a2e39;border-radius:6px;color:#d1d4dc;padding:6px 8px;cursor:pointer;max-width:300px}.tpla:hover{border-color:#2962ff}.tpla b{display:block;font-size:13px}.tpla small{display:block;color:#787b86;font-size:11.5px;line-height:1.4;margin-top:2px}
+.tplx{width:auto;min-width:30px;border:1px solid #2a2e39;border-radius:6px;background:#131722;color:#9598a1;cursor:pointer;padding:0 6px}.tplx.on{border-color:#e5484d;color:#ff6b70}
 #barMore{height:30px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600;padding:0 4px;max-width:70px;cursor:pointer}#barMore.on{background:#2a2f3a;color:var(--ink)}#barMore option{background:#1a1d24;color:#d1d4dc}
 .sym{height:30px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px;font-weight:700}
 .picker{display:none;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
@@ -98,7 +103,16 @@ summary{color:var(--dim);padding:4px 0}
 .split::after{content:'';width:44px;height:5px;border-radius:3px;background:#3a3f4a}
 .split.on::after{background:var(--en)}
 .zb{position:absolute;left:6px;bottom:30px;display:flex;gap:4px}
-.zb button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#181b22cc;color:var(--ink);font-size:16px;line-height:1;padding:0}
+.zb button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#181b22cc;color:var(--ink);font-size:16px;line-height:1;padding:0}.gdb{position:absolute;left:3px;bottom:2px;width:24px;height:22px;border-radius:5px;border:0;background:#0f0f0f;color:#9598a1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:5}.gdb:hover{background:#2a2e39;color:#fff}
+/* (12/15) 가기 창 (트레이딩뷰 '가기'의 날짜 탭) */
+.god{position:absolute;left:6px;bottom:30px;z-index:40;background:#1e222d;border:1px solid #363a45;border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px;width:250px}.god[hidden]{display:none}
+.godh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.godh b{font-size:14px}.godh button{background:none;border:0;color:#9598a1;font-size:15px;cursor:pointer}
+.godr{display:flex;gap:6px}.godr input{flex:1;min-width:0;height:32px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#d1d4dc;padding:0 6px;color-scheme:dark}
+.godb{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}.godb button{height:30px;padding:0 14px;border-radius:6px;border:1px solid #4a4e59;background:transparent;color:#d1d4dc;cursor:pointer}.godb .pri{background:#d1d4dc;color:#131722;border-color:#d1d4dc;font-weight:700}
+/* (12/15) 십자선 ⊕ 메뉴 */
+.pxm{position:absolute;z-index:45;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:5px 0;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px;min-width:270px}.pxm[hidden]{display:none}
+.pxm button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#d1d4dc;padding:7px 14px;text-align:left;cursor:pointer;font-size:13px}.pxm button:hover{background:#2a2e39}
+.pxm .ic{width:18px;text-align:center;color:#b2b5be}.pxm .kb{margin-left:auto;color:#787b86;font-size:11.5px;padding-left:16px}.pxm hr{border:0;border-top:1px solid #363a45;margin:5px 0}
 .tpt{width:100%;height:34px;margin-top:6px;border-radius:8px;border:1px dashed #2f5a3e;background:transparent;color:var(--tp);font-size:14px;font-weight:700}
 .tps[hidden]{display:none}
 @media (min-width:720px){.wrap{max-width:none}.main{flex-direction:row;gap:0}.split{width:16px;height:auto;cursor:col-resize}.split::after{width:5px;height:44px}.side{width:360px;overflow:auto}.side .rows{margin-top:0}
@@ -172,7 +186,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 #calcBox[hidden]{display:none}
 #calcT.on{border-color:var(--en);color:var(--en)}
 #rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
-.gort{position:absolute;right:70px;bottom:76px;width:30px;height:30px;border-radius:50%;border:1px solid #3a3d45;background:#1e2026e6;color:#d1d4dc;font-size:18px;line-height:1;padding:0 0 3px}
+.gort{position:absolute;right:76px;bottom:34px;width:28px;height:26px;border-radius:6px;border:1px solid #3a3d45;background:#1e222de6;color:#d1d4dc;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.gort:hover{background:#2a2e39;color:#fff}
 .gort[hidden]{display:none}
 .abtn{position:absolute;right:0;bottom:0;width:62px;height:24px;border:0;border-left:1px solid #2a2b30;border-top:1px solid #2a2b30;background:#0f0f0f;color:#5d606b;font-size:12px;font-weight:700}
 .abtn.on{color:#2962ff}
@@ -354,7 +368,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goRT" class="gort" hidden aria-label="최신 봉으로">»</button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div></div></div>
+  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
 
@@ -529,16 +543,23 @@ async function loadHT(full){
     else{const a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${tf}&limit=2`));if(RP)return;mergeK(HT[tf],a);if(HT[tf].length>1000)HT[tf]=HT[tf].slice(-1000)}
   }catch(e){}}
 }
+// (12/15) 지난 봉 더 불러오기 — '가기'로 먼 날짜에 가거나 차트를 왼쪽 끝까지 끌면. 최대 2만 봉, 2초 새로고침이 앞쪽을 잘라내지 않게 cMax를 늘림
+let cMax=1000,oldBusy=false;
+async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBusy=true;const inst=S.inst,bar=S.bar;let added=0;
+  try{for(let k=0;k<(pages||1);k++){if(untilT!=null&&C[0].t<=untilT)break;if(C.length>=20000)break;
+    const a=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${C[0].t}`));
+    if(inst!==S.inst||bar!==S.bar||RP)return 0;const f=C[0].t,add=a.filter(x=>x.t<f);if(!add.length)break;C=add.concat(C);added+=add.length;cMax=Math.max(cMax,C.length+20)}}
+  catch(e){}finally{oldBusy=false}return added}
 async function loadCandles(full){
   if(RP)return full?rpLoad(RP.T):rpPoll();
-  if(full){const a=await getK(S.bar,3);if(RP)return;C=a}
+  if(full){const a=await getK(S.bar,3);if(RP)return;C=a;cMax=1000}
   else{
     const arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${S.bar}&limit=3`));if(RP)return;
     // 빠진 봉이 있으면(창이 가려졌거나 PC가 잠들었던 동안) 전체를 다시 받아 빈틈을 메움
     if(C.length&&arr.length&&arr[0].t>C[C.length-1].t)return loadCandles(true);
     mergeK(C,arr);
   }
-  if(C.length>1000)C=C.slice(-1000);
+  if(C.length>cMax)C=C.slice(-cMax);
   await loadHT(full);if(RP)return;
   {const p0=last;last=C.length?C[C.length-1].c:0;if(!full)try{hAlerts(p0,last)}catch(e){}}$('last').textContent=last?comma(last):'—';
 }
@@ -546,7 +567,7 @@ async function loadCandles(full){
 /* ---------- 차트 ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1,lo=0,hi=1;
 const BG='#0f0f0f',GRID='#1c1c1c',AXT='#8b8f99',BORDER='#2a2b30';
-let autoY=true,mLo=0,mHi=1,hov=null,kin=null,xh=null,xT=null;   // xT: 다른 분할 칸에서 온 십자선 시각   // xh: 폰 십자선 (한 번 톡 = 켜기, 끌기 = 옮기기, 다시 톡 = 끄기)
+let autoY=true,mLo=0,mHi=1,hov=null,kin=null,xh=null,xT=null,PXP=null,goMark=null;   // xT: 다른 분할 칸에서 온 십자선 시각   // xh: 폰 십자선 (한 번 톡 = 켜기, 끌기 = 옮기기, 다시 톡 = 끄기)
 /* ---------- 그리기 도구 묶음 (트레이딩뷰식 아이콘, 끌어서 옮기기) ---------- */
 const DI={
   grip:'<svg width="8" height="16" viewBox="0 0 8 16" fill="currentColor"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="8" r="1.1"/><circle cx="6" cy="8" r="1.1"/><circle cx="2" cy="13" r="1.1"/><circle cx="6" cy="13" r="1.1"/></svg>',
@@ -627,6 +648,7 @@ const pad2=n=>String(n).padStart(2,'0');
 function draw(){
   LY=LAY();
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
+  if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
   const[b,e]=visRange();
   if(autoY){
     let l=Infinity,h=-Infinity;for(let i=b;i<=e;i++){l=Math.min(l,C[i].l);h=Math.max(h,C[i].h)}
@@ -673,7 +695,7 @@ function draw(){
   // 시간 축
   ctx.fillStyle=BG;ctx.fillRect(0,H-BOT,W,BOT);ctx.strokeStyle=BORDER;ctx.beginPath();ctx.moveTo(0,H-BOT+.5);ctx.lineTo(W,H-BOT+.5);ctx.stroke();
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
-  for(const[i,t,lb,bold]of tTicks){const x=idxToX(i);if(x<14||x>pw-14)continue;
+  for(const[i,t,lb,bold]of tTicks){const x=idxToX(i);if(x<34||x>pw-14)continue;   // 왼쪽 끝은 가기 단추 자리
     ctx.fillStyle=bold?'#d1d4dc':AXT;ctx.font=(bold?'bold ':'')+'11px system-ui';ctx.fillText(lb,x,H-BOT/2)}
   ctx.textAlign='left';
   // 가격 축
@@ -706,13 +728,17 @@ function draw(){
   if(window._mark)axisMarks(window._mark);
   {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
   // 십자선 (PC 마우스 / 폰 톡)
-  const cp=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);
+  const cp=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);if(!cp)PXP=null;
+  if(goMark&&Date.now()<goMark.until){const x=Math.round(idxToX(tToIdx(goMark.t)))+.5;ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#f5a623';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore()}   // '가기'로 간 시각
   if(cp&&!pathOn&&!tlOn&&cp.x<pw&&cp.y<H-BOT){const hov=cp;
     const i=xToIdx(hov.x),x=Math.round(idxToX(i))+.5,y=Math.round(hov.y)+.5;
     const k=C[i];if(k&&!k.ph){const up=k.c>=k.o,f=v=>comma(fx(v)),t=`시 ${f(k.o)}  고 ${f(k.h)}  저 ${f(k.l)}  종 ${f(k.c)}  ${up?'+':''}${((k.c/k.o-1)*100).toFixed(2)}%`;
       ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10;ctx.fillStyle='#0d0f13e0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,9,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
+    PXP=null;if(!xh&&hov.y>=PT()&&hov.y<=PB()&&!g&&!rpPick){const px=pw-12;PXP={x:px,y,p:rt(yToP(hov.y))};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절
+      ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,8,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
+      ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(px-4,y);ctx.lineTo(px+4,y);ctx.moveTo(px,y-4);ctx.lineTo(px,y+4);ctx.stroke();ctx.restore()}
     const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left';
   }
@@ -903,7 +929,8 @@ function drawPanes(li){
 /* ---------- 지표 추가 메뉴 · 지표 설정 창 ---------- */
 function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
-  m.innerHTML='<div class="imh">지표</div>'+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
+  if(indTab==='tpl'){tplMenu(m);return}
+  m.innerHTML='<div class="imh">지표</div>'+indTabs()+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}</label>`).join('')
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
@@ -912,7 +939,7 @@ function indMenu(){
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
-  m.hidden=false;placeMenu(m,'indMenu');
+  m.hidden=false;placeMenu(m,'indMenu');wireTabs(m);
   $('imAl').onchange=e=>{if(e.target.checked)S.hid.bAl=false;if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
   $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bRng=false;rngCache.k='';save();draw()};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
   $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bSs=false;ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
@@ -1563,6 +1590,11 @@ for(const k of['h','x','f','L','S','c','w'])$(k+'On').onclick=()=>setTL(!(tlOn&&
 document.addEventListener('keydown',e=>{
   if(!$('tset').hidden){if(e.key==='Escape')closeTS(false);return}
   const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(!typing&&e.altKey&&e.shiftKey&&e.key==='ArrowRight'){e.preventDefault();if(!RP)goLatest();return}   // 가장 최근 막대로
+  if(!typing&&e.altKey&&!e.shiftKey&&!e.ctrlKey){const k=e.key.toLowerCase();
+    if(k==='g'){e.preventDefault();goDOpen();return}
+    if((k==='a'||k==='h')&&hov&&hov.y>=PT()&&hov.y<=PB()&&hov.x<plotW()){e.preventDefault();addHLine(rt(yToP(hov.y)),k==='a',xToIdx(hov.x));return}}
+  if(e.key==='Escape'&&(!$('pxm').hidden||!$('goD').hidden)){$('pxm').hidden=true;$('goD').hidden=true;return}
   if(rpKey(e,typing))return;
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='c'&&tsel>=0){copyTL();return}
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='v'&&tClip){e.preventDefault();pasteTL();return}
@@ -1596,6 +1628,8 @@ const isMouse=e=>e.pointerType==='mouse'&&!COARSE;
 let lastPT='';
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button===0&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=10){openPxm(PXP);return}
+  $('pxm').hidden=true;
   if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&tlOn){e.preventDefault();cancelTL()}else if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
   $('ppop').hidden=true;$('tpop').hidden=true;$('tmore').hidden=true;stopKin();
   lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
@@ -1985,6 +2019,7 @@ window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.sp
     calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':''}
   else if(m.t==='calcIn'&&!PANE){if(m.inst!==S.inst)return;entry=m.entry;stop=m.stop;armed=m.armed;paint()}
   else if(m.t==='act'&&!PANE){actK=from;splitMark()}
+  else if(m.t==='calcSet'&&!PANE){if(m.inst!==S.inst){msg('첫 칸과 종목이 달라서 계산기에 못 넣어요');return}calcPrice(m.kind,m.p)}
   else if(m.t==='hello'&&!PANE){calcK='';splitCalc()}};
 function splitMark(){const F=$('figs');$('fig').classList.toggle('act',actK===0);F.querySelectorAll('iframe').forEach(f=>f.classList.toggle('act',+f.dataset.k===actK))}
 if(!PANE){
@@ -2015,6 +2050,54 @@ if(!PANE){
   setTimeout(()=>hubSend({t:'hello'}),300);
 }
 function splitBar(b){if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
+/* ---------- (12/15) 십자선 ⊕ 메뉴 · 가기 · 지표 템플릿 (트레이딩뷰처럼) ---------- */
+function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p',a:q,b:q,c:S.hStyle.c,w:S.hStyle.w,d:S.hStyle.d};if(al)o.al=true;
+  tls().push(o);save();tlUI();draw();$('pxm').hidden=true;
+  msg(al?`🔔 ${short(S.inst)} ${comma(fx(p))} 가격 알림 — 가격이 지나면 소리·알림 (이 앱이 열려 있을 때). 선을 지우면 알림도 꺼져요`:`${comma(fx(p))}에 수평선`);
+  if(al&&!PANE&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
+function calcPrice(kind,p){$('pxm').hidden=true;if(PANE){hubSend({t:'calcSet',kind,p,inst:S.inst});return}
+  if(RP){rpSay('리플레이 중에는 계산기를 잠가 뒀어요 — 끝내면 풀려요');return}
+  if(!calcOpen)$('calcT').onclick();if(kind==='en')entry=p;else stop=p;active=kind;armed=null;paint()}
+function openPxm(P){const m=$('pxm'),p=P.p,f=comma(fx(p)),i=hov?xToIdx(hov.x):LI();
+  const it=(ic,t,kb,fn)=>{const b=document.createElement('button');b.innerHTML=`<span class="ic">${ic}</span><span>${t}</span>${kb?`<span class="kb">${kb}</span>`:''}`;b.onclick=fn;return b};
+  m.innerHTML='';m.append(it('🔔',`${short(S.inst)} ${f}에 가격 알림 만들기`,'Alt+A',()=>addHLine(p,true,i)),it('—',`${f}에 수평선 그리기`,'Alt+H',()=>addHLine(p,false,i)),document.createElement('hr'),
+    it('<span style="color:#2962ff">▲</span>',`진입가로 찍기 (${f})`,'',()=>calcPrice('en',p)),it('<span style="color:#e5484d">▼</span>',`손절가로 찍기 (${f})`,'',()=>calcPrice('sl',p)));
+  m.hidden=false;const fw=$('fig').clientWidth,fh=$('fig').clientHeight,w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(fw-w-4,P.x-w+10))+'px';m.style.top=(P.y+14+h<fh-4?P.y+14:Math.max(4,P.y-14-h))+'px'}
+document.addEventListener('pointerdown',e=>{const m=$('pxm');if(!m.hidden&&!m.contains(e.target)&&e.target!==cv)m.hidden=true});
+// 가기: 날짜·시간으로 (지난 봉이 모자라면 OKX에서 더 받아 옴). 그 시각이 가운데 오게, 주황 점선으로 4초 표시
+function goDOpen(){const d=$('goD');if(!d.hidden){d.hidden=true;return}if(RP){rpSay('리플레이 중에는 아래 리플레이 막대의 날짜로 가세요');return}
+  const t=C.length?idxToT(Math.max(0,Math.min(C.length-1,xToIdx(plotW()/2)))):Date.now(),x=new Date(t);
+  $('goDd').value=`${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;$('goDt').value=`${pad2(x.getHours())}:${pad2(x.getMinutes())}`;$('goDd').max=$('goDd').value>`${new Date().getFullYear()}-${pad2(new Date().getMonth()+1)}-${pad2(new Date().getDate())}`?$('goDd').value:`${new Date().getFullYear()}-${pad2(new Date().getMonth()+1)}-${pad2(new Date().getDate())}`;
+  d.hidden=false;setTimeout(()=>$('goDd').focus(),0)}
+async function goToTime(t){if(RP||!C.length)return;const bm=TFMS[S.bar]||3e5;
+  if(t>=C[C.length-1].t){goLatest();return}
+  if(t<C[0].t){const need=Math.ceil((C[0].t-t)/bm/300)+1;if(C.length+need*300>20000){msg('너무 먼 과거예요 — 더 큰 시간봉에서 가 보세요');return}
+    msg('지난 봉 불러오는 중…');await loadOlder(t-80*bm,need+1);if(t<C[0].t)msg('OKX에 그보다 오래된 봉이 없어요 — 가장 오래된 봉으로 갔어요');else{const x=new Date(t);msg(`${x.getMonth()+1}/${x.getDate()} ${pad2(x.getHours())}:${pad2(x.getMinutes())}로 갔어요 (주황 점선)`)}}
+  const i=Math.max(0,tToIdx(t));stopKin();off=clampOff(C.length-1-i-Math.round(plotW()/barW/2));autoY=true;goMark={t:C[i].t,until:Date.now()+4000};draw();setTimeout(draw,4100)}
+$('goDBtn').onclick=e=>{e.stopPropagation();goDOpen()};$('goDX').onclick=$('goDC').onclick=()=>{$('goD').hidden=true};
+$('goDG').onclick=()=>{const t=new Date(($('goDd').value||'')+'T'+($('goDt').value||'00:00')).getTime();if(!isFinite(t)){msg('날짜를 넣어 주세요');return}$('goD').hidden=true;goToTime(t)};
+['goDd','goDt'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('goDG').onclick();if(e.key==='Escape')$('goD').hidden=true}));
+// 지표 템플릿: 지금 켜 둔 지표와 설정을 이름 붙여 저장 → 불러오기 (S.tpls)
+const TPLK=['iVol','iRsi','iMacd','iVwap','iEma','ip','alA','pat','rng','gap','ss','cnt','lay','hid','legFold'];let indTab='ind',tplDel=null;
+function tplTake(){const d={};for(const k of TPLK){const v=S[k]===undefined&&/^i[A-Z]/.test(k)?'1':S[k];if(v!==undefined)d[k]=JSON.parse(JSON.stringify(v))}return d}   // 거래량·RSI 등 켜기 값이 비어 있으면 '켬'
+function tplSum(d){const a=[];for(const k of Object.keys(INAME))if(d[IFLAG[k]]!=='0')a.push(INAME[k]);
+  const on={bAl:d.alA&&d.alA.on==='1',bRng:d.rng&&d.rng.on==='1',bPat:d.pat&&d.pat.on==='1',bGap:d.gap&&d.gap.on==='1',bSs:d.ss&&d.ss.on==='1',bCnt:d.cnt&&d.cnt.side&&d.cnt.side!=='off'};
+  for(const k in on)if(on[k])a.push(BRK[k].replace('브룩스 ',''));return a.join(', ')}
+function tplApply(d){for(const k of TPLK){if(d[k]===undefined)continue;const v=JSON.parse(JSON.stringify(d[k]));
+    if(k==='ip'){const em=v.ema;delete v.ema;Object.assign(S.ip,v);if(Array.isArray(em)){EMAS.length=0;em.forEach(x=>EMAS.push(x))}}
+    else if(v&&typeof v==='object'&&!Array.isArray(v)&&S[k]&&typeof S[k]==='object')S[k]={...S[k],...v};else S[k]=v}
+  IC={k:''};save();syncInd();brkRefresh();try{paintAl()}catch(e){}try{paintCnt()}catch(e){}loadHT(true).then(()=>draw()).catch(()=>{});draw()}
+function tplMenu(m){S.tpls=S.tpls||{};const L=Object.entries(S.tpls).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  m.innerHTML='<div class="imh">템플릿</div>'+indTabs()+`<div class="tplsv"><input id="tplN" maxlength="30" placeholder="이름 (예: 브룩스 5분 기본)"><button id="tplS">지금 지표 저장</button></div>`
+    +(L.length?'<div class="tplh">최근 씀</div>'+L.map(([n,v])=>`<div class="tplr"><button class="tpla" data-n="${esc(n)}"><b>${esc(n)}</b><small>${esc(tplSum(v.d))}</small></button><button class="tplx${tplDel===n?' on':''}" data-n="${esc(n)}" title="지우기">${tplDel===n?'지우기?':'✕'}</button></div>`).join(''):'<div class="tplh">아직 저장한 템플릿이 없어요</div>');
+  m.hidden=false;placeMenu(m,'indMenu');wireTabs(m);
+  const sv=()=>{const n=$('tplN').value.trim();if(!n){$('tplN').focus();return}const had=!!S.tpls[n];S.tpls[n]={d:tplTake(),at:Date.now()};save();msg(`템플릿 「${n}」 ${had?'덮어씀':'저장'}`);tplMenu(m)};
+  $('tplS').onclick=sv;$('tplN').addEventListener('keydown',e=>{if(e.key==='Enter')sv()});
+  m.querySelectorAll('.tpla').forEach(b=>b.onclick=()=>{const v=S.tpls[b.dataset.n];if(!v)return;v.at=Date.now();tplApply(v.d);save();msg(`템플릿 「${b.dataset.n}」 불러옴`);tplMenu(m)});
+  m.querySelectorAll('.tplx').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(tplDel!==n){tplDel=n;tplMenu(m);return}tplDel=null;delete S.tpls[n];save();msg(`템플릿 「${n}」 지움`);tplMenu(m)})}
+function indTabs(){return `<div class="imtab"><button data-it="ind" class="${indTab==='ind'?'on':''}">지표</button><button data-it="tpl" class="${indTab==='tpl'?'on':''}">템플릿</button></div>`}
+function wireTabs(m){m.querySelectorAll('.imtab button').forEach(b=>b.onclick=e=>{e.stopPropagation();if(indTab===b.dataset.it)return;indTab=b.dataset.it;tplDel=null;m.hidden=true;indMenu()})}
 // 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
   if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in B)S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];   // 묶음 설정은 합쳐서(기본값 유지)
