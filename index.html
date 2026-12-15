@@ -734,6 +734,7 @@ function draw(){
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
   PATLB=[];patTop=null;try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
+  try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}
   drawAlerts();
   drawRadMark();
   ctx.restore();
@@ -948,7 +949,7 @@ function indMenu(){
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
     +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
-    +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 갭 (돌파·마이크로·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
+    +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 돌파·갭 (돌파 감시·갭·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
@@ -968,7 +969,7 @@ function indMenu(){
   $('indReset').onclick=()=>{S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null};save();draw();m.hidden=true;msg('창 배치를 처음대로 돌렸어요')};
 }
 /* 12/14 브룩스 지표도 범례에 (트레이딩뷰처럼 눈·설정·삭제) */
-const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bGap:'브룩스 갭',bSs:'브룩스 장 시간',bCnt:'H·L 카운팅'};
+const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bGap:'브룩스 돌파·갭',bSs:'브룩스 장 시간',bCnt:'H·L 카운팅'};
 const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?S.rng.on==='1':k==='bPat'?S.pat.on==='1':k==='bGap'?S.gap.on==='1':k==='bSs'?S.ss.on==='1':S.cnt.side!=='off');
 function brkLeg(k){   // (12/15) 이름만 — 입력값·켜 둔 항목 목록은 톱니(설정)에서 봄 (형: 상태줄에 숫자가 보이면 지저분)
   if(k==='bAl')return[[BRK[k],LGT]].concat(S.alA.htf==='off'?[]:[['상위 '+({both:'1·4시간','4H':'4시간','1H':'1시간'}[S.alA.htf]||'1·4시간'),'#9598a1']]);
@@ -981,7 +982,7 @@ function openBrk(k){
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
-  else if(k==='bGap')h=row('돌파 갭 (돌파 지점–되돌림, 몸통 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내</div>';
+  else if(k==='bGap')h=row('돌파 감시 (거래범위·채널선·삼각형·넥라인을 추세봉으로 넘으면 실패·유지 판정)',`<input type="checkbox" id="bsGbw" ${S.gap.bw==='1'?'checked':''}>`)+row('└ 추세선 이탈·수평 띠 돌파도 (잦음 — 강한 돌파봉만)',`<input type="checkbox" id="bsGbwx" ${S.gap.bwx==='1'?'checked':''}>`)+row('돌파 갭 (돌파 지점–되돌림, 몸통 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">갭은 파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내<br>돌파 감시는 레이더에만 있음 — 자동선·패턴의 선은 그 지표가 켜져 있을 때만 봄(거래범위는 꺼져 있어도 봄). 판정 뒤 몇 봉(실패 4·유지 6·중립 2) 지나면 사라짐 · 알림 없음</div>';
   else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side));
   const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt,gap:S.gap,ss:S.ss});
@@ -990,7 +991,7 @@ function openBrk(k){
   const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';{const hv=v('bsHtf');if(hv!==S.alA.htf){S.alA.htf=hv;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{alCache.k='';draw()})}}S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
     else if(k==='bRng')S.rng.full=$('bsRngF').checked;
     else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
-    else if(k==='bGap'){S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.full=$('bsGapF').checked}
+    else if(k==='bGap'){S.gap.bw=$('bsGbw').checked?'1':'0';S.gap.bwx=$('bsGbwx').checked?'1':'0';S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.full=$('bsGapF').checked}
     else if(k==='bSs')S.ss.full=$('bsSsF').checked;
     else{S.cnt.side=v('bsCnt');S.cnt.last=S.cnt.side}
     brkRefresh()};
@@ -2595,7 +2596,22 @@ function alTlStep(w,ra,PV,px,weakOn,D,up){
       out.push({...ch,tc:T.n,ok:T.ok,tn:T.n,weak:best.weak,dist:Math.abs(alV(ch,n-1)-px)/ra})}}
   return out}
 // 기억(수평선 M · 추세선 D)을 한 봉 나아감. w = 그 봉까지의 최근 300봉
-function alSimStep(w,Z,weakOn){const r=alLvStep(w,Z.M,weakOn);if(!r){Z.tl=null;return}
+// 돌파 감시(12/16)용: 방금 마감한 봉이 '직전 봉까지 보이던 선'(수평선 기억 M · 추세선·채널선 tl)을 종가로 넘었는지 → Z.ev에 적어 둠
+//   넘음 = 종가가 선에서 평소 봉 길이 0.25배(ALD.tol) 넘게 밖이고 직전 봉 종가는 아니었음. 수평선은 반대편에서 온 것만(같은 쪽에서 선에 닿았다 돌아간 것은 뺌)
+//   채널선은 매 봉 가장 먼 극점에 다시 맞춰지므로, 넘기 직전의 선과 비교해야 돌파가 잡힘. 약한 선(두 점 간격 10봉 미만)은 뺌
+//   같은 선은 20봉 안에 한 번만 (방향이 달라도 — 넘었다가 되돌아 넘은 것은 새 돌파가 아니라 앞 돌파의 실패)
+function alBwStep(w,Z){
+  const n=w.length;if(n<60)return;const x=w[n-1],p=w[n-2],tol=ALD.tol*alRa(w),E=Z.ev,bm=x.t-p.t;
+  const put=o=>{if(E.some(q=>q.id===o.id&&x.t-q.t<=20*bm))return;E.push(o);if(E.length>24)E.shift()};
+  for(const q of Z.M){const sd=b=>b.c>q.p+tol?1:b.c<q.p-tol?-1:0,d=sd(x);if(!d||sd(p)===d)continue;
+    let from=0;for(let k=n-2;k>=Math.max(0,n-51)&&!from;k--)from=sd(w[k]);
+    if(from===-d)put({t:x.t,k:'h',dir:d,id:'h'+q.s,p:q.p})}
+  for(const L of Z.tl||[]){if(L.weak)continue;let ai=L.a.i;if(!w[ai]||w[ai].t!==L.a.t)ai--;if(ai<0||!w[ai]||w[ai].t!==L.a.t)continue;
+    const sl=(L.b.p-L.a.p)/(L.b.i-L.a.i),o=L.o||0,v=j=>L.a.p+sl*(j-ai)+o,d=-L.sd;
+    if(d*(x.c-v(n-1))>tol&&d*(p.c-v(n-2))<=tol)put({t:x.t,k:L.ch?'ch':'tl',dir:d,id:(L.ch?'c':'t')+L.a.t,a:{t:L.a.t,p:L.a.p},sl,o,up:L.ch?L.sd<0:L.sd>0,span:n-1-ai})}
+}
+function alSimStep(w,Z,weakOn){if(Z.ev)try{alBwStep(w,Z)}catch(e){console.log('돌파 감시(자동선) 오류',e)}
+  const r=alLvStep(w,Z.M,weakOn);if(!r){Z.tl=null;return}
   Z.tl=[...alTlStep(w,r.ra,r.PV,r.px,weakOn,Z.D.u,true),...alTlStep(w,r.ra,r.PV,r.px,weakOn,Z.D.d,false)]}
 // c = 마감봉(오래된 것부터). M = 수평선 기억(없으면 지금 300봉으로 새로 잡음 — 레이더 종목 훑기용). H = {tf:[그 시간봉 마감봉]}
 function autoLines(c,weakOn,M,H,tlPre){
@@ -2667,7 +2683,7 @@ function alEvent(c,L,ra){
 S.alA={on:'0',tgt:'btc',weak:'0',nH:2,lb:'full',hz:'band',hzT:0.35,hzA:78,fold:'0',htf:'both',...(S.alA||{})};S.alFb=S.alFb||{};
 const ALC={up:'#26c6da',dn:'#ec6fa0'};
 let alCache={k:'',r:null};
-let alSim={k:'',te:0,M:[],D:{u:[],d:[]},tl:null};   // 수평선 기억: 시작 시각(100봉 단위)부터 한 봉씩 밟아 온 상태. 다음 봉이 오면 이어서 한 봉만 더 밟음
+let alSim={k:'',te:0,M:[],D:{u:[],d:[]},tl:null,ev:[]};   // 수평선 기억: 시작 시각(100봉 단위)부터 한 봉씩 밟아 온 상태. 다음 봉이 오면 이어서 한 봉만 더 밟음
 function alCur(){
   if(S.alA.on!=='1'||C.length<42)return null;
   const z=C[C.length-2],end=C[C.length-1].t,need=alHtfNeed(),H={};
@@ -2678,9 +2694,9 @@ function alCur(){
     const T0=Math.floor((z.t-ALD.look*bm)/(ALD.simG*bm))*(ALD.simG*bm);let e0=0;while(e0<n&&c[e0].t<T0)e0++;   // e0 = 처음 밟는 봉
     if(!(bm>0)||c[0].t>T0||e0<ALD.look)r=autoLines(c,weakOn,null,H);   // 봉이 모자라면 지금 300봉으로 새로 잡음
     else{const sk=S.inst+S.bar+T0+weakOn;let from=e0;
-      if(alSim.k===sk&&alSim.te<=z.t){from=n;while(from>e0&&c[from-1].t>alSim.te)from--}else alSim={k:sk,te:0,M:[],D:{u:[],d:[]},tl:null};
+      if(alSim.k===sk&&alSim.te<=z.t){from=n;while(from>e0&&c[from-1].t>alSim.te)from--}else alSim={k:sk,te:0,M:[],D:{u:[],d:[]},tl:null,ev:[]};
       for(let e=from;e<n;e++)alSimStep(c.slice(e+1-ALD.look,e+1),alSim,weakOn);
-      alSim.te=z.t;r=autoLines(c,weakOn,alSim.M.map(q=>({p:q.p,s:q.s,t:q.t})),H,alSim.tl)}
+      alSim.te=z.t;r=autoLines(c,weakOn,alSim.M.map(q=>({p:q.p,s:q.s,t:q.t})),H,alSim.tl);if(r)r.bw=alSim.ev.map(q=>({...q}))}
   }catch(e){console.log('자동선 계산 오류',e)}
   alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
 }
@@ -2790,7 +2806,7 @@ function patCalc(cc){
   const P=PATP,N=cc.length,n0=Math.min(P.lookN,N);if(n0<42)return null;
   const b0=N-n0,h=[],l=[],c=[];for(let k=0;k<n0;k++){const x=cc[b0+k];h.push(x.h);l.push(x.l);c.push(x.c)}
   let ra=0;const rn=Math.min(50,n0);for(let k=n0-rn;k<n0;k++)ra+=h[k]-l[k];ra/=rn;if(!(ra>0))ra=1e-9;
-  const tol=P.tolT*ra,out={L:[],B:[]},G=k=>b0+k;   // 배열 위치 → 차트 봉 번호
+  const tol=P.tolT*ra,out={L:[],B:[],N:[]},G=k=>b0+k;   // N = 넥라인·삼각형을 종가로 넘은 봉 (돌파 감시용, 12/16)   // 배열 위치 → 차트 봉 번호
   const line=(i1,p1,i2,p2,col,o)=>out.L.push({i1:G(i1),p1,i2:G(i2),p2,col,...o});
   const lab=(i,p,short,full,cat,col,sty,o)=>out.B.push({i:G(i),p,short,full,cat,col,sty,key:cat+'|'+G(i)+'|'+short,...o});
   const hsI=[],hsP=[],lsI=[],lsP=[],whI=[],whP=[],wlI=[],wlP=[],thI=[],thP=[],tlI=[],tlP=[],mhI=[],mhP=[],mlI=[],mlP=[];
@@ -2848,6 +2864,7 @@ function patCalc(cc){
               let nm=top?(outer?'이중 천장 (LH · 하락 깃발 쪽)':'이중 천장 (고점 · 반전 후보)'):(outer?'이중 바닥 (HL · 상승 깃발 쪽)':'이중 바닥 (저점 · 반전 후보)');
               const mC=S.pat.mtr==='1'&&mtrNew(i1,i2,top);if(mC)nm+=top?' · MTR: 급한 상승 추세선 이탈 뒤 고점 시험 (성공 40%)':' · MTR: 급한 하락 추세선 이탈 뒤 저점 시험 (성공 40%)';
               const st=conf?' · 넥라인 넘음(확인)':' · 넥라인 '+fmt(neck)+' 아직';
+              if(conf){let nb=-1;for(let j=i2+1;j<=n0-1;j++)if(top?c[j]<neck-tol:c[j]>neck+tol){nb=j;break}if(nb>=0)out.N.push({k:'neck',i0:G(nb),dir:top?-1:1,p:neck,nm:top?'이중 천장':'이중 바닥'})}
               line(i1,p1,i2,p2,col,{w:2});line(i1,neck,n0-1,neck,col,{dash:[2,3],a:.7,ext:true});
               lab(Math.round((i1+i2)/2),(p1+p2)/2,(top?'이중 천장':'이중 바닥')+(mC?' · MTR':'')+(conf?' ✓':''),nm+st,'db',col,top?'below':'above');found=true}}}}}
     // ①-1 이중 천장·바닥 시험 중 (미확정)
@@ -2951,7 +2968,8 @@ function patCalc(cc){
             line(hx1,hy1,xE,hy1+hSl*(xE-hx1),tcol,{w:2});line(lx1,ly1,xE,ly1+lSl*(xE-lx1),tcol,{w:2});
             for(let q=0;q<5;q++)lab(zI[k0+q],zP[k0+q],String(q+1),'','num',tcol,zT[k0+q]>0?'above':'below',{sm:true});
             let nmT,stT='';if(isET)nmT=tA>0?'확장 삼각형 천장':'확장 삼각형 바닥';
-            else{nmT='삼각형('+kind+')';const[,bd,bk]=triBrk(i5+1,Math.min(n0-1,xE),hx1,hy1,hSl,lx1,ly1,lSl);stT=stTxt(bd,bk)}
+            else{nmT='삼각형('+kind+')';const[bt,bd,bk]=triBrk(i5+1,Math.min(n0-1,xE),hx1,hy1,hSl,lx1,ly1,lSl);stT=stTxt(bd,bk);
+              if(bt>=0)out.N.push({k:'tri',i0:G(bt),dir:bd,x:G(bd>0?hx1:lx1),y:bd>0?hy1:ly1,sl:bd>0?hSl:lSl,nm:nmT})}
             const xL=Math.min(xE,n0-1+P.trExt),yE=((hy1+hSl*(xL-hx1))+(ly1+lSl*(xL-lx1)))/2;
             lab(xL,yE,nmT+(tentHere?'?':''),nmT+(tentHere?' (미확정)':'')+(isET?' · 반전 후보':' · 50:50')+(stT?'\n'+stT:''),'tri',tcol,'right',{fill:true,dark:true})}}}
       if(!triDrawn&&zn-ofs>=4){const c0=zn-4-ofs,[j1,j2,j3,j4]=zI.slice(c0,c0+4),[r1,r2,r3,r4]=zP.slice(c0,c0+4),tC=zT[c0];
@@ -2960,7 +2978,8 @@ function patCalc(cc){
         const open4=ux2>ux1&&vx2>vx1&&uy1+(uy2-uy1)/(ux2-ux1)*(n0-1-ux1)>vy1+(vy2-vy1)/(vx2-vx1)*(n0-1-vx1);   // 레이더 ②: 두 선이 아직 안 만남
         if(conv&&open4&&n0-1-j4<=P.trExt&&j4-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap){const xF=j4+P.trExt,uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
           line(ux1,uy1,xF,uy1+uSl*(xF-ux1),tcol,{w:2,dash:[6,4]});line(vx1,vy1,xF,vy1+vSl*(xF-vx1),tcol,{w:2,dash:[6,4]});
-          const[,d2,d3]=triBrk(j4+1,Math.min(n0-1,xF),ux1,uy1,uSl,vx1,vy1,vSl),stC=stTxt(d2,d3),yE=((uy1+uSl*(xF-ux1))+(vy1+vSl*(xF-vx1)))/2;triDrawn=true;
+          const[d1,d2,d3]=triBrk(j4+1,Math.min(n0-1,xF),ux1,uy1,uSl,vx1,vy1,vSl),stC=stTxt(d2,d3),yE=((uy1+uSl*(xF-ux1))+(vy1+vSl*(xF-vx1)))/2;triDrawn=true;
+          if(d1>=0)out.N.push({k:'tri',i0:G(d1),dir:d2,x:G(d2>0?ux1:vx1),y:d2>0?uy1:vy1,sl:d2>0?uSl:vSl,nm:'삼각형 후보'});
           lab(xF,yE,'삼각형 후보'+(tentHere?'?':''),'삼각형 후보(4점)'+(tentHere?' (미확정)':'')+' · 50:50'+(stC?'\n'+stC:''),'tri',tcol,'right',{fill:true,dark:true})}}}}
   if(S.pat.wc==='1')patWc(cc,out);
   return out}
@@ -3150,7 +3169,7 @@ function rngCalc(cc){
   const out=[];let act=null,lastEnd=-1;
   for(let i=50;i<N;i++){const ra=RA[i]>0?RA[i]:1e-9,tol=P.tolT*ra;
     if(act){const d=Cl[i]>act.top+tol?1:Cl[i]<act.bot-tol?-1:0;
-      if(d!==0){if(act.out===0||d!==act.dir){act.out=1;act.dir=d;act.brk=i}else act.out++;
+      if(d!==0){if(act.out===0||d!==act.dir){act.out=1;act.dir=d;act.brk=i;act.att.push([i,d]);if(act.att.length>6)act.att.shift()}else act.out++;   // att = 돌파 시도가 시작된 봉들 (돌파 감시용, 12/16)
         if(act.out>=P.endN){act.end=act.brk;act.done=true;out.push(act);lastEnd=act.brk;act=null}}
       else{if(act.out>0){act.fail=act.dir;act.failAt=i}act.out=0;const r3=(act.top-act.bot)/3;if(H[i]>=act.top-r3)act.lu=i;if(L[i]<=act.bot+r3)act.ld=i;
         let hiN=-1e100,loN=1e100;for(let j=Math.max(0,i-P.shrinkN+1);j<=i;j++){hiN=Math.max(hiN,H[j]);loN=Math.min(loN,L[j])}
@@ -3159,7 +3178,7 @@ function rngCalc(cc){
         if(did){act.lu=act.ld=i;act.shr=i}}}
     if(!act){const f=findBox(i,ra,Math.min(P.maxN,i-lastEnd));
       if(f){const[n,bh,bl]=f;let st=n-1;const cap=Math.min(i-lastEnd-1,300);while(st+1<=cap&&H[i-st-1]<=bh+tol&&L[i-st-1]>=bl-tol)st++;
-        act={s:i-st,top:bh,bot:bl,h0:bh-bl,out:0,dir:0,brk:-1,fail:0,failAt:-1,lu:i,ld:i,shr:-1,done:false}}}}
+        act={s:i-st,top:bh,bot:bl,h0:bh-bl,out:0,dir:0,brk:-1,fail:0,failAt:-1,lu:i,ld:i,shr:-1,done:false,att:[]}}}}
   if(act){act.end=N-1;out.push(act)}
   const last=N-1;
   return out.map(b=>{let st='';
@@ -3187,7 +3206,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
    11강: 돌파 지점–되돌림 갭(몸통 갭 포함), 마이크로 갭, MAG(이동평균 갭 봉). 열린 갭만 상자로, 닫히면 지움
    Claude가 정한 값(강의에 숫자 없음): 돌파 지점 = 좌우 3봉 고점·저점, 최소 갭 0.1배, 추세봉 몸통 50%, MAG 20봉·70%, 최대 8개, 200봉
    하지 않는 것: 측정 갭·소진 갭 단정, 진입 신호, 알림 */
-S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',...(S.gap||{})};
+S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',bw:'1',bwx:'0',...(S.gap||{})};
 const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,keepN:200};
 let gapCache={k:'',r:null};
 function gapCalc(cc){
@@ -3228,12 +3247,122 @@ function gapCalc(cc){
     return{dir:g.dir,kind:g.kind,st:g.st,t0:g.t0,top:Math.max(a,b),bot:Math.min(a,b),short,full:t+'\n진입 신호 아님 — 신호봉과 맥락은 직접 확인'}});
   const M=mags.map(m=>{const up=m.dir>0;return{i:m.i,dir:m.dir,p:up?L[m.i]:H[m.i],short:'MAG',full:'MAG 이동평균 갭 봉 ('+(up?'상승':'하락')+' 추세) — 이동평균 '+(up?'위':'아래')+'에서 '+P.magN+'봉 넘게 있다가\n처음으로 봉 전체가 이동평균 '+(up?'아래':'위')+' ('+(up?'11B-3':'11B-6')+')\n'+(up?'매도세':'매수세')+'가 봉 전체를 이동평균 '+(up?'아래':'위')+'로 밀 만큼 강해짐\n대개 조정 시도 전 마지막 '+(up?'상승':'하락')+' 레그로 이어짐 → 그 뒤 MTR 시도\nMTR 성공은 40%, 60%는 '+(up?'상승':'하락')+' 깃발이나 거래범위\n진입 신호 아님'}});
   return{G,M}}
-function gapCur(){if(S.gap.on!=='1'||C.length<62)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.gap.bp+S.gap.mic+S.gap.mag;
-  if(gapCache.k!==k){let r=null;try{r=gapCalc(C.slice(0,-1))}catch(e){console.log('갭 계산 오류',e)}gapCache={k,r}}return gapCache.r}
+/* ---------- 돌파 감시 (12/16, 레이더에만 있음): 갭 지표에 합침 ----------
+   '의미 있는 선'을 종가로 넘으면 몇 봉 동안 지켜보다가 실패·유지·중립을 판정해 말풍선으로 알림 (형: 돌파가 나오면 지켜보기 → 실패인지 유지인지)
+   대상: 거래범위 상·하단(rngCalc — 거래범위 지표를 꺼 둬도 계산) · 자동선 수평 띠·추세선·채널선(자동선이 켜져 있을 때, alBwStep이 한 봉씩 적어 둔 것)
+         · 이중 천장·바닥 넥라인·삼각형(패턴이 켜져 있을 때, patCalc의 N). 좌우 3봉 고점·저점 돌파(돌파 갭 상자)는 그대로 두고 말풍선 없음
+   강의 원문 (슬라이드 그림으로 확인, 12/16):
+     거래범위 돌파 80% 실패(15A-17·18F-6) · 첫 돌파의 50%는 잘못된 방향(18F-15) · 돌파 모드는 50%(18B-11) · 넥라인 돌파 추격은 대부분 손실(27B-3) · 넥라인을 넘으면 거래범위나 반대 추세(25B-5·6)
+     채널선을 추세 방향으로 넘는 돌파는 75%가 5봉 안 실패(16E-15·18B-14), 성공 25%면 최소 10봉·두 다리(16E-20). '5봉'은 채널이 보이는 가장 높은 시간봉 기준(16E-16)
+     추세선 이탈은 다른 문장: 채널의 75%는 추세선 쪽으로 깨지고 대개 거래범위(16E-9·10), 그 뒤 LH·HL을 기다림(22A-16)
+     강한 돌파: 큰 돌파봉·작은 꼬리·다음 한두 봉 후속·종가가 여러 봉의 고점 위(18F-10·15D-9) / 약한 돌파: 긴 꼬리, 다음 봉이 반대 몸통으로 끝 근처 마감(15D-10)
+     두 번째 봉이 크지 않으면 10봉 안에 큰 봉이 필요(15F-12), 후속이 나쁘면 약 10봉 뒤 중립 = 돌파 모드(15F-13)
+   판정: 실패 = 종가가 선 안으로 복귀(선에서 0.25배 밖을 못 지킴) / 유지 = 밖 마감 2봉 이상 + 갭 열림(꼬리가 선에 안 닿음) + 후속봉 1개 이상·실망 봉 없음 / 중립 = 시한까지 둘 다 아님
+         시한 = 채널선 5봉, 나머지 10봉(돌파봉이 1번째). 유지 판정 뒤에도 보이는 동안은 계속 봄(안으로 복귀하면 실패로 바뀜)
+         지우는 때: 실패한 봉 뒤 4봉 · 유지 판정 뒤 6봉 · 중립(시한 끝) 뒤 2봉
+   말풍선을 띄우는 돌파: 거래범위·채널선·삼각형·넥라인은 돌파봉이 약하지 않을 때 / 추세선 이탈·수평 띠는 설정(S.gap.bwx)을 켰을 때만(강한 돌파봉 + 종가가 직전 20봉을 넘음) — 꺼져 있으면 '같이 넘은 선'으로만
+   Claude가 정한 값 (강의에 숫자 없음): 넘음 0.25배 · 후속봉 = 같은 방향 몸통이 직전 20봉 평균 몸통 이상 + 중간 너머 마감 · 실망 봉 = 반대 몸통이 평균 이상 + 끝 1/3 안 마감
+         · 돌파봉 강함 = 몸통 1.5배 이상 + 돌파 쪽 꼬리가 봉의 1/4 이하, 약함 = 몸통 평균 미만 또는 꼬리 1/3 이상 · 같은 방향 5봉 안의 돌파는 하나로 묶음 · 한 번에 2개 · 긴 채널 100봉 · 지우는 때(4·6·2봉)
+   계단형(형 결정 대기): 1판은 '선 안 종가 복귀 = 실패'로 통일하고, 같은 방향 추세선이 살아 있을 때만 '계단형이면 겹침이 정상' 한 줄을 붙임
+   하지 않는 것: 진입 신호, 알림, 국면 단정 */
+const BWP={tol:.25,W:10,Wch:5,keepF:4,keepH:6,keepN:2,late:3,xOver:20,bodyN:20,strong:1.5,tailS:.25,tailW:1/3,far:1/3,join:5,maxShow:2,longCh:100},BWC={watch:'#f5f5f5',holdW:'#f5f5f5',hold:'#f5f5f5',neutral:'#9598a1',fail:'#f5f5f5'},BWPRI={rng:0,ch:1,neck:2,tri:3,tl:4,h:5};
+function bwCalc(cc,src){
+  const P=BWP,N=cc.length;if(N<80)return[];const H=cc.map(x=>x.h),L=cc.map(x=>x.l),Cl=cc.map(x=>x.c),O=cc.map(x=>x.o),f=v=>comma(fx(v)),last=N-1;
+  const ps=[0];for(let i=0;i<N;i++)ps.push(ps[i]+H[i]-L[i]);const RA=j=>j>=49?(ps[j+1]-ps[j-49])/50:ps[j+1]/(j+1);
+  const tIdx=t=>{let a=0,b=N-1;while(a<b){const m=(a+b)>>1;if(cc[m].t<t)a=m+1;else b=m}return cc[a].t===t?a:-1};
+  const ev=[],lo=last-(P.W-1)-Math.max(P.keepF,P.keepH,P.keepN)-P.join;
+  for(const b of src.rng||[])for(const[i,d]of b.att||[])if(i>=lo)ev.push({k:'rng',dir:d,i0:i,lv:()=>d>0?b.top:b.bot,nm:'거래범위 '+(d>0?'상단':'하단')});   // 같은 상자의 앞선 시도도 따로 따라감
+  for(const e of(src.al&&src.al.bw)||[]){const i0=tIdx(e.t);if(i0<lo)continue;
+    if(e.k==='h')ev.push({k:'h',dir:e.dir,i0,lv:()=>e.p,nm:(e.dir>0?'저항 ':'지지 ')+f(e.p)});
+    else{const ai=tIdx(e.a.t);if(ai<0)continue;ev.push({k:e.k,dir:e.dir,i0,up:e.up,span:e.span,lv:j=>e.a.p+e.sl*(j-ai)+e.o,nm:e.k==='ch'?(e.up?'상승 채널 상단':'하락 채널 하단'):(e.up?'상승 추세선':'하락 추세선')})}}
+  for(const q of src.pat||[]){const i0=tIdx(q.t0),x=q.k==='tri'?tIdx(q.xt):0;if(i0<lo||x<0)continue;ev.push({k:q.k,dir:q.dir,i0,lv:q.k==='neck'?()=>q.p:j=>q.y+q.sl*(j-x),nm:q.k==='neck'?q.nm+' 넥라인':q.nm})}
+  const inCh=d=>((src.al&&src.al.lines)||[]).some(q=>q.k==='t'&&!q.ch&&!q.weak&&q.sd===d);   // 같은 방향 추세선이 살아 있음 = 채널 안
+  // 한 돌파를 지금 봉까지 따라가며 판정
+  const judge=e=>{const W=e.k==='ch'?P.Wch:P.W,i=e.i0,up=e.dir>0,g=e.dir,endW=i+W-1,end=Math.min(last,endW);
+    const out=j=>g*(Cl[j]-e.lv(j))>P.tol*RA(j);if(i<1||i>last||!out(i))return null;
+    let ab=0,nb=0;for(let j=Math.max(0,i-P.bodyN);j<i;j++){ab+=Math.abs(Cl[j]-O[j]);nb++}ab=ab/(nb||1)||1e-9;
+    const body=Math.abs(Cl[i]-O[i]),rg=(H[i]-L[i])||1e-9,same=up?Cl[i]>O[i]:Cl[i]<O[i],tail=up?H[i]-Math.max(O[i],Cl[i]):Math.min(O[i],Cl[i])-L[i];
+    let big=i>=19;for(let j=i-19;big&&j<i;j++)if(H[j]-L[j]>rg)big=false;
+    let over=0;for(let j=i-1;j>=Math.max(0,i-60);j--){if(up?Cl[i]>H[j]:Cl[i]<L[j])over++;else break}
+    const str=!same||body<ab||tail>=P.tailW*rg?'약함':body>=P.strong*ab&&tail<=P.tailS*rg?'강함':'보통';
+    let st='watch',vj=-1,gapOpen=true,nFT=0,nDIS=0,holdJ=-1,ext=up?H[i]:L[i];const marks=[];
+    for(let j=i+1;j<=end;j++){ext=up?Math.max(ext,H[j]):Math.min(ext,L[j]);
+      const b=Math.abs(Cl[j]-O[j]),r=(H[j]-L[j])||1e-9,sm=up?Cl[j]>O[j]:Cl[j]<O[j],mid=(H[j]+L[j])/2;let m='△';
+      if(sm&&b>=ab&&(up?Cl[j]>mid:Cl[j]<mid)){m='○';nFT++}else if(!sm&&Cl[j]!==O[j]&&b>=ab&&(up?(Cl[j]-L[j])/r<=P.far:(H[j]-Cl[j])/r<=P.far)){m='✕';nDIS++}
+      marks.push(m);if(gapOpen&&(up?L[j]<=e.lv(j):H[j]>=e.lv(j)))gapOpen=false;
+      if(!out(j)){st='fail';vj=j;break}
+      if(holdJ<0&&gapOpen&&nFT>=1&&nDIS===0)holdJ=j}
+    if(st!=='fail'){if(last>=endW)st=holdJ>=0?'hold':'neutral';else if(holdJ>=0)st='holdW';vj=st==='neutral'?endW:holdJ}
+    const exp=last>(st==='fail'?vj+P.keepF:holdJ>=0?holdJ+P.keepH:endW+P.keepN);   // 실패한 봉 뒤 4봉 · 유지 판정 뒤 6봉 · 중립 뒤 2봉이 지나면 지움
+    return{W,i,up,g,st,vj,exp,n:(st==='fail'?vj:end)-i+1,ab,body,rg,same,tail,big,over,str,marks,gapOpen,nDIS,ext,lvN:e.lv(last)}};
+  // 말풍선 글 (짧게 2줄 / 펼치면 전체)
+  const text=(e,r,also)=>{const{W,up,st,n}=r,k=e.k,isTl=k==='tl',way=up?'위로':'아래로',ar=up?'↑':'↓',sw=up?'HL':'LH',T=[];
+    const stS=st==='watch'?'감시 '+n+'/'+W:st==='holdW'?'유지 중 '+n+'/'+W:st==='hold'?'유지 ✓':st==='neutral'?'중립':'실패 ✕';
+    const s2=st==='watch'?(isTl?'반전 확정 아님 · '+sw+' 기다리기':k==='ch'?'추격 금지 · 75%는 5봉 안 실패':k==='rng'?'추격 금지 · 80%는 실패':'추격 금지 · 후속 확인')
+      :st==='fail'?(isTl?'추세선 안으로 복귀 · 추세 방향만':k==='ch'?'채널 안 복귀 · 신호봉 마감 뒤 스톱':'3번 ② 자리 · 신호봉 마감 뒤 스톱')
+      :st==='neutral'?'후속 부족 · 50:50':(isTl?sw+' 기다리기 · V자 기대 금지':'첫 되돌림 대기 · 종가 추격 금지');
+    T.push(e.nm+' '+way+' '+(isTl?'이탈':'돌파')+'(종가) · '+(st==='fail'?'실패 확정':st==='hold'?'유지':st==='neutral'?'중립':st==='holdW'?'유지 중':'감시 중')+' · '+n+'/'+W+'봉째');
+    if(also.length)T.push('같이 넘은 선: '+also.join(' · ')+' — 여러 선을 넘는 것은 강한 표지 (15D-9)');
+    if(k==='rng')T.push('거래범위 돌파 시도의 80%는 실패 (18F-6) · 첫 돌파의 절반은 잘못된 방향 (18F-15)','성공하는 돌파 = 큰 돌파봉 + 다음 한두 봉 후속 + 작은 꼬리 (18F-10)');
+    else if(k==='ch'){T.push('채널선을 추세 방향으로 넘는 돌파는 75%가 5봉 안에 실패하고 반대편을 시험 (16E-15·18B-14)','성공하는 25%는 돌파 국면 재시작 — 최소 10봉·두 다리 (16E-20)');
+      if(e.span>=P.longCh)T.push('긴 채널('+e.span+'봉): \'5봉\'은 채널이 보이는 가장 높은 시간봉 기준 — 이 차트에서는 5봉보다 오래 걸릴 수 있음 (16E-16)')}
+    else if(isTl)T.push('채널의 75%는 결국 추세선 쪽으로 깨짐 — 그 뒤는 대개 거래범위 (16E-9·10)','반전 확정 아님: '+sw+'에서 반전을 기다림, MTR 성공은 40% ('+(up?'22A-14·22A-5':'22A-16·22A-4')+')');
+    else if(k==='h')T.push('수평 지지·저항은 선마다 통계가 없음 — 돌파봉 강도와 후속으로 판단 (15D-9·10)');
+    else if(k==='neck')T.push(e.nm+' 돌파 = 패턴 확인 — 추세가 끝났을 수 있음, 그 뒤는 거래범위나 반대 추세 ('+(up?'25B-6':'25B-5')+')','넥라인 돌파 추격은 대부분 손실 — 거래범위 돌파는 대부분 실패 (27B-3)');
+    else T.push('삼각형은 돌파 모드 — 돌파 성공 50%, 실패·반전 50% (18B-11)');
+    T.push('돌파봉 '+r.str+': 몸통이 평균의 '+(r.body/r.ab).toFixed(1)+'배'+(r.same?'':' (반대 몸통)')+' · '+(r.tail<=P.tailS*r.rg?'꼬리 작음':r.tail>=P.tailW*r.rg?'돌파 쪽 꼬리 김':'꼬리 보통')
+      +(r.over>=5?' · 종가가 직전 '+(r.over>=60?'60봉 넘게':r.over+'봉')+' '+(up?'고점 위':'저점 아래'):'')+' (15D-9·10)');
+    if(r.big)T.push('20봉 중 가장 큰 봉 — 추세가 20봉 넘게 간 뒤라면 소진일 수 있음 (15D-10)');
+    if(r.marks.length){T.push('후속봉 '+r.marks.join(' ')+'  (○ 후속 · △ 약함 · ✕ 실망 봉)');
+      if(r.nDIS)T.push('실망 봉 = 근거 약화: 반대 몸통이 평균만큼 크고 끝 근처 마감 (15D-10)');
+      T.push(st==='fail'?'갭 닫힘 — 종가가 선 안으로 복귀':r.gapOpen?'갭 열림 — 되돌림이 돌파 지점 '+f(r.lvN)+'에 안 닿음':'꼬리가 돌파 지점에 닿음 — 몸통 갭, 완전한 갭만큼 믿을 만하지 않음 (11C-20)')}
+    else T.push('후속봉: 다음 봉부터 확인 — 같은 방향 몸통이 평균 이상이고 중간 너머 마감이면 후속 (15D-9)');
+    if(st==='watch'){T.push('판정: 종가가 선 안으로 복귀 → 실패 / 밖 마감 2봉 + 갭 + 후속봉 → 유지 / '+W+'봉까지 둘 다 아니면 중립 (15F-12·13)');
+      T.push(isTl?'형 실수: 추세선 이탈 = V자 반전 아님 — '+sw+' 확인 전 급한 역추세 진입 금지':'형 실수: 돌파봉 종가 추격 금지 · 돌아오기 전 역진입도 금지 (12/8 삼각형은 30봉 뒤에야 복귀)')}
+    else if(st==='fail'){
+      if(isTl)T.push('이탈 실패 — 종가가 추세선 '+(up?'아래':'위')+'로 복귀 → 추세 유지 쪽. 추세 방향 되돌림(2번 셋업)만');
+      else if(k==='ch')T.push('돌파 실패 → 채널 안으로 복귀. 75% 쪽 — 반대편('+(e.up?'상승':'하락')+' 추세선 쪽) 시험이 흔함 (16E-15)','형 실수 자리: 꼬리 하나 보고 V자 기대 금지 — 좁은 채널이면 추세 방향만 (16E-17), 신호봉 마감 뒤 스톱·2번째 신호');
+      else{T.push('돌파 실패 확정 → 3번 셋업 ② 자리: 안으로 돌아온 반전 신호봉 '+(up?'아래':'위')+' 스톱, 손절은 돌파 극점 '+f(r.ext)+' 너머 (2번째 신호면 더 좋음)','형 실수: 꼬리 하나 보고 급하게 들어가지 말 것 — 신호봉 마감 확인, 손절이 넓으면 수량을 줄임');
+        if(inCh(r.g))T.push((up?'상승':'하락')+' 추세선이 살아 있음: 넓은 채널(계단형)이면 되돌림이 돌파 지점과 겹치는 게 정상 — 직전 '+(up?'HL':'LH')+'이 기준 (14D-15 · 형 결정 대기)')}}
+    else if(st==='neutral')T.push(k==='ch'?'5봉 안에 실패하지는 않았지만 후속도 부족 — 성공한 25% 쪽인지는 큰 추세봉이 더 나와야 앎 (16E-20·15F-12)':'후속 부족 → 약 10봉 뒤 중립 = 돌파 모드, 확률 50:50 (15F-13). 큰 추세봉이 다시 나올 때까지 기다리기');
+    else{if(isTl)T.push('이탈 유지 → 이제 채널이 아닐 가능성. '+sw+'에서 반전 신호봉을 기다림 — 60%는 거래범위·깃발로 끝남','형 실수: 추세선 이탈 = V자 반전 아님 — '+sw+' 확인 전 급한 역추세 진입 금지');
+      else T.push('돌파 유지 → 1번 셋업 자리: 첫 되돌림('+(up?'H1·H2':'L1·L2')+') 대기, 신호봉 '+(up?'위':'아래')+' 스톱만','형 실수: 돌파봉 종가 추격 금지 · '+(up?'H1':'L1')+' 놓쳐도 '+(up?'H3':'L3')+'까지 쫓지 말 것','근거 소멸 = 종가가 돌파 지점 '+f(r.lvN)+' 안으로 마감 (1번 카드)');
+      if(st==='holdW')T.push('시한('+W+'봉)까지 계속 봄 — 안으로 복귀하면 실패로 바뀜')}
+    T.push('진입 신호 아님 — 신호봉과 맥락은 직접 확인');
+    return{short:e.nm+' '+ar+(isTl?'이탈':'돌파')+' · '+stS+'\n'+s2,full:T.join('\n')}};
+  const J=[];for(const e of ev){const r=judge(e);if(r)J.push({e,r,also:[]})}
+  // 말풍선을 띄우는 돌파: 거래범위·채널선·삼각형·넥라인은 돌파봉이 '약함'이 아닐 때 (약한 봉으로 선을 살짝 넘은 것은 돌파로 안 침 — 15D-9 '큰 몸통·작은 꼬리')
+  //   추세선·수평 띠는 설정을 켰을 때만, 강한 돌파봉이 직전 20봉을 종가로 넘었을 때
+  //   (BTC·SOL 5분 2주 반을 훑어 보니 선을 넘은 것을 전부 띄우면 하루 38번·전체 봉의 75%에 말풍선이 떠 있었음 → 이렇게 줄여 하루 10번 안팎·봉의 24~27%)
+  //   안 띄우는 돌파도 같은 방향 5봉 안에 위 돌파가 있으면 '같이 넘은 선'으로 적음
+  const main=x=>{const k=x.e.k;return k==='tl'||k==='h'?!!src.x&&x.r.str==='강함'&&x.r.over>=P.xOver:x.r.str!=='약함'};
+  for(const x of J)x.m=main(x);
+  J.sort((a,b)=>(b.m-a.m)||BWPRI[a.e.k]-BWPRI[b.e.k]||b.e.i0-a.e.i0);
+  const G=[];for(const x of J){const g0=G.find(y=>y.e.dir===x.e.dir&&Math.abs(y.e.i0-x.e.i0)<=P.join);   // 같은 방향 5봉 안의 돌파는 하나로 (거래범위 > 채널선 > 넥라인 > 삼각형 > 추세선 > 수평 띠)
+    if(!g0){if(x.m)G.push(x)}else if(x.e.nm!==g0.e.nm&&!g0.also.includes(x.e.nm))g0.also.push(x.e.nm)}
+  // 다 보여 준 돌파(exp)도 묶을 때까지는 남겨 둠 — 묶여 있던 선이 대표가 지워진 뒤 혼자 새 말풍선으로 뜨지 않게
+  const V=G.filter(x=>!x.r.exp).sort((a,b)=>b.e.i0-a.e.i0);
+  return V.slice(0,P.maxShow).map(({e,r,also})=>{const i1=Math.max(0,r.i-12),tx=text(e,r,also);
+    return{k:e.k,dir:r.g,st:r.st,i0:r.i,vj:r.vj,n:r.n,W:r.W,i1,p1:e.lv(i1),i2:last+1,p2:e.lv(last+1),c0:Cl[r.i],short:tx.short,full:tx.full,str:r.str}})}
+// 패턴 돌파(넥라인·삼각형)를 '그 봉에서 보이던 대로' 붙잡아 둠: 최근 봉들을 하나씩 끝으로 삼아 patCalc를 돌리고(봉마다 한 번만 — 결과는 bwPm에 기억), 처음 보인 때의 선을 씀
+//   패턴은 봉마다 처음부터 다시 찾아서 임시 점이 옮겨지거나 사라질 수 있음 → 이렇게 안 하면 감시 중이던 말풍선이 판정 없이 꺼짐. 넘은 지 3봉이 지나서야 처음 보인 것, 같은 종류·방향으로 20봉 안에 다시 넘은 것은 뺌
+let bwPm={k:'',m:new Map()};
+function bwPatEv(cc){const P=BWP,N=cc.length,k=S.inst+S.bar+'|'+S.pat.dt+S.pat.tri;if(bwPm.k!==k)bwPm={k,m:new Map()};
+  const j0=Math.max(300,N-(P.W+Math.max(P.keepF,P.keepH,P.keepN)+P.late+20)),out=[],sv=S.pat;
+  for(const t of[...bwPm.m.keys()])if(t<cc[j0].t||t>cc[N-1].t)bwPm.m.delete(t);
+  for(let j=j0;j<N;j++){const t=cc[j].t;let ev=bwPm.m.get(t);
+    if(!ev){let r=null;S.pat={...sv,wc:'0',sdt:'0',wg:'0',mtr:'0'};try{r=patCalc(j===N-1?cc:cc.slice(0,j+1))}catch(e){}finally{S.pat=sv}   // 넥라인·삼각형 돌파는 웻지·MTR 설정과 무관 — 꺼서 가볍게
+      ev=((r&&r.N)||[]).map(q=>({k:q.k,dir:q.dir,t0:cc[q.i0].t,late:j-q.i0,p:q.p,xt:q.k==='tri'?cc[q.x].t:0,y:q.y,sl:q.sl,nm:q.nm}));bwPm.m.set(t,ev)}
+    for(const q of ev)if(q.late<=P.late&&!out.some(o=>o.k===q.k&&o.dir===q.dir&&Math.abs(o.t0-q.t0)<=20*(cc[N-1].t-cc[N-2].t)))out.push(q)}
+  return out}
+function gapCur(){if(S.gap.on!=='1'||C.length<62)return null;const z=C[C.length-2],bw=S.gap.bw==='1';let sA=null,sP=null,sR=null;
+  if(bw){sA=S.alA.on==='1'?alCur():null;sP=S.pat.on==='1';sR=S.rng.on==='1'?rngCur():null}   // 자동선·패턴은 켜져 있을 때만, 거래범위는 꺼져 있어도 따로 계산
+  const k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.gap.bp+S.gap.mic+S.gap.mag+(bw?'|bw'+S.gap.bwx+'|'+(sA?alCache.k:'')+'|'+(sP?S.pat.dt+S.pat.tri:''):'');
+  if(gapCache.k!==k){let r=null;try{const cc=C.slice(0,-1);r=gapCalc(cc);if(r){r.B=[];if(bw)try{r.B=bwCalc(cc,{rng:sR||rngCalc(cc),al:sA,pat:sP?bwPatEv(cc):null,x:S.gap.bwx==='1'})}catch(e){console.log('돌파 감시 계산 오류',e)}}}catch(e){console.log('갭 계산 오류',e)}gapCache={k,r}}return gapCache.r}
 function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw=plotW(),UP='#26c6da',DN='#ec6fa0';
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
-  const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||patPin.has(key),hov=patHov===key,lines=(full||hov?fullT:short).split('\n');
-    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+  const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||patPin.has(key),hov=patHov===key;ctx.font='bold 10.5px system-ui';
+    const lines=(full||hov?fullT:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
     let bx=sty==='left'?x-w-4:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
@@ -3243,6 +3372,24 @@ function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw
     ctx.globalAlpha=g.kind===2?.7:.4;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(g.kind===0?[1,3]:g.st===1?[5,4]:[]);ctx.strokeRect(x0,y0,x1-x0,Math.max(1,y1-y0));ctx.setLineDash([]);ctx.globalAlpha=1;
     lab(x0,(y0+y1)/2,'left',g.short,g.full,'gap|'+C[g.t0].t+'|'+g.kind+g.dir,col)}
   for(const m of R.M){const x=idxToX(m.i);if(x<-20||x>pw+20)continue;lab(x,pToY(m.p),m.dir>0?'below':'above','MAG',m.full,'mag|'+C[m.i].t,'#ffa726')}
+  ctx.restore();ctx.textBaseline='middle'}
+// 돌파 감시 그리기 (12/16): 넘은 선(흰 파선) + 돌파봉 종가에 원 + 판정이 난 봉에 ✓·✕ + 말풍선(돌파봉의 출발 쪽 — 위로 돌파면 봉 아래, 다른 이름표와 겹치면 더 바깥으로 비킴)
+//   패턴 이름표까지 다 그린 뒤에 그림. 짧게 2줄, 마우스를 대면(폰은 십자선) 전체 안내, 누르면 고정
+function drawBw(){if(hidK('bGap'))return;const R=gapCur();if(!R||!R.B||!R.B.length)return;const pw=plotW();
+  ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
+  for(const b of R.B){const col=BWC[b.st]||BWC.watch,xo=idxToX(b.i0);if(xo<-40||idxToX(b.i1)>pw)continue;
+    ctx.globalAlpha=.9;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(idxToX(b.i1),pToY(b.p1));ctx.lineTo(Math.min(pw,idxToX(b.i2)),pToY(b.p2));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(xo,pToY(b.c0),3.5,0,7);ctx.fill();ctx.strokeStyle='#0b0d11';ctx.lineWidth=1;ctx.stroke();
+    if(b.vj>=0&&b.vj<C.length){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(b.st==='fail'?'✕':b.st==='neutral'?'–':'✓',idxToX(b.vj),pToY(b.dir>0?C[b.vj].h:C[b.vj].l)+(b.dir>0?-12:12));ctx.textAlign='left'}
+    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir,full=S.gap.full||patPin.has(key),hov=patHov===key,dn=b.dir>0;ctx.font='bold 10.5px system-ui';
+    const lines=(full||hov?b.full:b.short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=dn?pToY(C[b.i0].l)+30:pToY(C[b.i0].h)-30-hh;
+    const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
+    if(!full&&!hov)for(let z=0;z<6;z++){const r=hit();if(!r)break;by=dn?r.y1+3:r.y0-hh-3}
+    by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
+    const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))};dr();
+    if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
   ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
   if(hidK('bCnt')||S.cnt.side==='off'||C.length<CNT_REF+5)return;
