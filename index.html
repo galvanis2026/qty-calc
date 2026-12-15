@@ -665,7 +665,7 @@ function draw(){
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  PATLB=[];patTop=null;try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   drawAlerts();
   drawRadMark();
@@ -864,11 +864,13 @@ function indMenu(){
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
     +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 갭 (돌파·마이크로·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
+    +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;placeMenu(m,'indMenu');
   $('imAl').onchange=e=>{if(e.target.checked)S.hid.bAl=false;if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
   $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bRng=false;rngCache.k='';save();draw()};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
+  $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bSs=false;ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
   $('imGap').onchange=e=>{S.gap.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bGap=false;gapCache.k='';save();draw()};$('imGapF').onchange=e=>{S.gap.full=e.target.checked;save();draw()};
   $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bPat=false;$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';save();draw()};
   m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';save();draw()});
@@ -881,34 +883,37 @@ function indMenu(){
   $('indReset').onclick=()=>{S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:null};save();draw();m.hidden=true;msg('창 배치를 처음대로 돌렸어요')};
 }
 /* 12/14 브룩스 지표도 범례에 (트레이딩뷰처럼 눈·설정·삭제) */
-const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bGap:'브룩스 갭',bCnt:'H·L 카운팅'};
-const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?S.rng.on==='1':k==='bPat'?S.pat.on==='1':k==='bGap'?S.gap.on==='1':S.cnt.side!=='off');
+const BRK={bAl:'브룩스 자동선',bRng:'브룩스 거래범위',bPat:'브룩스 패턴',bGap:'브룩스 갭',bSs:'브룩스 장 시간',bCnt:'H·L 카운팅'};
+const BRK_ON=()=>Object.keys(BRK).filter(k=>k==='bAl'?S.alA.on==='1':k==='bRng'?S.rng.on==='1':k==='bPat'?S.pat.on==='1':k==='bGap'?S.gap.on==='1':k==='bSs'?S.ss.on==='1':S.cnt.side!=='off');
 function brkLeg(k){const g='#787b86';
   if(k==='bAl')return[[BRK[k],AXT],[`지지·저항 ${S.alA.hz==='dash'?'점선':'띠 '+S.alA.hzT+' · '+S.alA.hzA}${S.alA.htf==='off'?'':' · 상위 '+({both:'1·4시간','4H':'4시간','1H':'1시간'}[S.alA.htf]||'1·4시간')}${S.alA.weak==='1'?' · 약한 선':''}`,g]];
   if(k==='bRng')return[[BRK[k],AXT],['20봉 · 3레그','#b39ddb']];
   if(k==='bPat')return[[BRK[k],AXT],[[['dt','이중'],['sdt','작은 이중'],['mtr','MTR'],['wg','웻지'],['wc','후보선'],['tri','삼각형']].filter(([a])=>S.pat[a]==='1').map(x=>x[1]).join('·')||'모두 끔',g]];
   if(k==='bGap')return[[BRK[k],AXT],[[['bp','돌파'],['mic','마이크로'],['mag','MAG']].filter(([a])=>S.gap[a]==='1').map(x=>x[1]).join('·')||'모두 끔','#26c6da']];
+  if(k==='bSs')return[[BRK[k],AXT],['미국 정규장 · 5분봉 번호',SSC]];
   return[[BRK[k],AXT],[S.cnt.side==='up'?'상승 (H만)':S.cnt.side==='dn'?'하락 (L만)':'양방향',g]]}
-function brkOff(k){if(k==='bAl'){S.alA.on='0';alCache.k='';paintAl()}else if(k==='bRng'){S.rng.on='0';rngCache.k=''}else if(k==='bPat'){S.pat.on='0';patCache.k=''}else if(k==='bGap'){S.gap.on='0';gapCache.k=''}else{S.cnt.side='off';cntCache.k='';paintCnt()}if(!$('indMenu').hidden){$('indMenu').hidden=true}}
-function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';gapCache.k='';cntCache.k='';paintAl();paintCnt();draw()}
+function brkOff(k){if(k==='bAl'){S.alA.on='0';alCache.k='';paintAl()}else if(k==='bRng'){S.rng.on='0';rngCache.k=''}else if(k==='bPat'){S.pat.on='0';patCache.k=''}else if(k==='bGap'){S.gap.on='0';gapCache.k=''}else if(k==='bSs'){S.ss.on='0';ssCache.k=''}else{S.cnt.side='off';cntCache.k='';paintCnt()}if(!$('indMenu').hidden){$('indMenu').hidden=true}}
+function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';gapCache.k='';cntCache.k='';ssCache.k='';paintAl();paintCnt();draw()}
 function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 갭 (돌파 지점–되돌림, 몸통 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내</div>';
+  else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side));
-  const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt,gap:S.gap});
+  const snap=JSON.stringify({alA:S.alA,rng:S.rng,pat:S.pat,cnt:S.cnt,gap:S.gap,ss:S.ss});
   m.innerHTML=`<div class="imh">${BRK[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const v=id=>$(id)&&$(id).value;
   const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';{const hv=v('bsHtf');if(hv!==S.alA.htf){S.alA.htf=hv;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{alCache.k='';draw()})}}S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tgt=v('bsTgt')}
     else if(k==='bRng')S.rng.full=$('bsRngF').checked;
     else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
     else if(k==='bGap'){S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.full=$('bsGapF').checked}
+    else if(k==='bSs')S.ss.full=$('bsSsF').checked;
     else{S.cnt.side=v('bsCnt');S.cnt.last=S.cnt.side}
     brkRefresh()};
   m.querySelectorAll('input,select').forEach(el=>el.onchange=el.oninput=apply);if($('bsHzT'))$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';
-  $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.alA,o.alA);Object.assign(S.rng,o.rng);Object.assign(S.pat,o.pat);Object.assign(S.cnt,o.cnt);Object.assign(S.gap,o.gap);m.hidden=true;brkRefresh()};
+  $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.alA,o.alA);Object.assign(S.rng,o.rng);Object.assign(S.pat,o.pat);Object.assign(S.cnt,o.cnt);Object.assign(S.gap,o.gap);Object.assign(S.ss,o.ss);m.hidden=true;brkRefresh()};
   $('indOk').onclick=()=>{save();m.hidden=true;brkRefresh()};
 }
 // 지표 메뉴·설정 창을 머리줄(⋮⋮)로 끌어서 옮기기 — 위치 기억(S.mPos), 머리줄 두 번 누르면 가운데로
@@ -2713,6 +2718,72 @@ function patWrap(t,mw){if(mw<80||ctx.measureText(t).width<=mw)return[t];const o=
 let xhPat=false,patTop=null;   // patTop: 펼친 안내문을 십자선 위에 한 번 더 그림 (선이 글자를 가리지 않게)
 function patNear(x,y){let best=null,bd=1e9;for(const b of PATLB){const d=Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1));if(d<=18&&d<bd){bd=d;best=b.key}}return best}
 function patHit(x,y){for(let i=PATLB.length-1;i>=0;i--){const b=PATLB[i];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b.key}return null}
+/* ---------- 브룩스 장 시간 (12/15): 파인스크립트 '브룩스 장 시간' 4번째 저장(1판)과 같은 규칙 — 48강 하루 시간대별 매매 ----------
+   기준: 미국 정규장 뉴욕 09:30~16:00, 월~금 = 한국 23:30~06:00 (서머타임 22:30~05:00, 자동). 미국 휴장일은 못 거름
+   봉 번호는 5분봉 기준 — 1분·15분봉에서도 개장 뒤 몇 분인지로 5분봉 번호를 셈
+   · 첫 2시간(1~24번 봉)·마지막 2시간(55번 봉~) 배경 · 세션 시작 세로선 · 시가 선 · 장 시작 상자(처음 18봉의 고저, 그 뒤 위·아래 고정) · 봉 번호 7·12·18·24·40·55
+   · 장 시작 상자가 끝나면 '평균의 몇 %' (평균 = 그 전 20세션 정규장 범위 — 30분봉을 따로 받아 계산) · 세션 중에만 상태 말풍선
+   하지 않는 것: 추세일·거래범위일 단정, 진입 신호, 알림. 마감봉으로만 계산 */
+S.ss={on:'0',full:false,...(S.ss||{})};
+const SSP={orN:18,avgN:20,nums:[7,12,18,24,40,55]},SSC='#f0b90b';
+let ssCache={k:'',r:null},SSH={k:'',a:null,busy:'',fail:0};
+const nyFmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit'}),nyMemo=new Map();
+function nyOf(t){let r=nyMemo.get(t);if(r)return r;const o={};for(const p of nyFmt.formatToParts(t))o[p.type]=p.value;
+  r={m:+o.hour*60+ +o.minute,d:o.year+o.month+o.day,in:o.weekday!=='Sat'&&o.weekday!=='Sun'&&+o.hour*60+ +o.minute>=570&&+o.hour*60+ +o.minute<960};if(nyMemo.size>20000)nyMemo.clear();nyMemo.set(t,r);return r}
+// 30분봉으로 세션별 정규장 범위 (09:30에 시작한 온전한 세션만)
+function ssRanges(a){const out=[];let cur=null;for(const b of a){const q=nyOf(b.t);if(!q.in){cur=null;continue}
+    if(!cur||cur.d!==q.d){cur={d:q.d,t:b.t,h:b.h,l:b.l,ok:q.m===570};if(cur.ok)out.push(cur)}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l)}}
+  return out}
+function ssCalc(c,RG){
+  const n=c.length,P=SSP,out=[];let cur=null;
+  for(let i=0;i<n;i++){const x=c[i],q=nyOf(x.t);if(!q.in){cur=null;continue}
+    if(!cur||cur.d!==q.d){cur={d:q.d,ok:q.m===570,i0:i,i1:i,sT:x.t,o:x.o,h:x.h,l:x.l,orH:x.h,orL:x.l,orI:-1,iA:i,iB:-1,nums:[],pb:0,b5:1};if(cur.ok)out.push(cur)}   // 화면 맨 앞에서 중간부터 시작한 세션은 뺌
+    else{cur.h=Math.max(cur.h,x.h);cur.l=Math.min(cur.l,x.l);cur.i1=i}
+    const b5=Math.floor((x.t-cur.sT)/3e5)+1;cur.b5=b5;
+    if(cur.orI<0){if(b5<=P.orN){cur.orH=Math.max(cur.orH,x.h);cur.orL=Math.min(cur.orL,x.l)}else cur.orI=i}
+    if(b5<=24)cur.iA=i;if(b5>=55&&cur.iB<0)cur.iB=i;
+    for(const k of P.nums)if(b5>=k&&cur.pb<k)cur.nums.push({k,i});cur.pb=b5}
+  for(const s of out){s.avg=null;s.nAvg=0;if(RG){const prev=RG.filter(r=>r.t<s.sT).slice(-P.avgN);if(prev.length){s.avg=prev.reduce((a,r)=>a+r.h-r.l,0)/prev.length;s.nAvg=prev.length}}}
+  return{S:out,live:cur&&cur.ok&&cur.i1===n-1?cur:null}}
+function ssCur(){
+  if(S.ss.on!=='1'||C.length<43||TFMS[S.bar]>9e5)return null;
+  const z=C[C.length-2],end=C[C.length-1].t,dk=S.inst+'|'+nyOf(end).d;
+  if(SSH.k!==dk&&SSH.busy!==dk&&Date.now()-SSH.fail>30000){SSH.busy=dk;   // 평균 범위용 30분봉: 뉴욕 날짜가 바뀔 때 한 번 받음. 그 시각 이전 봉만 받으므로 리플레이에서도 미래가 안 섞임
+    rpWin(S.inst,'30m',end-1500*18e5,end).then(a=>{if(SSH.busy!==dk)return;SSH={k:dk,a:ssRanges(a),busy:'',fail:0};ssCache.k='';draw()}).catch(()=>{if(SSH.busy===dk){SSH.busy='';SSH.fail=Date.now()}})}
+  const k=S.inst+S.bar+z.t+'|'+C.length+'|'+(SSH.k===dk?1:0);
+  if(ssCache.k!==k){let r=null;try{r=ssCalc(C.slice(0,-1),SSH.k===dk?SSH.a:null)}catch(e){console.log('장 시간 계산 오류',e)}ssCache={k,r}}return ssCache.r}
+const ssPB=b=>b>=24?'98%':b>=18?'90%':b>=12?'84%':b>=6?'67%':'31%',ssPR=b=>b>=80?'99.9%':b>=18?'90%':b>=12?'70%':b>=6?'50%':'20%';
+const SSTIP={7:'7번 봉 — 6번 봉 마감 때 고점·저점 중 하나가 생겼을 확률 브룩스 50% · BTC 67%. 7번 봉은 지표 발표로 촉매가 되기 쉬움',12:'12번 봉 = 첫 1시간 — 고점·저점이 이미 생겼을 확률 브룩스 70% · BTC 84%',18:'18번 봉 = 90분 — 브룩스 90% · BTC 90%. 18번 봉까지 뚜렷한 추세가 없으면 곧 시작될 가능성, 강한 돌파나 반전을 찾는 자리 (48D-18)',24:'24번 봉 = 첫 2시간 끝 — 이제 하루 중간 (스윙 시작 확률 50%, 채널·거래범위 많음)',40:'40번 봉 = 하루 한가운데 — 반전이 자주 나오는 자리(셋업 사전 P16 #72), 중반 끝의 지지·저항(시가) 시험을 봄 (48H-3)',55:'55번 봉 = 마지막 2시간 시작 — 스윙 시작 확률 80%, 마지막 1시간은 시간이 위험'};
+function drawSs(){if(S.hid.bSs)return;const R=ssCur();if(!R)return;const pw=plotW(),top=PT(),bot=PB();
+  ctx.save();ctx.beginPath();ctx.rect(0,top,pw-2,bot-top);ctx.clip();ctx.setLineDash([]);
+  // 이름표: 평소에는 짧게, 마우스(폰은 십자선)를 대거나 눌러 고정하면 전체 안내. ax·ay = 기준점에서 어느 쪽으로 붙일지
+  const lb=(x,y,short,full,key,ax,ay,plain)=>{const open=S.ss.full||patPin.has(key)||patHov===key;ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+    const lines=(open?full:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    let bx=ax<0?x-w:ax>0?x:x-w/2,by=ay<0?y-hh:y;bx=Math.max(2,Math.min(pw-w-4,bx));by=Math.max(top+2,Math.min(bot-hh-2,by));
+    if(!plain||open){ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=SSC;ctx.lineWidth=1;ctx.stroke()}
+    ctx.globalAlpha=plain&&!open?.85:1;ctx.fillStyle=SSC;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})};
+  for(const s of R.S){const x0=idxToX(s.i0)-barW/2,x1=idxToX(s.i1)+barW/2;if(x1<0||x0>pw)continue;
+    ctx.globalAlpha=.05;ctx.fillStyle=SSC;ctx.fillRect(x0,top,idxToX(s.iA)+barW/2-x0,bot-top);                                   // 첫 2시간
+    if(s.iB>=0){ctx.fillStyle='#7e57c2';ctx.fillRect(idxToX(s.iB)-barW/2,top,x1-(idxToX(s.iB)-barW/2),bot-top)}                 // 마지막 2시간
+    ctx.globalAlpha=.45;ctx.strokeStyle=SSC;ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(idxToX(s.i0),top);ctx.lineTo(idxToX(s.i0),bot);ctx.stroke();   // 세션 시작
+    const yH=pToY(s.orH),yL=pToY(s.orL),bxl=idxToX(s.i0),bxr=idxToX(s.i1);
+    if(s.orI<0){ctx.globalAlpha=.08;ctx.fillStyle=SSC;ctx.fillRect(bxl,yH,bxr-bxl,yL-yH)}                                          // 장 시작 상자: 만들어지는 동안만 옅게 채움
+    ctx.globalAlpha=.55;ctx.setLineDash([]);ctx.strokeRect(bxl,yH,Math.max(1,bxr-bxl),yL-yH);
+    ctx.globalAlpha=.75;ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(bxl,pToY(s.o));ctx.lineTo(bxr,pToY(s.o));ctx.stroke();ctx.setLineDash([]);   // 세션 시가
+    for(const q of s.nums)lb(idxToX(q.i),pToY(C[q.i].l)+3,String(q.k),SSTIP[q.k],'ss|n|'+s.sT+'|'+q.k,0,1,true);
+    if(s.orI>=0&&s.avg){const pc=(s.orH-s.orL)/s.avg*100,sh=`장 시작 ${SSP.orN}봉 · 평균의 ${Math.round(pc)}%`;
+      lb(bxl,yL+2,sh,sh+(pc<50?'\n평균 하루 범위의 절반 미만 — 돌파 뒤 측정 이동 쪽 (48D-14)':'\n평균 하루 범위의 절반 이상 — 거래범위일 쪽, 돌파 실패·반전 예상 (48D-14)')+'\n돌파는 개장 3~4시간 안에 나와야 멀리 감\nBTC 49일 실측: 범위가 작은 14일 모두 돌파했지만 측정 이동 도달은 3일 — 강의 숫자만큼 뚜렷하지 않음\n평균 = 최근 '+s.nAvg+'세션 정규장 범위 '+fp(rt(s.avg)),'ss|or|'+s.sT,1,1)}}
+  const L=R.live;if(L){const b=L.b5,ph=b<=24?'장 초반':b>=55?'장 후반':'하루 중간',sh=ph+' · '+b+'번 봉';let f=sh+'\n당일 고점·저점 중 하나가 이미 생겼을 확률 — BTC '+ssPB(b)+' · 브룩스 '+ssPR(b);   // 상태 말풍선: 세션 중에만
+    if(L.avg)f+='\n지금까지 세션 범위 = 평균의 '+Math.round((L.h-L.l)/L.avg*100)+'%';
+    if(b<=24)f+='\n첫 2시간: 스윙 시작 확률 90% (48A-20) · 장 시작 돌파는 아무리 강해도 50%는 반전\n시장이 무엇을 해야 하는지 의견을 갖지 말 것 — 오르면 사고 내리면 판다';
+    else if(b>=55)f+='\n마지막 2시간: 스윙 시작 확률 80% (48A-20) · 마지막 1시간은 시간이 위험 — 분할·넓은 손절·지정가가 더 위험';
+    else f+='\n하루 중간: 스윙 시작 확률 50% (48A-20) · 채널·거래범위가 많아 지정가 진입·스캘프가 많아짐';
+    if(b>=16&&b<=20)f+='\n18번 봉 전후 — 강한 돌파나 반전을 찾는 자리 (48D-18)';
+    if(b>42)f+='\n개장 3~4시간 지남 — 이제 나오는 돌파는 보통 멀리 못 감 (48D-14)';
+    if(b>=40&&L.h>L.l&&L.o>=L.l+(L.h-L.l)/3&&L.o<=L.h-(L.h-L.l)/3)f+='\n시가가 세션 범위 가운데 1/3 — 후반에 시가를 다시 시험하는 날이 많음 (48H-3 · BTC 13일 중 10일)';
+    f+='\n진입 신호 아님 — 신호봉과 맥락은 직접 확인';lb(idxToX(L.i1),pToY(L.h)-2,sh,f,'ss|st',-1,-1)}
+  ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1}
 /* ---------- 브룩스 거래범위 (12/14): 파인스크립트 '브룩스 거래범위' 4판과 같은 규칙 ----------
    18강: 최소 레그 세 번·20봉, 상단·하단은 결코 명확하지 않음, 돌파 시도의 80%는 실패, 위·아래 50:50
    한 번 잡힌 상자는 위·아래 고정. 종가가 밖에서 연속 5봉이면 끝, 그 전에 돌아오면 '돌파 실패'. 한쪽 1/3 구역에 40봉 넘게 안 들어가면 그쪽을 당김(처음 높이의 절반까지)
