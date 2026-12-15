@@ -29,6 +29,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .seg{display:flex;background:#11141a;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
+#barMore{height:30px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600;padding:0 4px;max-width:70px;cursor:pointer}#barMore.on{background:#2a2f3a;color:var(--ink)}#barMore option{background:#1a1d24;color:#d1d4dc}
 .sym{height:30px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px;font-weight:700}
 .picker{display:none;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .picker.open{display:block}
@@ -319,7 +320,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 <div class="wrap">
   <div class="top">
     <div class="seg" id="bars">
-      <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button>
+      <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
     <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
@@ -622,15 +623,22 @@ function draw(){
   for(const p of pTicks){const y=Math.round(pToY(p))+.5;ctx.moveTo(0,y);ctx.lineTo(pw,y)}
   // 시간 눈금 (봉 폭에 따라 5분·15분·30분·1시간… 으로 바뀜)
   const bm=BMS[S.bar]||3e5,tz=new Date().getTimezoneOffset();
-  const steps=[1,5,10,15,30,60,120,180,240,360,720,1440].filter(m=>m*6e4>=bm);
-  const stepM=steps.find(m=>m*6e4/bm*barW>=85)||1440;
-  const tTicks=[];
-  for(let i=xToIdx(-barW);i<=xToIdx(pw+barW);i++){const t=idxToT(i),lm=Math.round(t/6e4)-tz;if(lm%stepM===0)tTicks.push([i,t,lm])}
+  const tTicks=[];   // [봉 번호, 시각, 글자, 굵게]
+  if(bm<864e5){   // 분·시간봉: 칸 경계를 넘는 봉에 눈금 (4시간봉처럼 봉 시작이 한국 시간 정각과 안 맞아도 됨)
+    const steps=[1,5,10,15,30,60,120,180,240,360,720,1440].filter(m=>m*6e4>=bm);
+    const stepM=steps.find(m=>m*6e4/bm*barW>=85)||1440;let pk=null,pd=null;
+    for(let i=xToIdx(-barW)-1;i<=xToIdx(pw+barW);i++){const t=idxToT(i),lm=Math.round(t/6e4)-tz,k=Math.floor(lm/stepM),dk=Math.floor(lm/1440);
+      if(pk!==null&&k!==pk){const d=new Date(t),day=dk!==pd;tTicks.push([i,t,day?(d.getDate()===1?(d.getMonth()+1)+'월':String(d.getDate())):pad2(d.getHours())+':'+pad2(d.getMinutes()),day])}pk=k;pd=dk}}
+  else{   // 일·주·월봉: 달 경계(1·3·6·12·24·60달 간격), 일봉은 자리가 있으면 8·15·22일도
+    const ppm=barW*(26298e5/bm),stride=[1,3,6,12,24,60].find(m=>ppm*m>=85)||60,days=bm<6048e5&&barW*7>=85;let pm=null,pdd=null;
+    for(let i=xToIdx(-barW)-1;i<=xToIdx(pw+barW);i++){const t=idxToT(i),d=new Date(t),mi=d.getFullYear()*12+d.getMonth(),dd=d.getDate();
+      if(pm!==null&&mi!==pm&&Math.floor(mi/stride)!==Math.floor(pm/stride)){const y=d.getMonth()===0;tTicks.push([i,t,y?String(d.getFullYear()):(d.getMonth()+1)+'월',y])}
+      else if(days&&pm!==null&&mi===pm&&[8,15,22].some(x=>pdd<x&&dd>=x))tTicks.push([i,t,String(dd),false]);pm=mi;pdd=dd}}
   for(const[i]of tTicks){const x=Math.round(idxToX(i))+.5;ctx.moveTo(x,0);ctx.lineTo(x,H-BOT)}
   ctx.stroke();
   // (12/10) 차트 배경에 종목·시간봉 크게 희미하게 (설정에서 끄기 가능)
   if(RP){ctx.save();ctx.font=`800 ${Math.min(64,Math.max(26,pw*0.07))}px system-ui,sans-serif`;ctx.fillStyle='rgba(245,166,35,0.17)';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('리플레이 중',pw/2,PB()-10);ctx.restore()}
-  if(S.wm!==0){const t=`${String(S.inst||'').replace('-USDT-SWAP','').replace('-SWAP','')} · ${S.bar==='1m'?'1분':S.bar==='15m'?'15분':'5분'}`,cy=(PT()+PB())/2;
+  if(S.wm!==0){const t=`${String(S.inst||'').replace('-USDT-SWAP','').replace('-SWAP','')} · ${TFL[S.bar]||S.bar}`,cy=(PT()+PB())/2;
     let fs=Math.min(120,Math.max(28,(PB()-PT())*0.28));ctx.save();ctx.font=`800 ${fs}px system-ui,sans-serif`;
     const tw=ctx.measureText(t).width;if(tw>pw*0.85){fs*=pw*0.85/tw;ctx.font=`800 ${fs}px system-ui,sans-serif`}
     ctx.fillStyle='rgba(255,255,255,0.06)';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,pw/2,cy);ctx.restore()}
@@ -645,10 +653,8 @@ function draw(){
   // 시간 축
   ctx.fillStyle=BG;ctx.fillRect(0,H-BOT,W,BOT);ctx.strokeStyle=BORDER;ctx.beginPath();ctx.moveTo(0,H-BOT+.5);ctx.lineTo(W,H-BOT+.5);ctx.stroke();
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
-  for(const[i,t,lm]of tTicks){const x=idxToX(i);if(x<14||x>pw-14)continue;const d=new Date(t);
-    const day=((lm%1440)+1440)%1440===0;
-    ctx.fillStyle=day?'#d1d4dc':AXT;ctx.font=(day?'bold ':'')+'11px system-ui';
-    ctx.fillText(day?(d.getDate()===1?(d.getMonth()+1)+'월':String(d.getDate())):pad2(d.getHours())+':'+pad2(d.getMinutes()),x,H-BOT/2)}
+  for(const[i,t,lb,bold]of tTicks){const x=idxToX(i);if(x<14||x>pw-14)continue;
+    ctx.fillStyle=bold?'#d1d4dc':AXT;ctx.font=(bold?'bold ':'')+'11px system-ui';ctx.fillText(lb,x,H-BOT/2)}
   ctx.textAlign='left';
   // 가격 축
   ctx.fillStyle=BG;ctx.fillRect(pw,0,AX,H-BOT);ctx.strokeStyle=BORDER;ctx.beginPath();ctx.moveTo(pw+.5,0);ctx.lineTo(pw+.5,H-BOT);ctx.stroke();
@@ -658,9 +664,9 @@ function draw(){
   // 현재가 (마지막 봉 색 + 봉 마감까지 남은 시간)
   {const k=C[LI()],col=k.c>=k.o?'#22b573':'#e5484d',lp=k.c||last,y=pToY(lp);
    if(y>=PT()&&y<=PB()){ctx.save();ctx.setLineDash([1,2]);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(pw,Math.round(y)+.5);ctx.stroke();ctx.restore();
-     const left=Math.max(0,Math.floor((k.t+bm-Date.now())/1000));
+     const left=Math.max(0,Math.floor((barEndOf(k.t)-Date.now())/1000));
      ctx.fillStyle=col;ctx.fillRect(pw,y-9,AX,RP?18:30);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(comma(lp),pw+4,y);
-     ctx.font='10px system-ui';if(!RP)ctx.fillText(pad2(Math.floor(left/60))+':'+pad2(left%60),pw+4,y+13)}}
+     ctx.font='10px system-ui';if(!RP)ctx.fillText(left>=86400?Math.floor(left/86400)+'일 '+pad2(Math.floor(left%86400/3600))+'시간':left>=3600?Math.floor(left/3600)+':'+pad2(Math.floor(left%3600/60))+':'+pad2(left%60):pad2(Math.floor(left/60))+':'+pad2(left%60),pw+4,y+13)}}
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),W,PB()-PT());ctx.clip();
   // 익절·진입·손절
   const r=calc();
@@ -687,7 +693,7 @@ function draw(){
       ctx.font='11px system-ui';ctx.textBaseline='middle';const w=ctx.measureText(t).width+10;ctx.fillStyle='#0b0d11cc';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,9,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
-    const d=new Date(idxToT(i)),tl=`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left';
   }
   if(rpPick&&hov&&!g&&hov.x<pw&&hov.y<H-BOT){const i=Math.max(0,Math.min(LI(),xToIdx(hov.x))),x=Math.round(idxToX(i)+barW/2)+.5;   // 봉 고르기: 가려질 쪽을 어둡게
@@ -702,7 +708,14 @@ function draw(){
    MACD: 종가 12/26/9 지수, 히스토그램 #26a69a/#b2dfdb/#ffcdd2/#ff5252, MACD #2962ff, 시그널 #ff6d00, 0선 점선 */
 S.ip={vma:20,rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
 const EMAS=S.ip.ema;   // 설정에서 이 배열을 그대로 고침
-const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5,'4H':144e5};
+const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5,'2H':72e5,'4H':144e5,'1Dutc':864e5,'1Wutc':6048e5,'1Mutc':26298e5};
+/* (12/15) 시간봉 늘림: 1·3·5·15·30분, 1·2·4시간, 일·주·월 (일·주·월은 OKX 'utc' 봉 = 한국 시간 오전 9시 기준, 트레이딩뷰 OKX 차트와 같음) */
+const TFL={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1H':'1시간','2H':'2시간','4H':'4시간','1Dutc':'일','1Wutc':'주','1Mutc':'월'};
+const TVI={'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1H':'60','2H':'120','4H':'240','1Dutc':'D','1Wutc':'W','1Mutc':'M'};
+// 봉 시작·끝 시각 — 주봉은 월요일 0시(UTC), 월봉은 그달 1일 0시(UTC)라 나눗셈으로 못 구함
+function barStartOf(ts,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
+  if(bar==='1Wutc'){const w=6048e5,o=4*864e5;return Math.floor((ts-o)/w)*w+o}const ms=TFMS[bar]||3e5;return Math.floor(ts/ms)*ms}
+function barEndOf(t,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+(TFMS[bar]||3e5)}
 let vMax=1,vInv=null,PANES=[];
 const vls=()=>{S.vl=S.vl||{};return S.vl[S.inst]=S.vl[S.inst]||[]};
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':String(Math.round(v));
@@ -958,7 +971,7 @@ function startKin(v){ // v: px/ms
   const f=n=>{const dt=n-last;last=n;off=clampOff(off+v*dt/barW);v*=Math.pow(0.994,dt);draw();kin=Math.abs(v)>0.02?requestAnimationFrame(f):null};kin=requestAnimationFrame(f);
 }
 /* ---------- 경로 (시간·가격으로 저장 → 봉이 늘어나도, 다시 열어도 그대로 이어 그림) ---------- */
-const BMS={'1m':6e4,'5m':3e5,'15m':9e5};
+const BMS=TFMS;   // (12/15) 시간봉 표는 TFMS 하나로
 const PCOL='#e2c044',VCOL='#2f6bff';
 const PCOLS=['#e2c044','#e9ecf1','#4fc3f7','#ff8a3d','#f06292','#22b573','#b388ff'],PWS=[1,1.5,2,3,4];
 let pathOn=false;
@@ -1797,7 +1810,10 @@ function sendOkx(){
 }
 window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.qcFillAck!==1)return;msg(e.data.ok?'OKX 주문창에 채웠어요 — OKX에서 값 확인 후 주문 버튼은 직접':'OKX 채우기 실패: '+(e.data.err||'알 수 없음'))});
 $('sendOkx').onclick=sendOkx;
-document.querySelectorAll('#bars button').forEach(bt=>{bt.classList.toggle('on',bt.dataset.b===S.bar);bt.onclick=async()=>{S.bar=bt.dataset.b;save();document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x===bt));if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw()}});
+function paintBars(){document.querySelectorAll('#bars button').forEach(x=>x.classList.toggle('on',x.dataset.b===S.bar));const m=$('barMore'),q=['1m','5m','15m'].includes(S.bar);m.classList.toggle('on',!q);m.value=q?'':S.bar;m.options[0].textContent=q?'▾':'▾'}
+async function setBar(b){if(!TFMS[b])return;S.bar=b;save();paintBars();if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw();if(typeof splitBar==='function')splitBar(b)}
+document.querySelectorAll('#bars button').forEach(bt=>{bt.onclick=()=>setBar(bt.dataset.b)});$('barMore').onchange=()=>{const v=$('barMore').value;if(v)setBar(v);else paintBars()};
+if(!TFMS[S.bar])S.bar='5m';paintBars();
 $('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
@@ -1855,7 +1871,7 @@ const tvSym=id=>'OKX:'+id.replace('-SWAP','').replace(/-/g,'')+'.P';
 const tvHost=()=>{const m=String(S.tvL||'').match(/https?:\/\/([a-z0-9-]+\.tradingview\.com)/i);return m?m[1].toLowerCase():'kr.tradingview.com'};
 const tvUrl=id=>{const L=tvLayout(),h=tvHost();
   return L?`https://${h}/chart/${L}/?symbol=${encodeURIComponent(tvSym(id))}`
-          :`https://${h}/chart/?symbol=`+encodeURIComponent(tvSym(id))+'&interval='+(S.bar==='1m'?'1':S.bar==='15m'?'15':'5')};
+          :`https://${h}/chart/?symbol=`+encodeURIComponent(tvSym(id))+'&interval='+(TVI[S.bar]||'5')};
 // 폰: 트레이딩뷰 앱으로 보내기 — 분할화면 반대쪽에 트뷰 앱이 떠 있으면 그 창이 이 종목으로 바뀜 (앱이 없으면 브라우저로)
 const TV_PKG='com.tradingview.tradingviewapp';
 function openTV(id){
@@ -3497,8 +3513,8 @@ function rtTick(px,sz,ts){
   const L=C[C.length-1],ms=TFMS[S.bar];
   if(ts<L.t)return;
   const q=(sz||0)*(spec.ctVal||0);
-  if(!ms||ts<L.t+ms){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
-  else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=Math.floor(ts/ms)*ms;C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
+  if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
+  else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
   rtPx=px;rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
 }
 // (12/10) PC(마우스)에서는 매 화면(약 60fps)마다 그리고, 체결 사이 종가를 짧게 이어 움직임 — 폰은 발열 때문에 그대로 초당 16번
