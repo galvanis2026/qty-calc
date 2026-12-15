@@ -2189,8 +2189,29 @@ const toBMap=d=>{const m=new Map();for(const x of d)m.set(+x[0],{o:+x[1],c:+x[4]
      (17판) 큰 반전이 있는 가격대에 닿은 '중간 크기 반전'(기준의 절반 이상 되돌림)도 같은 자리 반전으로 셈
      '한 번 잡히면 고정'은 기억이 필요함 → 최근 300~400봉을 한 봉씩 차례로 다시 밟아서 기억을 만듦. 시작 봉은 100봉 단위 시각에 맞춤(봉마다 시작이 밀려 선이 바뀌지 않게, 실시간·리플레이가 같게)
    · 상위 시간봉 선(12~14판): 1시간·4시간봉의 큰 반전(좌우 5봉) 가격을 6개까지 기억. 지금 가격에서 그 시간봉 평소 봉 길이 8배 안 + 지금 화면에 보이는 가격 범위 안의 것만 그림. 알림 없음
-   · 이탈한 추세선(16판): 종가가 넘은 추세선을 바로 지우지 않고 옅은 선 + ✕로 100봉까지 남김(방향마다 2개). 이탈 뒤 종가가 앞선 극점을 2배 넘게 지나가면(추세 재개) 지움 */
+   · 이탈한 추세선(16판): 종가가 넘은 추세선을 바로 지우지 않고 옅은 선 + ✕로 100봉까지 남김(방향마다 2개). 이탈 뒤 종가가 앞선 극점을 2배 넘게 지나가면(추세 재개) 지움
+   · 급한 추세선(12/15 밤, 레이더에서 먼저 — 트레이딩뷰에는 아직 없음): 반전이 확정되기 전에 급락·급등 다리에 미리 긋는 접선(steepTl). 넘으면 옅은 선 + ✕. 패턴의 MTR 판정도 같은 선을 씀 */
 const ALD={P:2.5,N:3,W:12,tolH:0.5,tol:0.25,near:0.6,gap:1.5,cross:2,big:5,K:15,dist:20,look:300,maxLv:6,mid:.5,simG:100,htfD:5,htfX:8,htfW:600,htfG:200,bkKeep:100,bkMax:2,bkExt:10,bkOv:2,tlM:1,tlLoose:2,tlDist:1.25};
+/* 급한 추세선 (12/15, 레이더에서 먼저 — 트레이딩뷰에는 아직 없음. 형: 17:20 MTR 자리에 급한 추세선이 하나도 안 그려지고 그 선을 넘은 것도 못 잡음)
+   22D-8 "Strong Bear Trend: Keep Drawing Trend Lines": 반등이 나오기 전에 급락의 고점에서 저점까지 선을 그려 두고, 그 선을 넘은 뒤 저점 시험이 MTR 자리
+   위 추세선은 첫 점이 '큰 반전', 둘째 점이 좌우 3봉 반전이어야 해서 급락 다리에는 그을 점이 없음 → 여기는 반전 확정을 기다리지 않고 봉의 고가(저가)만으로 접선을 그음
+   · 끝점 i1 = 앞 40봉의 극점(= 앞에 추세가 있었음). 첫 점 s = i1 앞 10~60봉 구간마다 가장 바깥쪽 봉(하락이면 최고가)이고 그 앞 3봉보다 바깥
+   · 선 = s에서 출발해 5봉 뒤부터 i1까지의 봉을 모두 담는 접선. 레그(s~i1)가 평소 봉 길이 4배 이상, i1 전에 종가가 0.25배 넘게 넘은 적 없음
+   · 평소 봉 길이는 끝점 때의 값(i1까지 50봉)으로 고정 — 봉마다 기준이 바뀌어 선이 켜졌다 꺼졌다 하지 않게
+   숫자는 모두 Claude가 정한 값 (슬라이드에 숫자 없음) */
+const STP={ext:40,min:10,max:60,leg:4,pv:3,skip:5,tol:.25,look:100,rb:8,rbig:3,rnear:.25,pb:.3,dead:3,fr:.25,live:3};
+function steepTl(h,l,c,i1,up){   // up = 상승 추세(저가를 받치는 선) · 돌려주는 것 {ra, tol, T:[{s 첫 점, b 접점, p 첫 점 가격, m 봉당 기울기}]} — 가까운(급한) 선부터
+  const g=up?1:-1,V=up?h:l,O=up?l:h,T=[];let ra=0;const k0=Math.max(0,i1-49);for(let k=k0;k<=i1;k++)ra+=h[k]-l[k];ra=ra/(i1-k0+1)||1e-9;
+  const tol=STP.tol*ra,R={ra,tol,T};if(i1<STP.min+STP.pv)return R;
+  for(let j=Math.max(0,i1-STP.ext);j<i1;j++)if(g*(V[j]-V[i1])>tol)return R;
+  let s=i1-STP.min,last=-1;
+  for(let W=STP.min;W<=STP.max&&i1-W>=STP.pv;W++){const q=i1-W;if(g*O[q]<g*O[s])s=q;if(s===last)continue;
+    let pv=true;for(let k=1;k<=STP.pv;k++)if(g*O[s-k]<=g*O[s])pv=false;if(!pv)continue;last=s;
+    if(Math.abs(O[s]-V[i1])<STP.leg*ra)continue;
+    let m=null,b=-1;for(let j=s+STP.skip;j<=i1;j++){const sl=(O[j]-O[s])/(j-s);if(m===null||(up?sl<m:sl>m)){m=sl;b=j}}
+    if(m===null||g*m<=0)continue;let bad=false;for(let j=s+1;j<=i1;j++)if(g*(c[j]-(O[s]+m*(j-s)))<-tol){bad=true;break}
+    if(!bad)T.push({s,b,p:O[s],m})}
+  return R}
 function alPivots(c,ra){
   const n=c.length,hs=[],ls=[],mh=[],ml=[],md=[],N=ALD.N,W=ALD.W;
   for(let i=N;i<n-1;i++){
@@ -2328,6 +2349,28 @@ function autoLines(c,weakOn,M,H,tlPre){
       let res=false;for(let j=rJ+1;j<=n-1;j++)if(up?w[j].c>ex+ALD.bkOv*ra:w[j].c<ex-ALD.bkOv*ra)res=true;
       if(!res)B.push({a:p1,b:rI,j:rJ,up,len:rJ-p1.i})}
     B.sort((x,y)=>y.len-x.len);const used=[];for(const q of B){if(used.length>=ALD.bkMax)break;if(used.some(u=>Math.abs(u-q.j)<5))continue;used.push(q.j);brk.push(q)}}
+  // 급한 추세선 (12/15, steepTl): 반전이 확정되기 전에 급락·급등 다리에 미리 그어 두는 선
+  //   살아 있는 선 = 지금 추세의 끝점(마지막 끝점, 100봉 안)까지 온 선 중 아직 종가가 안 넘은 것. 방향마다 급한 것부터 2개 + 가장 먼 선, 3개까지 (3개가 다 보이는 때는 드묾)
+  //   이탈한 선 = 최근 200봉 안의 끝점들(앞 40봉의 극점이고 뒤 5봉보다 바깥)까지 온 선 중 종가가 넘은 것. 다음 끝점이 생기기 전에 넘은 것만(그 뒤에 넘은 선은 새 끝점의 선이 대신함). 이탈 뒤 100봉, 방향마다 최근 이탈 3개. 이탈 뒤 종가가 끝점을 2배 넘게 지나가면(추세 재개) 지움
+  //   거의 수평인 선(끝점까지 레그의 1/4도 안 내려온 선)과, 더 먼 첫 점에서 온 선과 거의 겹치는 짧은 선은 안 그림 (MTR 판정에는 모두 씀)
+  //   이미 그린 추세선(살아 있는 선·이탈한 선)과 거의 겹치면 안 그림. 알림 없음
+  const stp=[];{const Hh=w.map(x=>x.h),Ll=w.map(x=>x.l),Cc=w.map(x=>x.c),reg=[...tls.filter(L=>!L.ch).map(L=>({up:L.sd>0,i:L.a.i,sl:(L.b.p-L.a.p)/(L.b.i-L.a.i),p:L.a.p})),...brk.map(q=>({up:q.up,i:q.a.i,sl:(q.b.p-q.a.p)/(q.b.i-q.a.i),p:q.a.p}))];
+    for(const up of[true,false]){const V=up?Hh:Ll,g=up?1:-1,ends=[];
+      // 끝점 = 앞 40봉의 극점이고 뒤 5봉(아직 5봉이 안 지났으면 지금까지)보다 바깥. 마지막 끝점은 그 뒤로 넘은 봉이 없는 '지금 추세의 끝점'
+      for(let i=Math.max(STP.ext,n-STP.look-ALD.bkKeep);i<n;i++){let ok=true;
+        for(let j=i-STP.ext;j<i&&ok;j++)if(g*V[j]>g*V[i])ok=false;for(let j=i+1;j<=Math.min(n-1,i+5)&&ok;j++)if(g*V[j]>=g*V[i])ok=false;if(ok)ends.push(i)}
+      const ig=ends.length&&n-1-ends[ends.length-1]<=STP.look?ends[ends.length-1]:-1;
+      const live=[],dead=[];
+      for(let z=0;z<ends.length;z++){const i1=ends[z],nx=z+1<ends.length?ends[z+1]:n,Z=steepTl(Hh,Ll,Cc,i1,up);   // nx = 다음 끝점 — 그 뒤에야 넘은 선은 새 끝점의 선으로 대신함
+        const at=(q,x)=>q.p+q.m*(x-q.s),T=Z.T.filter((q,a)=>Math.abs(q.m*(i1-q.s))>=STP.fr*Math.abs(q.p-V[i1])   // 거의 수평인 선(레그의 1/4도 안 내려온 선)은 추세선이 아니라 천장·바닥의 저항·지지
+          &&!Z.T.some((r,b)=>b>a&&Math.abs(at(r,q.s)-q.p)<=.5*Z.ra&&Math.abs(at(r,i1)-at(q,i1))<=.5*Z.ra));   // 더 먼 첫 점에서 온 선과 거의 겹치면(두 끝에서 0.5배 안) 긴 선 하나만
+        for(const q of T){let j=-1;for(let x=i1+1;x<n;x++)if(g*(Cc[x]-(q.p+q.m*(x-q.s)))<-Z.tol){j=x;break}
+          if(reg.some(r=>r.up===up&&r.i<=q.s+2&&Math.abs((r.p+r.sl*(q.s-r.i))-q.p)<=.5*Z.ra&&Math.abs((r.p+r.sl*(i1-r.i))-at(q,i1))<=.5*Z.ra))continue;   // 이미 그린 추세선과 첫 점·끝점 두 곳에서 0.5배 안으로 겹치면 뺌
+          const o={a:{i:q.s,p:q.p,t:w[q.s].t},b:{i:q.b,p:q.p+q.m*(q.b-q.s),t:w[q.b].t},e:i1,j,up};
+          if(j<0){if(i1===ig)live.push(o)}
+          else if(j<=nx&&n-1-j<=ALD.bkKeep){let res=false;for(let x=j+1;x<n;x++)if(g*(Cc[x]-V[i1])>ALD.bkOv*Z.ra)res=true;if(!res)dead.push(o)}}}
+      for(let z=0;z<live.length;z++)if(z<STP.live-1||z===live.length-1)stp.push(live[z]);   // 급한 것부터 STP.live-1개 + 가장 먼 선
+      dead.sort((x,y)=>y.j-x.j||x.a.i-y.a.i);const used=[];for(const o of dead){if(used.length>=STP.dead)break;if(used.some(u=>u.a.i===o.a.i&&u.j===o.j))continue;used.push(o);stp.push(o)}}}
   // 수평선 이름표: 플립(지지로도 저항으로도 반응) · 범위 중간. 기울어진 추세선이 살아 있으면 '채널 안 중간'으로 구분 (지우지 않고 성격만 표시)
   {const inCh=out.some(L=>L.k==='t'&&!L.ch&&Math.abs(alV(L,n-1)-alV(L,Math.max(0,n-51)))>=2*ra);
     for(const L of out)if(L.k==='h'){const tg=[];if(L.flip)tg.push('플립');if(L.mid)tg.push(inCh?'채널 안 중간':'범위 중간');if(tg.length)L.nm+=`(${tg.join('·')})`}}
@@ -2336,7 +2379,7 @@ function autoLines(c,weakOn,M,H,tlPre){
     for(const v of r.p){if(Math.abs(v-px)>ALD.htfX*r.ra||htf.some(q=>Math.abs(q.p-v)<ALD.gap*ra))continue;htf.push({p:v,nm,up:v>px})}}
   // 배열 위치를 c 기준으로 되돌림
   const sh=q=>({...q,i:q.i+base});
-  return{ra,n:N0,lines:out.map(L=>({...L,a:sh(L.a),b:sh(L.b)})),brk:brk.map(q=>({a:sh(q.a),b:sh(q.b),j:q.j+base,up:q.up})),htf};
+  return{ra,n:N0,lines:out.map(L=>({...L,a:sh(L.a),b:sh(L.b)})),brk:brk.map(q=>({a:sh(q.a),b:sh(q.b),j:q.j+base,up:q.up})),stp:stp.map(q=>({a:sh(q.a),b:sh(q.b),e:q.e+base,j:q.j<0?-1:q.j+base,up:q.up})),htf};
 }
 // 마지막 마감봉에서 생긴 일: 돌파(종가가 선을 넘음) · 터치(꼬리가 선에 닿고 종가는 제자리) · 근접
 // 터치·근접은 '새로 다가왔을 때'만 — 직전 봉도 이미 닿아(가까이) 있었으면 다시 울리지 않음
@@ -2383,6 +2426,12 @@ function drawAuto(){
   for(const q of R.brk||[]){const col=q.up?ALC.up:ALC.dn,sl=(q.b.p-q.a.p)/(q.b.i-q.a.i),xe=Math.min(n-2,q.j+ALD.bkExt);
     ctx.globalAlpha=.3;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(q.a.i),pToY(q.a.p));ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();
     ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
+  // 급한 추세선 (12/15): 살아 있는 선 = 가는 실선 + 첫 점에 작은 점(지금 봉 8봉 뒤까지), 이탈한 선 = 옅은 실선 + 이탈한 자리에 ✕ (이탈 뒤 10봉까지)
+  for(const q of R.stp||[]){const col=q.up?ALC.up:ALC.dn,sl=(q.b.p-q.a.p)/(q.b.i-q.a.i),dead=q.j>=0,xe=dead?Math.min(n-2,q.j+ALD.bkExt):n+7,x0=idxToX(q.a.i),y0=pToY(q.a.p);
+    ctx.globalAlpha=dead?.3:.85;ctx.strokeStyle=col;ctx.lineWidth=dead?2:1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();
+    if(dead){ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
+    else{ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x0,y0,2.2,0,7);ctx.fill();
+      if(S.alA.lb!=='off'){ctx.globalAlpha=.8;ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline=q.up?'top':'bottom';ctx.fillText(S.alA.lb==='short'?'급한 선':q.up?'급한 상승 추세선':'급한 하락 추세선',x0,y0+(q.up?5:-5));ctx.textAlign='left'}}}
   // 상위 시간봉 지지·저항 (12~14판): 지금 화면에 보이는 봉들의 고가~저가(위·아래 평소 봉 길이 1배 여유) 안의 것만. 띠를 두 배 두께로 더 진하게 + 테두리
   if(R.htf&&R.htf.length){let vH=-Infinity,vL=Infinity;for(let j=Math.max(0,Math.floor(fiX(0)));j<=Math.min(n-1,Math.ceil(fiX(pw)));j++){vH=Math.max(vH,C[j].h);vL=Math.min(vL,C[j].l)}
     for(const q of R.htf){if(q.p>vH+R.ra||q.p<vL-R.ra)continue;const col=q.up?ALC.dn:ALC.up,hf=(+S.alA.hzT||0.35)*R.ra,y1=pToY(q.p+hf),hh=Math.max(4,pToY(q.p-hf)-y1);
@@ -2458,6 +2507,7 @@ let cntCache={k:'',r:null};
      ① 삼각형: 옆으로 본 쪽(1·5번이 거의 수평)은 가운데 3번도 평소 봉 길이 1배 안일 때만 (26A-6: 수평선 쪽 세 점이 모두 선 근처)
      ② 삼각형 후보(4점): 두 선이 아직 안 만났을 때만
      ③ 웻지: 3번 뒤 봉 3개가 지나기 전에는 '웻지 바닥?'(미확정) — 급락 중 한 봉 떴다 사라지던 표시
+     ④ MTR(12/15 밤): 급한 추세선(steepTl)을 넘은 뒤의 시험일 때만 — 아래 mtrNew. 확정된 이중 천장·바닥 이름표에도 '· MTR'
    숫자 기준은 파인스크립트 기본값 그대로. 마감봉으로만 계산. 패턴 이름은 단정이 아님 — 신호봉과 맥락은 직접 확인
    이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
 const PATP={sdMin:5,sdMax:9,sdTol:.5,sdPB:1.5,sdLegN:20,sdLeg:4,sdLegB:10,sdRecent:20,lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,recentN:60,trFlat:1,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
@@ -2491,19 +2541,21 @@ function patCalc(cc){
         if(i2>=0){let bad=false;for(let j=i1+1;j<=iEnd;j++){const v=p1+sB*(j-i1);if(up?c[j]<v-tol:c[j]>v+tol){bad=true;break}}
           if(!bad){const vE=p1+sB*(iEnd-i1);if(Math.abs(vE-c[iEnd])<=maxD&&(!found||(up?vE<bv:vE>bv))){found=true;bi=i1;bp=p1;bs=sB;bv=vE}}}}}
     return[found,bi,bp,bs]};
-  // 이탈한 추세선: 첫 점 i1에서 시간 순서로 따라가며 그때까지 확정된 작은 반전으로 가장 완만한 선을 잡고, 종가가 넘은 봉을 찾음 (jEnd까지의 마지막 이탈)
-  const brokenTl=(i1,p1,MI,MP,up,minGap,jEnd)=>{let rI2=-1,rP2=0,rJ=-1,i2=-1,p2=0,sl=0,live=false,y=0;const ny=MI.length,j0=i1+minGap+P.pvN;
-    if(ny>0&&j0<=jEnd)for(let j=j0;j<=jEnd;j++){
-      while(y<ny&&MI[y]+P.pvN<=j){const iy=MI[y],py=MP[y];if(iy-i1>=minGap&&(up?py>p1:py<p1)){const s=(py-p1)/(iy-i1);if(i2<0||(up?s<sl:s>sl)){i2=iy;p2=py;sl=s;live=true}}y++}
-      if(live){const v=p1+sl*(j-i1);if(up?c[j]<v-tol:c[j]>v+tol){live=false;rI2=i2;rP2=p2;rJ=j}}}
-    return[rI2,rP2,rJ]};
-  // MTR의 첫 요건: i1 때 살아 있던 추세선을 i1~i2 사이에 종가로 넘었거나, 첫 점보다 먼저 깨진 추세선이 있고(이탈이 둘째 점 앞 dtMax봉 안) 그 뒤 추세가 재개되지 않았을 것
-  const mtrBrk=(LI,LP,MI,MP,i1,i2,upLine)=>{if(!(i1>=12&&i1+1<=i2))return false;const[tf,ti,tp,ts]=tlAt(LI,LP,MI,MP,i1,i1-11,upLine,15,20*ra,false);
-    if(tf)for(let j=i1+1;j<=i2;j++){const v=tp+ts*(j-ti);if(upLine?c[j]<v-tol:c[j]>v+tol)return true}
-    let cnt=0;for(let x=LI.length-1;x>=0;x--){const a1=LI[x];if(!(a1<i1-10&&cnt<15))continue;cnt++;
-      const[r2,,rj]=brokenTl(a1,LP[x],MI,MP,upLine,10,i1);
-      if(rj>=0&&r2-a1>=10&&i2-rj<=P.dtMax){let ex=c[a1];for(let j=a1;j<=rj;j++)ex=upLine?Math.max(ex,c[j]):Math.min(ex,c[j]);
-        let resumed=false;for(let j=rj+1;j<=i2;j++)if(upLine?c[j]>ex+2*ra:c[j]<ex-2*ra)resumed=true;if(!resumed)return true}}
+  // MTR의 요건 (12/15 레이더에서 먼저 — 트레이딩뷰 39번째에는 아직 옛 규칙). 22D-8 · 셋업 사전 #929(MTR 바닥 8조건)
+  //   옛 규칙은 '첫 점 때 살아 있던 추세선 중 가장 먼(완만한) 선 하나' 또는 '앞서 깨진 추세선'만 봐서, 급락 끝에서 급한 선을 넘은 자리(12/15 17:20)를 놓치고
+  //   추세 끝이 아닌 자리에도 붙었음(이중 천장·바닥의 78%). 지금은 아래가 모두 맞을 때만:
+  //   ① 첫 점이 앞 40봉의 극점이고, 거기까지 온 급한 추세선(steepTl) 가운데 하나를 첫 점과 둘째 점 사이에 종가가 넘음
+  //   ② 반등(되돌림)이 이 차트의 20 EMA 근처까지 + 8봉 이상이거나 평소 봉 길이 3배 이상  ③ 둘째 점이 그 반등의 30% 이상 되밀림
+  //   평소 봉 길이는 첫 점 때의 값. 30%·약 10봉·EMA 근처는 슬라이드, 나머지 숫자는 Claude가 정한 값
+  const ema=[];{const a=2/21;let e=c[0];for(let k=0;k<n0;k++){e=c[k]*a+e*(1-a);ema.push(e)}}
+  const mtrNew=(i1,i2,top)=>{const g=top?1:-1,V=top?h:l,O=top?l:h;if(i1<25||i2-i1<5)return false;
+    const Z=steepTl(h,l,c,i1,top);if(!Z.T.length)return false;
+    let k=i1+1;for(let j=i1+1;j<=i2;j++)if(g*O[j]<g*O[k])k=j;
+    const rally=Math.abs(V[i1]-O[k]),back=Math.abs(V[i2]-O[k]);if(back<STP.pb*rally)return false;
+    let kL=k;if(STP.rnear>0)for(let j=k+1;j<=i2;j++)if(g*(O[j]-O[k])<=STP.rnear*rally)kL=j;   // 반등이 두 다리로 옆으로 가면 고점이 일찍 나옴 → 고점 근처(반등 폭의 1/4 안)에 마지막으로 닿은 봉까지를 반등 길이로 봄
+    if(!(kL-i1>=STP.rb||rally>=STP.rbig*Z.ra))return false;
+    let em=false;for(let j=i1+1;j<=i2&&!em;j++)if(top?l[j]<=ema[j]+Z.tol:h[j]>=ema[j]-Z.tol)em=true;if(!em)return false;
+    for(const q of Z.T)for(let j=i1+1;j<=i2;j++)if(g*(c[j]-(q.p+q.m*(j-q.s)))<-Z.tol)return true;
     return false};
   // 웻지의 반대쪽 선: 되돌림 끝 두 점을 잇되 사이 봉들이 선 밖으로 나오지 않게 (24A-6·24B-9의 선은 봉을 담음)
   const oppLine=(i2,i3,ia0,top)=>{let a=ia0,b=i2+1;for(let it=0;it<=5;it++){const pa=top?l[a]:h[a];b=i2+1;let sb=((top?l[b]:h[b])-pa)/(b-a);
@@ -2522,17 +2574,17 @@ function patCalc(cc){
             if(!closedBeyond(i1+1,ext,dirP,tol)){let neck=top?l[i1]:h[i1];for(let j=i1;j<=i2;j++)neck=top?Math.min(neck,l[j]):Math.max(neck,h[j]);
               const conf=closedBeyond(i2+1,neck,-dirP,tol);let outer=false;for(let j=Math.max(0,i1-100);j<=i1-1;j++)if(top?h[j]>ext+3*ra:l[j]<ext-3*ra)outer=true;
               let nm=top?(outer?'이중 천장 (LH · 하락 깃발 쪽)':'이중 천장 (고점 · 반전 후보)'):(outer?'이중 바닥 (HL · 상승 깃발 쪽)':'이중 바닥 (저점 · 반전 후보)');
-              if(S.pat.mtr==='1'&&mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i1,i2,top))nm+=' · MTR';
+              const mC=S.pat.mtr==='1'&&mtrNew(i1,i2,top);if(mC)nm+=top?' · MTR: 급한 상승 추세선 이탈 뒤 고점 시험 (성공 40%)':' · MTR: 급한 하락 추세선 이탈 뒤 저점 시험 (성공 40%)';
               const st=conf?' · 넥라인 넘음(확인)':' · 넥라인 '+fmt(neck)+' 아직';
               line(i1,p1,i2,p2,col,{w:2});line(i1,neck,n0-1,neck,col,{dash:[2,3],a:.7,ext:true});
-              lab(Math.round((i1+i2)/2),(p1+p2)/2,(top?'이중 천장':'이중 바닥')+(conf?' ✓':''),nm+st,'db',col,top?'below':'above');found=true}}}}}
+              lab(Math.round((i1+i2)/2),(p1+p2)/2,(top?'이중 천장':'이중 바닥')+(mC?' · MTR':'')+(conf?' ✓':''),nm+st,'db',col,top?'below':'above');found=true}}}}}
     // ①-1 이중 천장·바닥 시험 중 (미확정)
     if(S.pat.dt==='1'&&np>=1){let iT=n0-1,pT=top?h[n0-1]:l[n0-1];for(let j=Math.max(0,n0-P.tstN);j<=n0-1;j++)if(top?h[j]>pT:l[j]<pT){pT=top?h[j]:l[j];iT=j}
       let tF=false;for(let x=np-1;x>=0&&!tF;x--){const i1=PI[x],p1=PP[x];
         if(iT!==PI[np-1]&&iT-i1>=P.dtGap&&iT-i1<=P.dtMax&&Math.abs(pT-p1)<=P.dtTol*ra){const extT=top?Math.max(p1,pT):Math.min(p1,pT);
           if(!closedBeyond(i1+1,extT,dirP,tol)){let nk=top?l[i1]:h[i1];for(let j=i1;j<=iT;j++)nk=top?Math.min(nk,l[j]):Math.max(nk,h[j]);
             if(Math.abs(nk-extT)>=3*ra){tF=true;line(i1,p1,iT,pT,col,{dash:[6,4],a:.8});
-              const mT=S.pat.mtr==='1'&&mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,i1,iT,top),tgL=mT?(top?' · MTR 후보: 상승 추세선 이탈 뒤 고점 시험 (성공 40%)':' · MTR 후보: 하락 추세선 이탈 뒤 저점 시험 (성공 40%)'):'';
+              const mT=S.pat.mtr==='1'&&mtrNew(i1,iT,top),tgL=mT?(top?' · MTR 후보: 급한 상승 추세선 이탈 뒤 고점 시험 (성공 40%)':' · MTR 후보: 급한 하락 추세선 이탈 뒤 저점 시험 (성공 40%)'):'';
               // 시험 중 이름표는 두 점을 이은 선의 바깥쪽(천장은 위, 바닥은 아래) — 확정 이름표는 그대로 선 안쪽
               lab(Math.round((i1+iT)/2),(p1+pT)/2,(top?'이중 천장?':'이중 바닥?')+(mT?' · MTR':''),(top?'이중 천장':'이중 바닥')+' 시험 중 (미확정)'+tgL+' · 종가가 넘으면 무효 · 신호봉 직접 확인','db',col,top?'above':'below',{a:.8})}}}}}
     // ①-3 작은 이중 천장·바닥 (12/15, 레이더에서 먼저 시험 — 트레이딩뷰에는 아직 없음. 형: 간격이 좁은 두 봉우리도 완성될 때 잡아 줘야, 단 횡보에서는 걸러야)
@@ -2565,10 +2617,10 @@ function patCalc(cc){
       if(n0-1-iM2<=P.recentN){let xb=-1;for(let x=yM-1;x>=0;x--){const ix=PI[x];if(iM2-ix>=P.dtGap&&iM2-ix<=P.dtMax){if(xb<0)xb=x;else if(top?PP[x]>PP[xb]:PP[x]<PP[xb])xb=x}}
         if(xb>=0){const iM1=PI[xb],pM1=PP[xb],dM=top?pM2-pM1:pM1-pM2;
           if(Math.abs(dM)>P.dtTol*ra&&dM<=P.mtrOv*ra){let mM=top?l[iM1]:h[iM1];for(let j=iM1;j<=iM2;j++)mM=top?Math.min(mM,l[j]):Math.max(mM,h[j]);
-            const legM=Math.abs(pM1-mM),pbOk=legM>0&&Math.abs(pM2-mM)>=P.mtrPB*legM,tlB=mtrBrk(top?lsI:hsI,top?lsP:hsP,top?mlI:mhI,top?mlP:mhP,iM1,iM2,top),againM=closedBeyond(iM2+1,pM2,dirP,tol);
+            const legM=Math.abs(pM1-mM),pbOk=legM>0&&Math.abs(pM2-mM)>=P.mtrPB*legM,tlB=mtrNew(iM1,iM2,top),againM=closedBeyond(iM2+1,pM2,dirP,tol);
             let outerM=false;for(let j=Math.max(0,iM1-100);j<=iM1-1;j++)if(top?h[j]>pM1+tol:l[j]<pM1-tol)outerM=true;
             const backM=dM<0||closedBeyond(iM2+1,pM1,-dirP,0),cleanM=dM>0||!closedBeyond(iM1+1,pM1,dirP,tol);
-            if(pbOk&&tlB&&!againM&&!outerM&&backM&&cleanM){const nmM=top?(dM>0?'HH MTR 후보':'LH MTR 후보'):(dM>0?'LL MTR 후보':'HL MTR 후보'),exM=top?'상승 추세선 이탈 뒤 고점 시험':'하락 추세선 이탈 뒤 저점 시험';
+            if(pbOk&&tlB&&!againM&&!outerM&&backM&&cleanM){const nmM=top?(dM>0?'HH MTR 후보':'LH MTR 후보'):(dM>0?'LL MTR 후보':'HL MTR 후보'),exM=top?'급한 상승 추세선 이탈 뒤 고점 시험':'급한 하락 추세선 이탈 뒤 저점 시험';
               line(iM1,pM1,iM2,pM2,col,{dash:[6,4],a:.8});lab(iM2,pM2,nmM,nmM+'\n'+exM+' · 성공 40%, 신호봉 직접 확인','mtr',col,top?'above':'below')}}}}}
     // ② 웻지
     const WI=top?whI:wlI,WP=top?whP:wlP,nw=WI.length;let wFound=false;
