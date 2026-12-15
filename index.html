@@ -415,7 +415,8 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   <div id="propSet" hidden>
     <div class="psh"><b>프랍 계좌별 손절 금액</b><span>터미널 탭 주소의 계좌 ID로 구분해요</span></div>
     <div id="propRows"></div>
-    <div class="psn">목록에 없는 계좌는 잔고의 0.5%로 채워요</div>
+    <div class="psr"><label>수수료 <i>진입·청산 각각 (Breakout 0.04%)</i></label><input type="number" id="propFee" min="0" max="0.5" step="0.005"> %</div>
+    <div class="psn">수량 = 손절 금액 ÷ (손절폭 + 진입·손절 수수료) — 손절되면 수수료까지 합쳐 손절 금액. 목록에 없는 계좌는 잔고의 0.5%로 채워요</div>
   </div>
   </div>
   <div id="msg"></div>
@@ -1883,20 +1884,22 @@ const PROP_DEF={'W8HJ-J8RR-CD7T-ZNW5':{name:'1만불',risk:50,on:true},'WDYZ-KTG
 if(!S.propAcc||typeof S.propAcc!=='object'){S.propAcc=JSON.parse(JSON.stringify(PROP_DEF));save()}
 function propRows(){const h=Object.entries(S.propAcc).map(([id,a])=>`<div class="psr"><label><input type="checkbox" data-id="${id}" data-k="on"${a.on!==false?' checked':''}><b>${a.name||id}</b><i>${id.slice(0,4)}…</i></label>손절 <input type="number" min="1" step="5" data-id="${id}" data-k="risk" value="${a.risk||''}"> USD</div>`).join('');
   $('propRows').innerHTML=h;$('propRows').querySelectorAll('input').forEach(x=>x.onchange=()=>{const a=S.propAcc[x.dataset.id];if(!a)return;if(x.dataset.k==='on')a.on=x.checked;else{const v=+x.value;a.risk=v>0?v:0}save()})}
+if(S.propFee==null){S.propFee=0.04;save()}   // (12/15) Breakout 수수료 — 터미널 '예상 수수료' 18.12 / 거래액 45,304.6 = 0.04% (한 번)
+$('propFee').value=S.propFee;$('propFee').onchange=()=>{const v=+$('propFee').value;S.propFee=v>=0&&v<=0.5?v:0.04;$('propFee').value=S.propFee;save()};
 propRows();$('propSetBtn').onclick=()=>{const p=$('propSet');p.hidden=!p.hidden;$('propSetBtn').classList.toggle('on',!p.hidden)};
 function sendProp(){
   if(rpNo())return;const r=calc();if(!r){msg('진입가·손절가를 먼저 찍으세요');return}
   if(!document.documentElement.dataset.qcExt||document.documentElement.dataset.qcExt<'1.1'){openProp();msg('확장 프로그램(1.1 이상)이 없어서 프랍 화면만 열었어요 — PC 크롬에서 확장 프로그램을 새로 고치면 값까지 채워져요');return}
   if(!Object.values(S.propAcc).some(a=>a.on!==false)){msg('프랍 계좌가 모두 꺼져 있어요 — ⚙에서 켜세요');return}
   const base=(S.inst||'').split('-')[0].toLowerCase(),k=S.tpSel||'';
-  const p={slug:base+'-usd',entry,stop,tp:k?r[k]:null,long:r.long,dec:dec(spec.tickS),acc:S.propAcc};
+  const p={slug:base+'-usd',entry,stop,tp:k?r[k]:null,long:r.long,dec:dec(spec.tickS),acc:S.propAcc,fee:(+S.propFee||0)/100};
   window.postMessage({qcProp:1,p},location.origin);msg('프랍 터미널로 보내는 중…');
 }
 window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.qcPropAck!==1)return;const d=e.data;
   if(!d.ok){msg('프랍 채우기 실패: '+(d.err||'열린 터미널이 없거나 모두 꺼짐'));return}
   const nm=x=>(S.propAcc[x.id]&&S.propAcc[x.id].name)||x.name||x.id;
   const t=(d.res||[]).filter(x=>!x.skip).map(x=>x.how==='nav'||x.how==='inject'?nm(x)+' 화면 여는 중':nm(x)+(x.ok?' '+x.qty+' 채움':' ⚠ '+((x.msgs||[])[0]||'확인 필요')));
-  msg('프랍: '+t.join(' · ')+' — 값 확인 후 주문 버튼은 직접')});
+  msg('프랍: '+t.join(' · ')+' — 값 확인 후 주문 버튼은 직접'+((document.documentElement.dataset.qcExt||'')<'1.3'?' (확장 1.3 전이라 수수료 빼고 계산됨 — 확장 새로고침)':''))});
 $('sendProp').onclick=sendProp;
 /* (12/15) 폰: 아래쪽 '설정'을 누르면 열리긴 해도 내용이 화면 밖(아래)이라 안 열린 것처럼 보였음 → 열면 그 칸 머리가 화면 위쪽으로 오게 내려 줌 */
 document.querySelectorAll('.side details').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;
