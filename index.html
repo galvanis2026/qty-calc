@@ -917,7 +917,9 @@ function flEvents(){
   let ev=[];try{ev=flCalc(K,flRows(3e5,E),E)}catch(e){console.log('흐름 말풍선 오류',e)}FLE={k,ev};return ev}
 const flF=v=>{const a=Math.abs(v);return(v<0?'−':v>0?'+':'')+(a>=1e3?fmtV(a):a>=100?String(Math.round(a)):a.toFixed(1))};
 const flX=v=>[idxToX(tToIdx(v.t0))-barW/2,idxToX(tToIdx(v.t1+3e5-1))+barW/2];
-function flBands(T,Bt){const pw=plotW();for(const v of flEvents()){const[x0,x1]=flX(v);if(x1<0||x0>pw)continue;ctx.fillStyle=FLTX[v.ty].b;ctx.fillRect(x0,T,x1-x0,Bt-T)}}
+function flBands(T,Bt){const pw=plotW(),E=RP?RP.T:Date.now();for(const v of flEvents()){const[x0,x1]=flX(v);if(x1<0||x0>pw)continue;const key='fl|'+v.ty+'|'+v.t1;
+  if(!(E-v.t1-3e5<=FLP.fresh*6e4||patPin.has(key)||patHov===key))continue;   // 띠는 방금 것(20분 안)과 대거나 고정한 것만 — 지난 것까지 다 칠하면 칸이 띠로 덮임 (실제 기록에서 하루 30~40개)
+  ctx.fillStyle=FLTX[v.ty].b;ctx.fillRect(x0,T,x1-x0,Bt-T)}}
 function flTags(T,Bt){const ev=flEvents();if(!ev.length)return;const pw=plotW(),E=RP?RP.T:Date.now(),put=[];ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   for(let n=ev.length-1;n>=0;n--){const v=ev[n],X=FLTX[v.ty],[x0,x1]=flX(v);if(x1<0||x0>pw)continue;
     const key='fl|'+v.ty+'|'+v.t1,pin=patPin.has(key),hov=patHov===key,fresh=E-v.t1-3e5<=FLP.fresh*6e4,cx=(x0+x1)/2,w=fresh?ctx.measureText(X.s).width+10:14,bx=Math.max(2,Math.min(pw-w-4,cx-w/2));
@@ -970,7 +972,7 @@ function flHelp(){let bg=$('flHelpBg');if(!bg){bg=document.createElement('div');
   <details open><summary>② 델타 · CVD</summary>
    <p>막대 = 그 봉의 시장가 매수 − 매도(델타). ${sw('rgba(34,181,115,.8)')}매수 우세 ${sw('rgba(229,72,77,.8)')}매도 우세. ${sw('#5b9cf5')}파란 선 = CVD (델타를 한국 09:00부터 더한 값).</p>
    <p>같이 보는 법: ①에서 새 숏 막대가 쌓이는데 ②의 델타도 계속 빨강이면 숏이 밀고 있는 하락이에요. 델타는 큰데 가격이 안 움직이면 지정가가 받아내는 중(흡수)일 수 있어요 — 그것만으로 반전은 아니에요.</p></details>
-  <details open><summary>말풍선 (근거 봉에 옅은 띠)</summary>
+  <details open><summary>말풍선</summary>
    <table><tr><th>이름</th><th>조건</th><th>그 뒤 2시간 (12/17 집계)</th></tr>
    <tr><td style="color:#ff6b6b">새 숏 유입 하락</td><td>30분 하락 + OI 증가 + 매도 우세</td><td>122번 · 이어짐 40% / 반전 33% → V 반등 기대 롱 주의</td></tr>
    <tr><td style="color:#8ab4f8">숏 정리 반등</td><td>30분 상승 + OI 감소</td><td>114번 · 이어짐 25% / 반전 31%</td></tr>
@@ -979,7 +981,7 @@ function flHelp(){let bg=$('flHelpBg');if(!bg){bg=document.createElement('div');
    <tr><td style="color:#f5c542">저점 새 롱 큰 봉</td><td>같은 자리 + 매수 우세</td><td>74번 · 위 먼저 38% / 아래 먼저 38% (반반) → 매수 신호 아님</td></tr></table>
    <p>이어짐·반전 = 그 뒤 5분봉 24개(2시간) 안에 평균 봉 길이 3배만큼 어느 쪽에 먼저 닿았나예요.</p>
    <p>숏 정리 반등과 새 롱 상승은 뒤 결과에 차이가 없었어요 — 설명용이에요. 확인된 경향은 <em>"새 숏이 미는 하락은 더 이어졌다"</em> 하나예요.</p>
-   <p>말풍선에 마우스(폰은 십자선)를 대면 설명이 펼쳐지고, 누르면 고정돼요. 판정은 차트 시간봉과 관계없이 5분봉으로 해요.</p></details>
+   <p>방금 생긴 것(20분 안)은 이름표와 근거 봉의 옅은 띠로, 지난 것은 작은 세모로만 보여요. 세모나 이름표에 마우스(폰은 십자선)를 대면 설명과 띠가 나오고, 누르면 고정돼요. 판정은 차트 시간봉과 관계없이 5분봉으로 해요.</p></details>
   <details><summary>숫자의 출처와 한계</summary>
    <p>기준 숫자는 강의나 다른 지표의 값이 아니라 <em>Claude가 12/17에 정한 값</em>이에요: 다리 = 5분봉 6개(30분), 뚜렷한 움직임 = 평균 봉 길이(최근 20봉)의 1.5배 이상, OI 변화 = 최근 7일 30분 변화의 상위 40%, 큰 봉 = 최근 7일 OI 증가 상위 5%, 저점 = 최근 24봉 범위의 아래 25%.</p>
    <p>통계는 바이낸스 BTC 5분봉 30일(11/17~12/17)로 센 것이고, 그 기간은 64,900 → 43,000 하락장이었어요. 다른 장에서는 달라질 수 있고 표본도 작아요.</p>
