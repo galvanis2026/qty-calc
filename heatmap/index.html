@@ -685,7 +685,7 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (pts.size === 1) drag = { x: e.offsetX, y: e.offsetY, t1: view.t1, span: view.span, p0: view.p0, p1: view.p1, onAxis: e.offsetX > plotW() && e.offsetY < plotH(), onTime: e.offsetY > axisY() && e.offsetX < plotW() };
-  if (drag && e.offsetX < plotW() && e.offsetY > plotH() && e.offsetY < axisY()) { const r = paneRects.find(r => e.offsetY >= r.y0 && e.offsetY < r.y0 + r.h); if (r) { drag.pk = r.k; drag.pof0 = POF[r.k] || 0; drag.ph = r.h - (r.k === 'vol' ? 34 : 30); }   // 칸 안 그림 높이 = 손가락과 같이 움직이게 }
+  if (drag && e.offsetX < plotW() && e.offsetY > plotH() && e.offsetY < axisY()) { const r = paneRects.find(r => e.offsetY >= r.y0 && e.offsetY < r.y0 + r.h); if (r) { drag.pk = r.k; drag.pof0 = POF[r.k] || 0; drag.ph = r.h - (r.k === 'vol' ? 34 : 30); } }   // 칸 안 그림 높이로 나눔 = 손가락과 같이 움직임
   else { drag = null; pinch = pinchStart(); }
 });
 cv.addEventListener('pointermove', e => {
