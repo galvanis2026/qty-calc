@@ -41,12 +41,14 @@ canvas{position:absolute;left:0;top:0;touch-action:none}
 #set .foot button{background:#11151d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 #set .chk{display:flex;align-items:center;gap:6px}
 #set .chk input{width:auto}
+html.emb #bar{height:34px;gap:6px;padding:0 8px}html.emb #bar button{padding:3px 7px}html.emb #wrap{top:34px}html.emb #set{top:40px;right:8px}#fullB{display:none}html.emb #fullB{display:inline-block}html.emb .embHide{display:none}
 </style>
 </head>
 <body>
 <div id="bar">
   <b>히트맵</b><span id="dot"></span>
-  <span id="sym">BTC 무기한</span>
+  <button id="fullB" title="차트 자리 전체를 히트맵으로 (다시 누르면 레이더 차트로)">⛶ 전체</button>
+  <span id="sym" class="embHide">BTC 무기한</span>
   <span id="tfs"><button data-tf="1">1분</button> <button data-tf="5">5분</button> <button data-tf="15">15분</button> <button data-tf="60">1시간</button></span>
   <span class="sep"></span>
   <span id="exs"><button data-ex="all">합산</button> <button data-ex="okx">OKX</button> <button data-ex="bin">바이낸스</button></span>
@@ -99,6 +101,9 @@ const LV_MIN = 15;                                  // 지지·저항: 최근 15
 const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1, vp: true, tr: true, vpb: true, vpl: true, pc: '#e6e6eb', pw: 1, ps: 'd' };
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
+// (12/16) 레이더(플래그 레이더) 안 칸: ?embed=1&tf=분 — 레이더 차트와 십자선 시각·봉 길이를 맞춤. 혼자 열 때는 그대로
+const QS = new URLSearchParams(location.search), EMB = QS.has('embed') && window.parent !== window;
+if (EMB) { document.documentElement.classList.add('emb'); const t0 = +QS.get('tf'); if (TFS[t0]) S.tf = t0; }
 if (!TFS[S.tf]) S.tf = 5;
 BAR_MS = S.tf * 60e3;
 const TH = () => S.th[S.ex] || DEF.th[S.ex];
@@ -292,8 +297,16 @@ function draw() {
   drawLevelLines();
   drawAxes();
   drawFlow();
+  drawExtX();
 }
 
+let extX = null;   // (12/16) 레이더 차트 십자선 시각 (봉 시작 시각)
+function drawExtX() {
+  if (extX == null || mouse.in) return;
+  const x = Math.round(tx(extX + BAR_MS / 2)) + .5;
+  if (x < 0 || x > plotW()) return;
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, axisY()); ctx.stroke(); ctx.restore();
+}
 let normInfo = '';
 function drawHeat() {
   const pw = Math.floor(plotW() * DPR), ph = Math.floor(plotH() * DPR);
@@ -654,11 +667,11 @@ cv.addEventListener('pointermove', e => {
       if (Math.abs(dx) > 2) setFollow(false);
     }
   }
-  draw(); showTip();
+  draw(); showTip(); embX();
 });
 const endPtr = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('pointerleave', () => { mouse.in = false; tip.style.display = 'none'; draw(); });
+cv.addEventListener('pointerleave', () => { mouse.in = false; tip.style.display = 'none'; draw(); embX(true); });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const f = Math.exp(e.deltaY * 0.0015);
@@ -901,13 +914,28 @@ async function srvTick() {
   while (trades.length && trades[0].t < cut) trades.shift();
 }
 function markTf() { document.querySelectorAll('#tfs button').forEach(b => b.classList.toggle('on', +b.dataset.tf === S.tf)); }
-document.querySelectorAll('#tfs button').forEach(b => b.onclick = async () => {
-  const tf = +b.dataset.tf; if (tf === S.tf) return;
+async function setTf(tf) {
+  if (!TFS[tf] || tf === S.tf) return;
   S.tf = tf; BAR_MS = tf * 60e3; saveS(); markTf();
   candles = []; resetView();
   try { await loadCandles(Math.ceil(KEEP_MS / BAR_MS) + 5); errMsg = ''; } catch (e) { errMsg = '봉 받기 실패: ' + e.message; }
   renderStatus(); draw();
-});
+}
+document.querySelectorAll('#tfs button').forEach(b => b.onclick = () => setTf(+b.dataset.tf));
+// (12/16) 레이더와 이어짐: 레이더가 __qcRecv로 십자선 시각을, __hmTf로 봉 길이를 보냄. 여기서 움직인 시각은 레이더 차트로
+let xSentE;
+function embX(off) {
+  if (!EMB) return;
+  const t = off || mouse.x > plotW() ? null : Math.floor(xt(mouse.x) / BAR_MS) * BAR_MS;
+  if (t === xSentE) return; xSentE = t;
+  try { parent.__qcHub && parent.__qcHub('hm', { t: 'x', time: t }); } catch (e) {}
+}
+if (EMB) {
+  window.__qcRecv = m => { if (m && m.t === 'x') { if (m.sp && m.sp.cross === false) return; extX = m.time; if (!mouse.in) draw(); } };
+  window.__hmTf = tf => setTf(tf);
+  window.__hmFullMark = on => { const b = $('#fullB'); b.textContent = on ? '↩ 차트로' : '⛶ 전체'; b.classList.toggle('on', !!on); setTimeout(resize, 50); };
+  $('#fullB').onclick = () => { try { parent.__hmFull && parent.__hmFull(); } catch (e) {} };
+}
 function markEx() { document.querySelectorAll('#exs button').forEach(b => b.classList.toggle('on', b.dataset.ex === S.ex)); }
 document.querySelectorAll('#exs button').forEach(b => b.onclick = async () => {
   if (!srvMode && b.dataset.ex !== 'okx') { errMsg = '서버에 연결돼야 합산·바이낸스를 볼 수 있어요'; renderStatus(); return; }
