@@ -56,6 +56,7 @@ html.emb #bar{height:34px;gap:6px;padding:0 8px}html.emb #bar button{padding:3px
   <button id="follow" class="on" title="최신 봉 따라가기">따라가기</button>
   <button id="reset" title="화면 처음 상태로">맞춤</button>
   <button id="gear" title="표시 설정">⚙ 설정</button>
+  <button id="reBtn" class="embHide" title="새로고침 (최신 버전 받기)">↻</button>
   <span class="sep"></span>
   <span id="st">시작 중…</span>
 </div>
@@ -718,6 +719,11 @@ function pinchMove() {
 
 function setFollow(v) { follow = v; $('#follow').classList.toggle('on', v); }
 function resetView() { view.span = TF_SPAN[S.tf] * 3600e3; view.autoP = true; setFollow(true); draw(); }
+$('#reBtn').onclick = async () => {   // (12/17) 새로고침 — 설치 앱(galvanis2026/heatmap)이 이 페이지를 감싸서 보여 주면 바깥까지 다시 엶
+  $('#reBtn').textContent = '…'; try { saveS(); } catch (e) {}
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
+  try { (window.top !== window && !EMB ? window.top : window).location.reload(); } catch (e) { location.reload(); }
+};
 $('#follow').onclick = () => { setFollow(!follow); view.autoP = true; draw(); };
 $('#reset').onclick = resetView;
 
