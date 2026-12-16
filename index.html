@@ -793,7 +793,7 @@ function draw(){
    Multi EMA: EMA1 5분 7 #84ab86 / EMA2 15분 20 #c28c21 (다른 시간봉 값은 그 시간봉 캔들로 계산 — 마감된 봉 기준, 마지막 봉만 진행 중 값)
    RSI: 14, 종가, 와일더. 70/50/30 점선, 70 위 녹색·30 아래 빨강 그라데이션, #7e57c2
    MACD: 종가 12/26/9 지수, 히스토그램 #26a69a/#b2dfdb/#ffcdd2/#ff5252, MACD #2962ff, 시그널 #ff6d00, 0선 점선 */
-S.ip={vma:20,vu:'coin',rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
+S.ip={vma:20,vu:'coin',rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',arv:'1',arm:'auto',ar5:2,ar15:3,ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
 const EMAS=S.ip.ema;   // 설정에서 이 배열을 그대로 고침
 const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5,'2H':72e5,'4H':144e5,'1Dutc':864e5,'1Wutc':6048e5,'1Mutc':26298e5};
 /* (12/15) 시간봉 늘림: 1·3·5·15·30분, 1·2·4시간, 일·주·월 (일·주·월은 OKX 'utc' 봉 = 한국 시간 오전 9시 기준, 트레이딩뷰 OKX 차트와 같음) */
@@ -809,6 +809,30 @@ const paneMan=pk=>PSC[pk]!==1||POF[pk]!==0;   // (12/17) 아래·위 지표 칸 
 function axPane(y){const L=LYc();for(const pk of['v','rsi','macd']){const P=L[pk];if(P&&!P.col&&y>=P.y0&&y<=P.y0+P.h)return pk}return null}
 const vOf=q=>S.ip.vu==='usd'?(q.v||0):(q.vb||0);   // (12/17) 거래량 표시 단위: 코인 개수(OKX volCcy) / 금액(volCcyQuote, USDT). 신호 계산은 그대로 USDT
 const vUnit=()=>S.ip.vu==='usd'?'USDT':String(S.inst||'').split('-')[0];
+// (12/17) 거래량 칸 수평선 값은 USDT로 저장 — 단위를 코인 개수로 봐도 같은 자리 (마지막 봉 가격으로 바꿈)
+const vPx=()=>{const q=C[C.length-1];return q&&q.c>0?q.c:1};
+const vD=u=>S.ip.vu==='usd'?u:u/vPx(),vU=d=>S.ip.vu==='usd'?d:d*vPx();
+// (12/17) AR 박스 거래량 기준선 (형 5번 셋업 카드: 하락 뒤 15분봉 빨간 선 돌파 = 박스 그릴 준비, 진입 아님)
+//   5분봉 차트 = 노랑, 15분봉 차트 = 빨강. 자동 = 최근 7일 같은 봉 거래량에서 상위 %
+//   2%·3%는 Claude가 12/17 OKX 5분봉 30일·15분봉 47일로 정한 값 (강의 숫자 아님) — claude/ar-box-volume-lines.md
+//   고정 = 형이 트뷰에 그어 둔 선 (M USDT, 종목마다)
+const ARL={'5m':{c:'#f5d10b',nm:'노랑',p:'ar5',f:'f5'},'15m':{c:'#ff5252',nm:'빨강',p:'ar15',f:'f15'}};
+const ARF0={'BTC-USDT-SWAP':{f5:134,f15:268}};
+const arFix=()=>({...(ARF0[S.inst]||{}),...((S.arf||{})[S.inst]||{})});
+let ARD={k:'',ib:'',n:0,busy:0};
+async function arLoad(k,ib,inst,bar,end){ARD.busy=1;const bm=TFMS[bar],st=end-7*864e5;let a=[],after=end;
+  try{for(let n=0;n<12;n++){const m=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${after}`));if(!m.length)break;a=m.concat(a);after=m[0].t;if(after<=st)break}
+    a=a.filter(x=>x.t>=st&&x.t+bm<=end);const ok=a.length>=.5*7*864e5/bm;
+    ARD={k,ib,n:ok?a.length:0,usd:a.map(x=>x.v).sort((p,q)=>p-q),coin:a.map(x=>x.vb).sort((p,q)=>p-q),busy:0}}
+  catch(e){ARD={...ARD,busy:0,err:Date.now()}}
+  draw()}
+function arLine(){if(S.ip.arv==='0')return null;const L=ARL[S.bar];if(!L)return null;
+  if(S.ip.arm==='fix'){const f=+arFix()[L.f];return f>0?{v:vD(f*1e6),c:L.c,nm:L.nm}:null}
+  const end=RP?RP.T:Date.now(),bk=RP?216e5:18e5,e0=Math.floor(end/bk)*bk,ib=S.inst+'|'+S.bar,k=ib+'|'+e0;
+  if(ARD.k!==k&&!ARD.busy&&!(ARD.err&&Date.now()-ARD.err<6e4))arLoad(k,ib,S.inst,S.bar,e0);
+  if(ARD.ib!==ib||!ARD.n)return null;
+  const A=S.ip.vu==='usd'?ARD.usd:ARD.coin,p=Math.min(50,Math.max(1,+S.ip[L.p]||1));
+  return{v:A[Math.min(A.length-1,Math.floor((1-p/100)*A.length))],c:L.c,nm:L.nm}}
 const vls=()=>{S.vl=S.vl||{};return S.vl[S.inst]=S.vl[S.inst]||[]};
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':String(Math.round(v));
 const vY=v=>{const P=LYc().v;return P?P.y0+P.h-2-v/vMax*(P.h-8)+POF.v*(P.h-8):0};
@@ -926,15 +950,16 @@ function drawPanes(li){
   paneBtns('p',Lp.y0+(Lp.col?0:0));
   for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=hidK(ik);
     if(pk==='v'){
-      let m=0;for(let i=b;i<=e;i++)m=Math.max(m,vOf(C[i]));for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,l.a.p*1.05);vMax=(m||1)*PSC.v;
+      let m=0;for(let i=b;i<=e;i++)m=Math.max(m,vOf(C[i]));for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,vD(l.a.p)*1.05);const AL=hid?null:arLine();if(AL)m=Math.max(m,AL.v*1.08);vMax=(m||1)*PSC.v;
       vInv=y=>(Bt-2-y+POF.v*(h-8))/(h-8)*vMax;
-      if(!P.col){PANES.push({k:'v',y0:T,y1:Bt,f:y=>fmtV(Math.max(0,vInv(y))),inv:vInv,toY:vY});
+      if(!P.col){PANES.push({k:'v',y0:T,y1:Bt,f:y=>fmtV(Math.max(0,vInv(y))),inv:y=>vU(vInv(y)),toY:u=>vY(vD(u))});
         if(!hid){ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
           const yb=vY(0);for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,yb-y)}
-          poly(I.ma,vY,'#2962ff');ctx.restore()}
+          poly(I.ma,vY,'#2962ff');if(AL){const y=Math.round(vY(AL.v))+.5;ctx.strokeStyle=AL.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke()}ctx.restore()}
         ctx.fillStyle=AXT;const vs=niceStep(vMax*40/Math.max(20,h-8)),fa=v=>fmtV(v).replace(/\.?0+([KMB])$/,'$1');for(let v=vs;v<vMax*(1+Math.abs(POF.v))+vs;v+=vs){const y=vY(v);if(y>T+8&&y<Bt-6)ctx.fillText(fa(v),pw+5,y)}
-        drawHs('v',vY,T,Bt)}
-      legendK('vol',6,T+11,[['거래량 · '+vUnit(),LGT],[fmtV(vOf(k)),k.c>=k.o?'#22b573':'#e5484d'],[I.ma[li]!=null?fmtV(I.ma[li]):'—','#2962ff']]);
+        drawHs('v',u=>vY(vD(u)),T,Bt);
+        if(AL){const y=Math.round(vY(AL.v));if(y>T+2&&y<Bt-2){ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillStyle=AL.c;ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle=AL.nm==='노랑'?'#000':'#fff';ctx.fillText(fmtV(AL.v),pw+3,y)}}}
+      legendK('vol',6,T+11,[['거래량 · '+vUnit(),LGT],[fmtV(vOf(k)),k.c>=k.o?'#22b573':'#e5484d'],[I.ma[li]!=null?fmtV(I.ma[li]):'—','#2962ff'],...(AL?[['AR '+AL.nm+' '+fmtV(AL.v),AL.c]]:[])]);
     }else if(pk==='rsi'){
       const r=I.rsi;
       if(!P.col){let mn=30,mx=70;for(let i=b;i<=e;i++)if(r[i]!=null){mn=Math.min(mn,r[i]);mx=Math.max(mx,r[i])}
@@ -1047,19 +1072,25 @@ function placeMenu(m,key){const p=S.mPos[key];
   hd.addEventListener('dblclick',()=>{delete S.mPos[key];save();m.style.transform='';m.style.left='';m.style.top=''})}
 function openInd(k){
   const m=$('indSet'),ip=S.ip,num=(lab,key,v)=>`<div class="tr"><span>${lab}</span><input type="number" min="1" step="1" data-ip="${key}" value="${v}"></div>`;let h='';
-  if(k==='vol')h=num('이평 길이','vma',ip.vma)+`<div class="tr"><span>단위</span><select data-ip="vu"><option value="coin" ${ip.vu!=='usd'?'selected':''}>코인 개수 (${String(S.inst||'').split('-')[0]})</option><option value="usd" ${ip.vu==='usd'?'selected':''}>금액 (USDT)</option></select></div>`;
+  if(k==='vol')h=num('이평 길이','vma',ip.vma)+`<div class="tr"><span>단위</span><select data-ip="vu"><option value="coin" ${ip.vu!=='usd'?'selected':''}>코인 개수 (${String(S.inst||'').split('-')[0]})</option><option value="usd" ${ip.vu==='usd'?'selected':''}>금액 (USDT)</option></select></div>`
+    +`<div class="tr" style="border-top:1px solid #2a2e39;margin-top:6px;padding-top:8px"><span>AR 박스 기준선</span><select data-ip="arv"><option value="1" ${ip.arv!=='0'?'selected':''}>켜기</option><option value="0" ${ip.arv==='0'?'selected':''}>끄기</option></select></div>`
+    +`<div class="tr"><span>방식</span><select data-ip="arm"><option value="auto" ${ip.arm!=='fix'?'selected':''}>자동 (최근 7일 상위 %)</option><option value="fix" ${ip.arm==='fix'?'selected':''}>고정 (USDT)</option></select></div>`
+    +num('5분봉 노랑 상위 %','ar5',ip.ar5)+num('15분봉 빨강 상위 %','ar15',ip.ar15)
+    +`<div class="tr"><span>고정 노랑 (M USDT)</span><input type="number" min="1" step="1" data-arf="f5" value="${arFix().f5||''}"></div><div class="tr"><span>고정 빨강 (M USDT)</span><input type="number" min="1" step="1" data-arf="f15" value="${arFix().f15||''}"></div>`
+    +`<div style="color:#9598a1;font-size:12px;line-height:1.45;max-width:270px;padding-top:4px">5분봉 차트엔 노랑, 15분봉 차트엔 빨강만 보여요. 자동 2%·3%는 Claude가 12/17에 OKX 30~47일 거래량으로 정한 값이에요 (강의 숫자 아님). 고정 기본값은 트뷰에 그어 둔 선 134M·268M.<br><b style="color:#d1d4dc;font-weight:600">진입 신호 아님</b> — 하락 뒤 15분봉 빨강 돌파 = AR 박스 그릴 준비.</div>`;
   else if(k==='rsi')h=num('RSI 길이','rsi',ip.rsi);
   else if(k==='macd')h=num('패스트 길이','mf',ip.mf)+num('슬로우 길이','ms',ip.ms)+num('시그널 길이','msig',ip.msig);
   else if(k==='vwap')h=`<div class="tr"><span>선 색</span><input type="color" data-ip="vwc" value="${ip.vwc}"></div><div class="tr" style="color:#9598a1">세션(한국 09:00 리셋), (고+저+종)/3</div>`;
   else if(k==='ema')h=EMAS.map((x,i)=>`<div class="tr"><input type="checkbox" data-em="${i}" data-ef="on" ${x.on?'checked':''}><select data-em="${i}" data-ef="tf">${['chart',...Object.keys(TFMS)].map(t=>`<option value="${t}" ${x.tf===t?'selected':''}>${t==='chart'?'차트':TFL[t]}</option>`).join('')}</select><input type="number" min="1" step="1" data-em="${i}" data-ef="n" value="${x.n}" style="width:56px"><input type="color" data-em="${i}" data-ef="c" value="${x.c}"></div>`).join('')
     +'<button class="imb" id="emAdd">+ EMA 추가</button>';
-  const snap=JSON.stringify(S.ip);
+  const snap=JSON.stringify(S.ip),arSnap=JSON.stringify(S.arf||{});
   m.innerHTML=`<div class="imh">${INAME[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const apply=()=>{m.querySelectorAll('[data-ip]').forEach(el=>{const v=el.type==='number'?Math.max(1,Math.round(+el.value||1)):el.value;ip[el.dataset.ip]=v});
+    m.querySelectorAll('[data-arf]').forEach(el=>{const v=Math.round(+el.value);if(v>0){S.arf=S.arf||{};S.arf[S.inst]={...(S.arf[S.inst]||{}),[el.dataset.arf]:v}}});
     m.querySelectorAll('[data-em]').forEach(el=>{const x=EMAS[+el.dataset.em],f=el.dataset.ef;x[f]=f==='on'?el.checked:f==='n'?Math.max(1,Math.round(+el.value||1)):el.value});IC={k:''};loadHT(false).then(draw);draw()};
   m.querySelectorAll('input,select').forEach(el=>el.oninput=el.onchange=apply);
   if($('emAdd'))$('emAdd').onclick=()=>{EMAS.push({tf:S.bar,n:50,c:'#2196f3',on:true});apply();openInd('ema')};
-  $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.ip,o);EMAS.length=0;o.ema.forEach(x=>EMAS.push(x));IC={k:''};m.hidden=true;draw()};
+  $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.ip,o);S.arf=JSON.parse(arSnap);EMAS.length=0;o.ema.forEach(x=>EMAS.push(x));IC={k:''};m.hidden=true;draw()};
   $('indOk').onclick=()=>{save();m.hidden=true;draw()};
 }
 function goLatest(){autoY=true;const o0=off,t0=performance.now();stopKin();(function f(n){const k=Math.min(1,(n-t0)/300),ease=1-Math.pow(1-k,3);off=o0+(-3-o0)*ease;draw();if(k<1)requestAnimationFrame(f)})(t0)}
@@ -1258,7 +1289,7 @@ function rngDraw(l,x1,y1,x2,y2,act){
 /* ---------- 창(pane) 좌표 ---------- */
 function paneAt(y){if(y<PT()||y>PB()){for(const p of PANES)if(y>=p.y0&&y<p.y1&&p.k)return p}return{k:'p',inv:yToP}}
 function hY(l){const pn=l.pn||'p';if(pn==='p')return pToY(l.a.p);const P=PANES.find(p=>p.k===pn);return P?P.toY(l.a.p):null}
-const hFmt=(pn,v)=>pn==='v'?fmtV(Math.max(0,v)):pn==='rsi'?v.toFixed(2):pn==='macd'?v.toFixed(1):comma(fx(v));
+const hFmt=(pn,v)=>pn==='v'?fmtV(Math.max(0,vD(v))):pn==='rsi'?v.toFixed(2):pn==='macd'?v.toFixed(1):comma(fx(v));
 function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
 // 수평선: 창마다 그 창 좌표로 (가격·거래량·RSI·MACD)
 function drawHs(pn,toY,T,B){
