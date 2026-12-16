@@ -758,11 +758,12 @@ function draw(){
   {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
   // 십자선 (PC 마우스 / 폰 톡)
   const cp=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);if(!cp)PXP=null;
+  const tkW=drawTicker();
   if(goMark&&Date.now()<goMark.until){const x=Math.round(idxToX(tToIdx(goMark.t)))+.5;ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#f5a623';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore()}   // '가기'로 간 시각
   if(cp&&!pathOn&&!tlOn&&cp.x<pw&&cp.y<H-BOT){const hov=cp;
     const i=xToIdx(hov.x),x=Math.round(idxToX(i))+.5,y=Math.round(hov.y)+.5;
     const k=C[i];if(k&&!k.ph){const up=k.c>=k.o,f=v=>comma(fx(v)),t=`시 ${f(k.o)}  고 ${f(k.h)}  저 ${f(k.l)}  종 ${f(k.c)}  ${up?'+':''}${((k.c/k.o-1)*100).toFixed(2)}%`;
-      ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10;ctx.fillStyle='#0d0f13e0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,9,PT()+13)}
+      ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10,x0=tkW+8;ctx.fillStyle='#0d0f13e0';ctx.fillRect(x0,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,x0+5,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
     PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
@@ -792,7 +793,7 @@ function draw(){
    Multi EMA: EMA1 5분 7 #84ab86 / EMA2 15분 20 #c28c21 (다른 시간봉 값은 그 시간봉 캔들로 계산 — 마감된 봉 기준, 마지막 봉만 진행 중 값)
    RSI: 14, 종가, 와일더. 70/50/30 점선, 70 위 녹색·30 아래 빨강 그라데이션, #7e57c2
    MACD: 종가 12/26/9 지수, 히스토그램 #26a69a/#b2dfdb/#ffcdd2/#ff5252, MACD #2962ff, 시그널 #ff6d00, 0선 점선 */
-S.ip={vma:20,rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
+S.ip={vma:20,vu:'coin',rsi:14,mf:12,ms:26,msig:9,vwc:'#b39ddb',ema:[{tf:'5m',n:7,c:'#84ab86',on:true},{tf:'15m',n:20,c:'#c28c21',on:true}],...(S.ip||{})};
 const EMAS=S.ip.ema;   // 설정에서 이 배열을 그대로 고침
 const TFMS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1H':36e5,'2H':72e5,'4H':144e5,'1Dutc':864e5,'1Wutc':6048e5,'1Mutc':26298e5};
 /* (12/15) 시간봉 늘림: 1·3·5·15·30분, 1·2·4시간, 일·주·월 (일·주·월은 OKX 'utc' 봉 = 한국 시간 오전 9시 기준, 트레이딩뷰 OKX 차트와 같음) */
@@ -802,7 +803,9 @@ const TVI={'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1H':'60','2H':'120'
 function barStartOf(ts,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
   if(bar==='1Wutc'){const w=6048e5,o=4*864e5;return Math.floor((ts-o)/w)*w+o}const ms=TFMS[bar]||3e5;return Math.floor(ts/ms)*ms}
 function barEndOf(t,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+(TFMS[bar]||3e5)}
-let vMax=1,vInv=null,PANES=[];
+let vMax=1,vInv=null,PANES=[],vSc=1;   // vSc: 거래량 칸 세로 배율 (오른쪽 축 끌기, 더블클릭 = 1)
+const vOf=q=>S.ip.vu==='usd'?(q.v||0):(q.vb||0);   // (12/17) 거래량 표시 단위: 코인 개수(OKX volCcy) / 금액(volCcyQuote, USDT). 신호 계산은 그대로 USDT
+const vUnit=()=>S.ip.vu==='usd'?'USDT':String(S.inst||'').split('-')[0];
 const vls=()=>{S.vl=S.vl||{};return S.vl[S.inst]=S.vl[S.inst]||[]};
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':String(Math.round(v));
 const vY=v=>{const P=LYc().v;return P?P.y0+P.h-2-v/vMax*(P.h-8):0};
@@ -831,7 +834,7 @@ function ind(){   // 지표 계산 (캔들이 바뀔 때만)
     // 리플레이: 아직 안 끝난 상위 시간봉은 '지금까지의 종가'로 계산 (실시간과 같음) — 미래 봉은 HT에 아예 없음
     if(RP&&C.length>1&&E.length){const q=LI(),e=E[E.length-1];if(hm>bm&&A[A.length-1].t+hm!==C[q].t+bm){const a=2/(x.n+1);v[q]=a*C[q].c+(1-a)*e}}
     return{...x,v,pts:hm>bm}});   // 상위 시간봉: 그 봉이 끝나는 자리에만 점 → 점끼리 이어 그림 (트레이딩뷰 Multi EMA 모양)
-  const ma=smaOf(C.map(x=>x.v||0),+S.ip.vma||20),rsi=rmaRsi(cl,+S.ip.rsi||14);
+  const ma=smaOf(C.map(vOf),+S.ip.vma||20),rsi=rmaRsi(cl,+S.ip.rsi||14);
   const m12=emaOf(cl,+S.ip.mf||12),m26=emaOf(cl,+S.ip.ms||26),mc=cl.map((_,i)=>m12[i]-m26[i]),sg=emaOf(mc,+S.ip.msig||9),hs=mc.map((v,i)=>v-sg[i]);
   if(RP){const q=C.length-1;for(const L of[vw,ma,rsi,mc,sg,hs,...em.map(x=>x.v)])if(L)L[q]=null}
   IC={k,vw:S.iVwap!=='0'?vw:null,em:S.iEma!=='0'?em:[],ma,rsi,mc,sg,hs};return IC}
@@ -897,6 +900,11 @@ function legAct(h){
   if(h.b==='trash'){S[IFLAG[k]]='0';legHov=legPin=null;save();syncInd();draw();msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);return}
   if(h.b==='gear'){openInd(k);return}
   legPin=legPin===k?null:k;draw()}
+const EXN='OKX';   // (12/17) 시세 출처 — 나중에 바이낸스를 쓰면 여기와 받는 곳을 바꿈
+function tkText(){const s=String(S.inst||''),p=s.split('-');return `${p[0]}${p[1]||''}${/SWAP$/.test(s)?'.P':''} · ${TFL[S.bar]||S.bar} · ${EXN}`}
+function drawTicker(){   // 가격 칸 왼쪽 위: 종목·시간봉·거래소
+  if(LYc().p.col)return 0;ctx.save();ctx.font=LGF;ctx.textBaseline='middle';ctx.textAlign='left';const t=tkText(),w=ctx.measureText(t).width+10;
+  ctx.fillStyle='#0d0f13c0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle='#d1d4dc';ctx.fillText(t,9,PT()+13);ctx.restore();return w+4}
 function drawPanes(li){
   const pw=plotW(),[b,e]=visRange(),bw=Math.max(1,barW*0.7),I=ind();PANES=[];LEG=[];PBTN=[];
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
@@ -915,15 +923,15 @@ function drawPanes(li){
   paneBtns('p',Lp.y0+(Lp.col?0:0));
   for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=hidK(ik);
     if(pk==='v'){
-      let m=0;for(let i=b;i<=e;i++)m=Math.max(m,C[i].v||0);for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,l.a.p*1.05);vMax=m||1;
+      let m=0;for(let i=b;i<=e;i++)m=Math.max(m,vOf(C[i]));for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,l.a.p*1.05);vMax=(m||1)*vSc;
       vInv=y=>(Bt-2-y)/(h-8)*vMax;
       if(!P.col){PANES.push({k:'v',y0:T,y1:Bt,f:y=>fmtV(Math.max(0,vInv(y))),inv:vInv,toY:vY});
         if(!hid){ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
-          for(let i=b;i<=e;i++){const q=C[i],y=vY(q.v||0),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,Bt-2-y)}
+          for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,Bt-2-y)}
           poly(I.ma,vY,'#2962ff');ctx.restore()}
         ctx.fillStyle=AXT;const vs=niceStep(vMax*40/Math.max(20,h-8)),fa=v=>fmtV(v).replace(/\.?0+([KMB])$/,'$1');for(let v=vs;v<vMax;v+=vs){const y=vY(v);if(y>T+8&&y<Bt-6)ctx.fillText(fa(v),pw+5,y)}
         drawHs('v',vY,T,Bt)}
-      legendK('vol',6,T+11,[['거래량',LGT],[fmtV(k.v||0),k.c>=k.o?'#22b573':'#e5484d'],[I.ma[li]!=null?fmtV(I.ma[li]):'—','#2962ff']]);
+      legendK('vol',6,T+11,[['거래량 · '+vUnit(),LGT],[fmtV(vOf(k)),k.c>=k.o?'#22b573':'#e5484d'],[I.ma[li]!=null?fmtV(I.ma[li]):'—','#2962ff']]);
     }else if(pk==='rsi'){
       const r=I.rsi;
       if(!P.col){let mn=30,mx=70;for(let i=b;i<=e;i++)if(r[i]!=null){mn=Math.min(mn,r[i]);mx=Math.max(mx,r[i])}
@@ -1036,7 +1044,7 @@ function placeMenu(m,key){const p=S.mPos[key];
   hd.addEventListener('dblclick',()=>{delete S.mPos[key];save();m.style.transform='';m.style.left='';m.style.top=''})}
 function openInd(k){
   const m=$('indSet'),ip=S.ip,num=(lab,key,v)=>`<div class="tr"><span>${lab}</span><input type="number" min="1" step="1" data-ip="${key}" value="${v}"></div>`;let h='';
-  if(k==='vol')h=num('이평 길이','vma',ip.vma);
+  if(k==='vol')h=num('이평 길이','vma',ip.vma)+`<div class="tr"><span>단위</span><select data-ip="vu"><option value="coin" ${ip.vu!=='usd'?'selected':''}>코인 개수 (${String(S.inst||'').split('-')[0]})</option><option value="usd" ${ip.vu==='usd'?'selected':''}>금액 (USDT)</option></select></div>`;
   else if(k==='rsi')h=num('RSI 길이','rsi',ip.rsi);
   else if(k==='macd')h=num('패스트 길이','mf',ip.mf)+num('슬로우 길이','ms',ip.ms)+num('시그널 길이','msig',ip.msig);
   else if(k==='vwap')h=`<div class="tr"><span>선 색</span><input type="color" data-ip="vwc" value="${ip.vwc}"></div><div class="tr" style="color:#9598a1">세션(한국 09:00 리셋), (고+저+종)/3</div>`;
@@ -1685,6 +1693,7 @@ cv.addEventListener('pointerdown',e=>{
   if(P.size===1&&e.offsetX<plotW()){const sp=sepHit(e.offsetY,isMouse(e)?4:9);if(sp){const L=LYc();g={type:'psep',a:sp.a,b:sp.b,y0:e.offsetY,ha:L[sp.a].h,hb:L[sp.b].h,wa:S.lay.w[sp.a]||.15,wb:S.lay.w[sp.b]||.15};return}}   // 창 경계선 끌기 = 창 크기
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){g={type:'yaxis',y0:e.offsetY,lo0:lo,hi0:hi,moved:false};return}
+  {const Pv=LYc().v;if(Pv&&!Pv.col&&e.offsetX>plotW()&&e.offsetY>=Pv.y0&&e.offsetY<=Pv.y0+Pv.h){g={type:'vaxis',y0:e.offsetY,f0:vSc,moved:false};return}}   // (12/17) 거래량 칸 오른쪽 축 끌기
   if(e.offsetY>H-BOT){g={type:'xaxis',x0:e.offsetX,bw0:barW,off0:off,moved:false};return}
   if(xh&&!isMouse(e)&&!tlOn&&!pathOn){g={type:'xh',x0:e.offsetX,y0:e.offsetY,cx0:xh.x,cy0:xh.y,moved:false};draw();return}   // 십자선이 켜져 있으면: 끌면 십자선 이동, 톡 하면 끄기
   if(tlOn&&tKind==='b'){bCur=[bAt(e.offsetX,e.offsetY)];g={type:'bdraw',lx:e.offsetX,ly:e.offsetY};draw();return}   // 브러시: 누른 채로 끌어서
@@ -1742,6 +1751,7 @@ cv.addEventListener('pointermove',e=>{
   if(g.type==='xh'){if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<6)return;g.moved=true;
     xh={x:Math.max(0,Math.min(plotW()-1,g.cx0+e.offsetX-g.x0)),y:Math.max(0,Math.min(H-BOT-1,g.cy0+e.offsetY-g.y0))};draw();return}
   if(g.type==='vline'){if(!g.moved&&Math.abs(e.offsetY-g.y0)<4)return;g.moved=true;const v=vInv(Math.max(4,Math.min(PT()-2,e.offsetY)));if(v>0)vls()[g.j]=Math.round(v);draw();return}
+  if(g.type==='vaxis'){if(Math.abs(e.offsetY-g.y0)<4&&!g.moved)return;g.moved=true;vSc=Math.min(20,Math.max(.2,g.f0*Math.exp((e.offsetY-g.y0)/150)));draw();return}   // 아래로 끌면 막대가 낮아짐(가격 축과 같은 방향)
   if(g.type==='yaxis'){if(Math.abs(e.offsetY-g.y0)<4&&!g.moved)return;g.moved=true;const f=Math.exp((e.offsetY-g.y0)/180),mid=(g.lo0+g.hi0)/2,half=(g.hi0-g.lo0)/2*f;autoY=false;mLo=mid-half;mHi=mid+half;draw();return}
   if(g.type==='xaxis'){g.moved=true;barW=Math.min(40,Math.max(1.5,g.bw0*Math.exp((e.offsetX-g.x0)/180)));off=clampOff(off);draw();return}
   if(g.type==='pmove'&&g.moved){const a=paths()[g.k],bm=BMS[S.bar]||3e5,di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/PH();
@@ -1778,7 +1788,8 @@ function up(e){
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
   if(g.type==='xh'){if(!g.moved)xh=null;g=null;draw();return}
   if(g.type==='yaxis'&&!g.moved){const n=Date.now();if(n-(window._axTap||0)<350){autoY=true;window._axTap=0}else window._axTap=n}
-  if(g.type==='yaxis'||g.type==='xaxis'){g=null;draw();return}
+  if(g.type==='vaxis'&&!g.moved){const n=Date.now();if(n-(window._vaTap||0)<350){vSc=1;window._vaTap=0}else window._vaTap=n}
+  if(g.type==='yaxis'||g.type==='xaxis'||g.type==='vaxis'){g=null;draw();return}
   if(g.type==='bdraw'){g=null;finishBrush();return}
   if(g.type==='tdraw'){const fin=!g.first||g.moved,q=pathSnap(e.offsetX,e.offsetY);g=null;
     if(fin)finishTL(q);else{if(!isMouse(e))tPrev=null;tlHint();draw()}return}
@@ -1825,6 +1836,7 @@ cv.addEventListener('touchend',e=>{
 },{passive:true});cv.addEventListener('pointercancel',e=>{if(g&&g.type==='bdraw'){g=null;bCur=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='tdraw'){g=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
 cv.addEventListener('pointerleave',e=>{if(isMouse(e)){splitCross(null)}if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
 cv.addEventListener('dblclick',e=>{  if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){autoY=true;draw();return}
+  {const Pv=LYc().v;if(Pv&&e.offsetX>plotW()&&e.offsetY>=Pv.y0&&e.offsetY<=Pv.y0+Pv.h){vSc=1;draw();return}}   // 거래량 칸 축 더블클릭 = 자동
   if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){const f=e.deltaY<0?0.9:1.1,mid=(lo+hi)/2,half=(hi-lo)/2*f;autoY=false;mLo=mid-half;mHi=mid+half}
