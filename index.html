@@ -2268,12 +2268,16 @@ function sideTwo(){document.body.classList.toggle('side2',!PANE&&!isRow()&&!!cal
 addEventListener('resize',()=>{const was=document.body.classList.contains('side2');sideTwo();if(was!==document.body.classList.contains('side2'))try{resize();placeDT()}catch(e){}});
 var SPW=600,SPN={'1':1,'2v':2,'2h':2,'3':3,'4':4};   // 분할 칸 수 (아래 '차트 분할'에서 씀 — applySize가 먼저 돌 수 있어 여기서 정의)
 S.hm={ph:false,full:false,...(S.hm||{})};var HMTF={'1m':1,'5m':5,'15m':15,'1H':60};   // (12/16) 히트맵 칸 설정 — 아래 '차트 분할' 쪽 설명
+// (12/17 형 요청) 좌우 배치에서 오른쪽 칸(계산기·레이더)을 360px보다 좁히면 안의 글자·단추가 같이 작아짐 — 칸 안은 360px 폭으로 짜고 통째로 줄여 보여 줌 (최소 200px)
+const SIDE0=360,SIDEMIN=200;
+function sideFit(w){const side=document.querySelector('.side');if(w==null){side.style.width='';side.style.zoom='';return}
+  const z=Math.max(SIDEMIN/SIDE0,Math.min(1,w/SIDE0));side.style.zoom=z<1?String(+z.toFixed(4)):'';side.style.width=(z<1?SIDE0:w)+'px'}
 function applySize(){
   const side=document.querySelector('.side'),fig=$('figs');
   document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');document.body.classList.toggle('is-row',isRow());sideTwo();
-  side.style.width='';fig.style.flex='';fig.style.height='';
+  sideFit(null);fig.style.flex='';fig.style.height='';
   if(PANE)return;   // (12/16) 분할 칸 안은 차트가 칸 높이를 다 씀 — 첫 칸의 차트 높이(figH)를 따라가서 아래가 비던 것
-  if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
+  if(isRow()){if(S.sideW)sideFit(Math.max(SIDEMIN,Math.min(S.sideW,innerWidth-220)))}
   else if(S.figH&&(calcOpen||S.scr==='col')&&!S.sideHid){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}   // (12/17) 계산기·레이더 칸을 접으면(◧) 정해 둔 높이를 풀어 차트가 화면 아래까지 — 펴면 예전 높이로
   if(typeof hmSize==='function'){hmSize();hmMark()}
 }
@@ -2284,7 +2288,7 @@ wide.addEventListener('change',()=>placeDT());
   sp.addEventListener('pointerdown',e=>{if(e.target.closest('#dtb'))return;drag=true;sp.setPointerCapture(e.pointerId);sp.classList.add('on');e.preventDefault()});
   sp.addEventListener('pointermove',e=>{
     if(!drag)return;
-    if(isRow()){const w=Math.round(Math.max(260,Math.min(innerWidth-220,document.querySelector('.wrap').getBoundingClientRect().right-e.clientX-8)));S.sideW=w;document.querySelector('.side').style.width=w+'px'}
+    if(isRow()){const w=Math.round(Math.max(SIDEMIN,Math.min(innerWidth-220,document.querySelector('.wrap').getBoundingClientRect().right-e.clientX-8)));S.sideW=w;sideFit(w)}
     else{let h=Math.round(Math.max(120,Math.min(innerHeight-160,e.clientY-$('figs').getBoundingClientRect().top-8)));if(hmDbl()){h=Math.max(244,h);S.figH=Math.round((h-4)/2)}else S.figH=h;$('figs').style.flex='none';$('figs').style.height=h+'px'}
   });
   const end=()=>{if(!drag)return;drag=false;sp.classList.remove('on');save()};
