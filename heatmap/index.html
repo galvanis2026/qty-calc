@@ -685,6 +685,7 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (pts.size === 1) drag = { x: e.offsetX, y: e.offsetY, t1: view.t1, span: view.span, p0: view.p0, p1: view.p1, onAxis: e.offsetX > plotW() && e.offsetY < plotH(), onTime: e.offsetY > axisY() && e.offsetX < plotW() };
+  if (drag && e.offsetX < plotW() && e.offsetY > plotH() && e.offsetY < axisY()) { const r = paneRects.find(r => e.offsetY >= r.y0 && e.offsetY < r.y0 + r.h); if (r) { drag.pk = r.k; drag.pof0 = POF[r.k] || 0; drag.ph = r.h - (r.k === 'vol' ? 34 : 30); }   // 칸 안 그림 높이 = 손가락과 같이 움직이게 }
   else { drag = null; pinch = pinchStart(); }
 });
 cv.addEventListener('pointermove', e => {
@@ -704,7 +705,8 @@ cv.addEventListener('pointermove', e => {
       view.p0 = mid - half; view.p1 = mid + half; view.autoP = false;
     } else {
       view.t1 = drag.t1 - dx / plotW() * view.span;
-      if (Math.abs(dy) > 3 || !view.autoP) {
+      if (drag.pk) { if (paneMan(drag.pk)) POF[drag.pk] = Math.max(-5, Math.min(5, drag.pof0 + dy / Math.max(20, drag.ph))); }   // (12/17) 아래 칸 안 끌기: 가격은 그대로, 손으로 배율 바꾼 칸이면 그 칸 위아래
+      else if (Math.abs(dy) > 3 || !view.autoP) {
         const dp = dy / plotH() * (drag.p1 - drag.p0);
         view.p0 = drag.p0 + dp; view.p1 = drag.p1 + dp; view.autoP = false;
       }
@@ -718,7 +720,7 @@ let paxDrag = null, paxTap = null;
 function paneAxisAt(x, y) { if (x <= plotW() || y <= plotH() || y >= axisY()) return null; const r = paneRects.find(r => y >= r.y0 && y < r.y0 + r.h); return r ? r.k : null; }
 const endPtr = e => {
   if (paxDrag) {   // 끌지 않고 두 번 누르면(마우스 더블클릭·두 번 탭) 그 칸 자동
-    if (!paxDrag.moved) { const n = Date.now(); if (paxTap && paxTap.k === paxDrag.k && n - paxTap.t < 400) { delete PSC[paxDrag.k]; paxTap = null; draw(); } else paxTap = { k: paxDrag.k, t: n }; }
+    if (!paxDrag.moved) { const n = Date.now(); if (paxTap && paxTap.k === paxDrag.k && n - paxTap.t < 400) { delete PSC[paxDrag.k]; delete POF[paxDrag.k]; paxTap = null; draw(); } else paxTap = { k: paxDrag.k, t: n }; }
     paxDrag = null;
   }
   if (sepDrag) { sepDrag = null; saveS(); } pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; fullSoon(); };
@@ -940,7 +942,7 @@ function drawPane(y0, h, title, key, col, valFmt, tagBg) {
   if (!vis.length) return noData(y0);
   let mn = Infinity, mx = -Infinity;
   for (const q of vis) { mn = Math.min(mn, q[key]); mx = Math.max(mx, q[key]); }
-  const pad = Math.max(.01, (mx - mn) * 0.1), cM = (mn + mx) / 2, hf = (mx - mn) / 2 + pad, A0 = cM - hf * pscOf(), A1 = cM + hf * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30);
+  const pad = Math.max(.01, (mx - mn) * 0.1), cM = (mn + mx) / 2, hf = (mx - mn) / 2 + pad, A0 = cM - hf * pscOf() + pofOf() * 2 * hf * pscOf(), A1 = cM + hf * pscOf() + pofOf() * 2 * hf * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30);
   const y = v => top + (A1 - v) / (A1 - A0) * hh;
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   ctx.lineWidth = 1.6;
@@ -963,7 +965,7 @@ function drawBarsPane(y0, h, title, key, tagBg) {
   paneHead(y0, title);
   const vis = visPts(key);
   if (!vis.length) return noData(y0);
-  const mx = Math.max(.01, ...vis.map(q => Math.abs(q[key]))) * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2, k = (hh / 2) / mx;
+  const mx = Math.max(.01, ...vis.map(q => Math.abs(q[key]))) * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2 + pofOf() * hh, k = (hh / 2) / mx;
   const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
@@ -983,7 +985,7 @@ function drawBarsPane(y0, h, title, key, tagBg) {
 function drawLiqPane(y0, h, title) {
   paneHead(y0, title);
   const vis = visPts('ll').filter(q => q.ll > 0 || q.ls > 0);
-  const top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2;
+  const top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2 + pofOf() * hh;
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
   if (!vis.length) { ctx.fillStyle = '#5c6370'; ctx.fillText(f1.length ? '이 구간 청산 없음' : '청산 기록 불러오는 중… (12/17 서버 기록 시작)', 8, y0 + 32); return; }
   const mx = Math.max(.01, ...vis.map(q => Math.max(q.ll, q.ls))) * pscOf(), k = (hh / 2 - 4) / Math.sqrt(mx);
@@ -1002,7 +1004,7 @@ function drawVolPane(y0, h, title) {
   paneHead(y0, title);
   const vis = visPts('vol');
   if (!vis.length) return noData(y0);
-  const mx = Math.max(.01, ...vis.map(q => q.vol)) * pscOf(), top = y0 + 30, hh = Math.max(6, h - 34), bot = top + hh;
+  const mx = Math.max(.01, ...vis.map(q => q.vol)) * pscOf(), top = y0 + 30, hh = Math.max(6, h - 34), bot = top + hh + pofOf() * hh;
   const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   for (const q of vis) {
@@ -1017,8 +1019,9 @@ function drawVolPane(y0, h, title) {
   valTag(bot - last / mx * hh, fmtSK(last), '#c9ced8', y0, y0 + h);
 }
 let paneRects = [], curPk = null;
-const PSC = {};   // (12/17) 아래 칸 세로 배율 (오른쪽 축 끌기, 두 번 누르기 = 자동)
-const pscOf = () => PSC[curPk] || 1;
+const PSC = {}, POF = {};   // (12/17) 아래 칸 세로 배율 (오른쪽 축 끌기, 두 번 누르기 = 자동) · 위아래 위치(칸 높이 비율 — 손으로 배율 바꾼 칸 안을 끌면 움직임)
+const pscOf = () => PSC[curPk] || 1, pofOf = () => POF[curPk] || 0;
+const paneMan = k => (PSC[k] || 1) !== 1 || !!POF[k];
 function drawFlow() {
   const ph = paneH();
   $('#legend').style.bottom = (AXIS_H + 6 + ph) + 'px';

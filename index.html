@@ -804,13 +804,14 @@ function barStartOf(ts,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(ts
   if(bar==='1Wutc'){const w=6048e5,o=4*864e5;return Math.floor((ts-o)/w)*w+o}const ms=TFMS[bar]||3e5;return Math.floor(ts/ms)*ms}
 function barEndOf(t,bar){bar=bar||S.bar;if(bar==='1Mutc'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+(TFMS[bar]||3e5)}
 let vMax=1,vInv=null,PANES=[];
-const PSC={v:1,rsi:1,macd:1};   // (12/17) 아래·위 지표 칸 세로 배율: 오른쪽 축 끌기, 더블클릭·두 번 탭 = 1(자동)
+const PSC={v:1,rsi:1,macd:1},POF={v:0,rsi:0,macd:0};   // POF: 칸 위아래 위치(칸 높이 비율) — 손으로 배율을 바꾼 칸 안을 끌면 움직임
+const paneMan=pk=>PSC[pk]!==1||POF[pk]!==0;   // (12/17) 아래·위 지표 칸 세로 배율: 오른쪽 축 끌기, 더블클릭·두 번 탭 = 1(자동)
 function axPane(y){const L=LYc();for(const pk of['v','rsi','macd']){const P=L[pk];if(P&&!P.col&&y>=P.y0&&y<=P.y0+P.h)return pk}return null}
 const vOf=q=>S.ip.vu==='usd'?(q.v||0):(q.vb||0);   // (12/17) 거래량 표시 단위: 코인 개수(OKX volCcy) / 금액(volCcyQuote, USDT). 신호 계산은 그대로 USDT
 const vUnit=()=>S.ip.vu==='usd'?'USDT':String(S.inst||'').split('-')[0];
 const vls=()=>{S.vl=S.vl||{};return S.vl[S.inst]=S.vl[S.inst]||[]};
 const fmtV=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':String(Math.round(v));
-const vY=v=>{const P=LYc().v;return P?P.y0+P.h-2-v/vMax*(P.h-8):0};
+const vY=v=>{const P=LYc().v;return P?P.y0+P.h-2-v/vMax*(P.h-8)+POF.v*(P.h-8):0};
 function vlHit(y,R){let best=-1,bd=R+1;vls().forEach((v,j)=>{const d=Math.abs(vY(v)-y);if(d<bd){bd=d;best=j}});return best}
 function toggleVL(y){const j=vlHit(y,10),L=vls();if(j>=0){L.splice(j,1);msg('거래량 기준선 지움')}else if(vInv){if(L.length>=3)L.shift();L.push(Math.round(vInv(y)));msg('거래량 기준선 — 끌어서 옮기고, 두 번 누르면 지워요')}save();draw()}
 function vTap(e){if(e.offsetX>=plotW()||e.offsetY>=PT())return false;const n=Date.now();if(n-(window._vTap||0)<350){window._vTap=0;g=null;xh=null;toggleVL(e.offsetY);return true}window._vTap=n;return false}
@@ -926,18 +927,18 @@ function drawPanes(li){
   for(const pk of LY.ks){if(pk==='p')continue;const P=LY[pk],T=P.y0,h=P.h,Bt=T+h,ik=P2I[pk],hid=hidK(ik);
     if(pk==='v'){
       let m=0;for(let i=b;i<=e;i++)m=Math.max(m,vOf(C[i]));for(const l of tls())if(l.k==='h'&&l.pn==='v'&&tVis(l))m=Math.max(m,l.a.p*1.05);vMax=(m||1)*PSC.v;
-      vInv=y=>(Bt-2-y)/(h-8)*vMax;
+      vInv=y=>(Bt-2-y+POF.v*(h-8))/(h-8)*vMax;
       if(!P.col){PANES.push({k:'v',y0:T,y1:Bt,f:y=>fmtV(Math.max(0,vInv(y))),inv:vInv,toY:vY});
         if(!hid){ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
-          for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,Bt-2-y)}
+          const yb=vY(0);for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,yb-y)}
           poly(I.ma,vY,'#2962ff');ctx.restore()}
-        ctx.fillStyle=AXT;const vs=niceStep(vMax*40/Math.max(20,h-8)),fa=v=>fmtV(v).replace(/\.?0+([KMB])$/,'$1');for(let v=vs;v<vMax;v+=vs){const y=vY(v);if(y>T+8&&y<Bt-6)ctx.fillText(fa(v),pw+5,y)}
+        ctx.fillStyle=AXT;const vs=niceStep(vMax*40/Math.max(20,h-8)),fa=v=>fmtV(v).replace(/\.?0+([KMB])$/,'$1');for(let v=vs;v<vMax*(1+Math.abs(POF.v))+vs;v+=vs){const y=vY(v);if(y>T+8&&y<Bt-6)ctx.fillText(fa(v),pw+5,y)}
         drawHs('v',vY,T,Bt)}
       legendK('vol',6,T+11,[['거래량 · '+vUnit(),LGT],[fmtV(vOf(k)),k.c>=k.o?'#22b573':'#e5484d'],[I.ma[li]!=null?fmtV(I.ma[li]):'—','#2962ff']]);
     }else if(pk==='rsi'){
       const r=I.rsi;
       if(!P.col){let mn=30,mx=70;for(let i=b;i<=e;i++)if(r[i]!=null){mn=Math.min(mn,r[i]);mx=Math.max(mx,r[i])}
-        mn=Math.max(0,mn-5);mx=Math.min(100,mx+5);{const c=(mn+mx)/2,hf=(mx-mn)/2*PSC.rsi;mn=c-hf;mx=c+hf}
+        mn=Math.max(0,mn-5);mx=Math.min(100,mx+5);{const c=(mn+mx)/2,hf=(mx-mn)/2*PSC.rsi;mn=c-hf;mx=c+hf;const sh=POF.rsi*(mx-mn);mn+=sh;mx+=sh}
         const rY=v=>T+6+(mx-v)/(mx-mn)*(h-12);PANES.push({k:'rsi',y0:T,y1:Bt,f:y=>(mx-(y-T-6)/(h-12)*(mx-mn)).toFixed(2),inv:y=>mx-(y-T-6)/(h-12)*(mx-mn),toY:rY});
         ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
         for(const[v,c]of[[70,'#787b86'],[50,'rgba(120,123,134,.5)'],[30,'#787b86']]){const y=Math.round(rY(v))+.5;ctx.setLineDash([4,4]);ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke()}
@@ -956,7 +957,7 @@ function drawPanes(li){
       legendK('rsi',6,T+11,[['RSI',LGT],[r[li]!=null?r[li].toFixed(2):'—','#9b7fe0']]);
     }else if(pk==='macd'){
       if(!P.col){let mn=0,mx=0;for(let i=b;i<=e;i++)for(const v of[I.mc[i],I.sg[i],I.hs[i]])if(v!=null&&isFinite(v)){mn=Math.min(mn,v);mx=Math.max(mx,v)}
-        const pad=(mx-mn)*0.08||1;mn-=pad;mx+=pad;{const c=(mn+mx)/2,hf=(mx-mn)/2*PSC.macd;mn=c-hf;mx=c+hf}
+        const pad=(mx-mn)*0.08||1;mn-=pad;mx+=pad;{const c=(mn+mx)/2,hf=(mx-mn)/2*PSC.macd;mn=c-hf;mx=c+hf;const sh=POF.macd*(mx-mn);mn+=sh;mx+=sh}
         const mY=v=>T+4+(mx-v)/(mx-mn)*(h-8);PANES.push({k:'macd',y0:T,y1:Bt,f:y=>(mx-(y-T-4)/(h-8)*(mx-mn)).toFixed(1),inv:y=>mx-(y-T-4)/(h-8)*(mx-mn),toY:mY});
         ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
         {const y=Math.round(mY(0))+.5;ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(120,123,134,.6)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.setLineDash([])}
@@ -1775,6 +1776,7 @@ cv.addEventListener('pointermove',e=>{
     off=clampOff(g.off0+(e.offsetX-g.x0)/barW);
     const dy=e.offsetY-g.y0;
     if((!g.auto0||Math.abs(dy)>8)&&g.y0>=PT()&&g.y0<=PB()){autoY=false;const dp=dy*(g.hi0-g.lo0)/PH();mLo=g.lo0+dp;mHi=g.hi0+dp}   // 위아래로 끌면 자동 맞춤이 꺼지고 가격도 따라 움직임
+    else{const pk=axPane(g.y0);if(pk&&paneMan(pk)){if(g.pof0==null)g.pof0=POF[pk];POF[pk]=Math.max(-5,Math.min(5,g.pof0+dy/Math.max(20,LYc()[pk].h-(pk==='rsi'?12:8))))}}   // (12/17) 손으로 배율 바꾼 지표 칸 안을 끌면 그 칸 위아래로 (트레이딩뷰처럼)
     g.tr.push([performance.now(),e.offsetX]);if(g.tr.length>6)g.tr.shift();
     draw();
   }
@@ -1790,7 +1792,7 @@ function up(e){
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
   if(g.type==='xh'){if(!g.moved)xh=null;g=null;draw();return}
   if(g.type==='yaxis'&&!g.moved){const n=Date.now();if(n-(window._axTap||0)<350){autoY=true;window._axTap=0}else window._axTap=n}
-  if(g.type==='paxis'&&!g.moved){const n=Date.now(),t=window._paTap;if(t&&t.pk===g.pk&&n-t.t<350){PSC[g.pk]=1;window._paTap=null}else window._paTap={pk:g.pk,t:n}}
+  if(g.type==='paxis'&&!g.moved){const n=Date.now(),t=window._paTap;if(t&&t.pk===g.pk&&n-t.t<350){PSC[g.pk]=1;POF[g.pk]=0;window._paTap=null}else window._paTap={pk:g.pk,t:n}}
   if(g.type==='yaxis'||g.type==='xaxis'||g.type==='paxis'){g=null;draw();return}
   if(g.type==='bdraw'){g=null;finishBrush();return}
   if(g.type==='tdraw'){const fin=!g.first||g.moved,q=pathSnap(e.offsetX,e.offsetY);g=null;
@@ -1838,7 +1840,7 @@ cv.addEventListener('touchend',e=>{
 },{passive:true});cv.addEventListener('pointercancel',e=>{if(g&&g.type==='bdraw'){g=null;bCur=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='tdraw'){g=null;P.delete(e.pointerId);draw();return}if(g&&g.type==='pplace'){g=null;prev=null;P.delete(e.pointerId);draw();return}up(e)});
 cv.addEventListener('pointerleave',e=>{if(isMouse(e)){splitCross(null)}if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
 cv.addEventListener('dblclick',e=>{  if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){autoY=true;draw();return}
-  if(e.offsetX>plotW()){const pk=axPane(e.offsetY);if(pk){PSC[pk]=1;draw();return}}   // 지표 칸 축 더블클릭 = 자동
+  if(e.offsetX>plotW()){const pk=axPane(e.offsetY);if(pk){PSC[pk]=1;POF[pk]=0;draw();return}}   // 지표 칸 축 더블클릭 = 자동(배율·위치)
   if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){const f=e.deltaY<0?0.9:1.1,mid=(lo+hi)/2,half=(hi-lo)/2*f;autoY=false;mLo=mid-half;mHi=mid+half}
