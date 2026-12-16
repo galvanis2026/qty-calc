@@ -883,7 +883,8 @@ function paneOf(y){const L=LYc();for(const k of L.ks)if(y>=L[k].y0&&y<L[k].y0+L[
 function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i-1],b=L.ks[i];if(Math.abs(y-L[b].y0)<=R&&!L[a].col&&!L[b].col)return{a,b}}return null}
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
-  const k=h.k;if(k==='pat'){const was=patPin.has(h.key);was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
+  const k=h.k;if(k==='pat'){const was=patPin.has(h.key);was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
+  if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
     else if(h.pb==='trash'){S[IFLAG[k]]='0';msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);syncInd()}
