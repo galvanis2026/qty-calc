@@ -109,9 +109,9 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, pn: { L: true, S: true, liq: true, vol: true, cvd: true, oi: true }, po: ['L', 'S', 'liq', 'vol', 'cvd', 'oi'], ph: 0, pw: {}, fm: 'cum', fa: -1, vp: true, tr: true, vpb: true, vpl: true, pc: '#e6e6eb', pw: 1, ps: 'd' };
+const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, pn: { L: true, S: true, liq: true, vol: true, cvd: true, oi: true }, po: ['L', 'S', 'liq', 'vol', 'cvd', 'oi'], ph: 0, pwt: {}, fm: 'both', fmv: 1, fa: -1, vp: true, tr: true, vpb: true, vpl: true, pc: '#e6e6eb', pw: 1, ps: 'd' };
 let S = Object.assign({}, DEF);
-try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.pn = Object.assign({}, DEF.pn, o.pn || {}); S.po = (Array.isArray(o.po) && o.po.length === DEF.po.length && DEF.po.every(k => o.po.includes(k))) ? o.po.slice() : DEF.po.slice(); S.pw = Object.assign({}, o.pw || {}); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.pn = Object.assign({}, DEF.pn, o.pn || {}); S.po = (Array.isArray(o.po) && o.po.length === DEF.po.length && DEF.po.every(k => o.po.includes(k))) ? o.po.slice() : DEF.po.slice(); S.pwt = Object.assign({}, (o.pwt && typeof o.pwt === 'object') ? o.pwt : (o.pw && typeof o.pw === 'object') ? o.pw : {}); S.pw = typeof o.pw === 'number' ? o.pw : DEF.pw; if (o.fmv !== DEF.fmv) { S.fm = 'both'; S.fmv = DEF.fmv; } S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 // (12/16) 레이더(플래그 레이더) 안 칸: ?embed=1&tf=분 — 레이더 차트와 십자선 시각·봉 길이를 맞춤. 혼자 열 때는 그대로
 const QS = new URLSearchParams(location.search), EMB = QS.has('embed') && window.parent !== window;
 if (EMB) { document.documentElement.classList.add('emb'); const t0 = +QS.get('tf'); if (TFS[t0]) S.tf = t0; }
@@ -981,6 +981,40 @@ function drawBarsPane(y0, h, title, key, tagBg) {
   const last = vis[vis.length - 1][key];
   valTag(mid - last * k, fmtSK(last), last >= 0 ? '#26c281' : '#ef5350', y0, y0 + h);
 }
+// (12/17 형 요청) 순롱·순숏 '둘 다': 봉마다 막대(옅게, 가운데 0선, 막대끼리 자동 배율) + 누적 계단선(오른쪽 축, 축 끌기 배율은 선에)
+function drawBothPane(y0, h, title, k) {
+  paneHead(y0, title);
+  const vis = visPts(k);
+  if (!vis.length) return noData(y0);
+  const dk = 'd' + k, top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2;
+  const bm = Math.max(.01, ...vis.map(q => Math.abs(q[dk] || 0))), kb = (hh / 2 * .9) / bm, bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
+  let mn = Infinity, mx = -Infinity;
+  for (const q of vis) { mn = Math.min(mn, q[k]); mx = Math.max(mx, q[k]); }
+  const pad = Math.max(.01, (mx - mn) * 0.1), cM = (mn + mx) / 2, hf = (mx - mn) / 2 + pad, A0 = cM - hf * pscOf() + pofOf() * 2 * hf * pscOf(), A1 = cM + hf * pscOf() + pofOf() * 2 * hf * pscOf();
+  const y = v => top + (A1 - v) / (A1 - A0) * hh;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
+  for (const q of vis) {
+    const v = q[dk]; if (!v) continue;
+    const x = tx(q.t + FB() / 2);
+    ctx.fillStyle = v > 0 ? 'rgba(38,194,129,.45)' : 'rgba(239,83,80,.45)';
+    ctx.fillRect(x - bw / 2, v > 0 ? mid - v * kb : mid, bw, Math.max(1, Math.abs(v) * kb));
+  }
+  ctx.lineWidth = 1.6;
+  let px = null, pv = null;
+  for (const q of vis) {
+    const x1 = tx(q.t + FB()), v = q[k];
+    if (px === null) { px = tx(q.t); pv = v; }
+    ctx.strokeStyle = v > pv ? '#26c281' : v < pv ? '#ef5350' : '#8b93a1';
+    ctx.beginPath(); ctx.moveTo(px, y(pv)); ctx.lineTo(px, y(v)); ctx.lineTo(x1, y(v)); ctx.stroke();
+    px = x1; pv = v;
+  }
+  ctx.restore(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#8b93a1';
+  if (h > 46) { ctx.fillText(fmtSK(mx), plotW() + 6, top + 4); ctx.fillText(fmtSK(mn), plotW() + 6, top + hh - 2); }
+  const last = vis[vis.length - 1][k];
+  valTag(y(last), fmtSK(last), '#26c281', y0, y0 + h);
+}
 // 청산: 롱 청산 초록(위로) · 숏 청산 빨강(아래로), 끝에 마름모 (K-Wall 모양)
 function drawLiqPane(y0, h, title) {
   paneHead(y0, title);
@@ -1038,7 +1072,7 @@ function drawFlow() {
   ctx.stroke();
   const rows = flowPts, last = rows[rows.length - 1];
   const stT = (() => { const r = rows.find(q => q.L != null); return r ? r.t : flowStart(rows); })();
-  const bar = S.fm === 'bar', from = bar ? '봉마다' : `누적(${fmtD(stT)}부터)`;
+  const fm = S.fm === 'bar' || S.fm === 'cum' ? S.fm : 'both', bar = fm === 'bar', from = bar ? '봉마다' : `누적(${fmtD(stT)}부터)`;
   const lastV = key => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] != null) return rows[i]; return null; };
   ks.forEach((k, i) => {
     const { y0, h } = lay[i];
@@ -1046,7 +1080,8 @@ function drawFlow() {
     if (k === 'L' || k === 'S') {
       const nm = k === 'L' ? '순롱' : '순숏', q = lastV(k), v = q ? (bar ? q['d' + k] : q[k]) : null;
       const title = [[nm, '#e9ecf1'], [from, '#8b93a1'], [v != null ? fmtSK(v) : '', v != null && v < 0 ? '#ef5350' : '#26c281'], ['BTC', '#8b93a1']];
-      if (bar) drawBarsPane(y0, h, title, 'd' + k); else drawPane(y0, h, title, k, null, fmtSK, '#26c281');
+      if (fm === 'both') { const dv = q ? q['d' + k] : null; title.splice(3, 0, ['봉', '#8b93a1'], [dv != null ? sgn2(dv) : '', dv != null && dv < 0 ? '#ef5350' : '#26c281']); drawBothPane(y0, h, title, k); }
+      else if (bar) drawBarsPane(y0, h, title, 'd' + k); else drawPane(y0, h, title, k, null, fmtSK, '#26c281');
     } else if (k === 'liq') {
       const q = (() => { for (let j = rows.length - 1; j >= 0; j--) if (rows[j].ll > 0 || rows[j].ls > 0) return rows[j]; return null; })();
       const rl = q && q.ll > 0 ? liqRange(q.t, q.t + FB(), -1) : '', rs = q && q.ls > 0 ? liqRange(q.t, q.t + FB(), 1) : '';
@@ -1069,9 +1104,9 @@ function drawFlow() {
   drawPaneUi(ks);
   ctx.restore();
 }
-// (12/17) 칸 배치: 칸별 비중 S.pw (경계선을 끌면 바뀜), 없으면 같은 높이
+// (12/17) 칸 배치: 칸별 비중 S.pwt (경계선을 끌면 바뀜 — S.pw는 POC 선 굵기라 이름을 나눔), 없으면 같은 높이
 function paneLayout(ks, y00, ph) {
-  const w = ks.map(k => Math.max(0.05, +(S.pw || {})[k] || 1 / ks.length)), sw = w.reduce((a, b) => a + b, 0);
+  const w = ks.map(k => Math.max(0.05, +(S.pwt || {})[k] || 1 / ks.length)), sw = w.reduce((a, b) => a + b, 0);
   const out = []; let y = y00;
   ks.forEach((k, i) => { const y1 = i === ks.length - 1 ? y00 + ph : Math.round(y + ph * w[i] / sw); out.push({ k, y0: Math.round(y), h: Math.round(y1) - Math.round(y) }); y = y1; });
   return out;
@@ -1120,7 +1155,7 @@ function sepMove(y) {
   } else {
     const R = sepDrag.rects, i = sepDrag.i, a = R[i - 1], b = R[i], tot = a.h + b.h;
     const ha = Math.max(24, Math.min(tot - 24, a.h + d)), ph = sepDrag.ph;
-    S.pw = {}; R.forEach((r, j) => { S.pw[r.k] = +((j === i - 1 ? ha : j === i ? tot - ha : r.h) / ph).toFixed(4); });
+    S.pwt = {}; R.forEach((r, j) => { S.pwt[r.k] = +((j === i - 1 ? ha : j === i ? tot - ha : r.h) / ph).toFixed(4); });
   }
   reqDraw();
 }
@@ -1174,15 +1209,16 @@ function fillPn() {
   if (indM.style.display !== 'block') return;
   indM.innerHTML = `<h3>아래 지표</h3><div class="sub">누르면 켜고 꺼요 · 칸 제목 줄 오른쪽 ▲▼ 순서, ✕ 지우기 · 차트와 지표 사이(가운데 막대)나 칸 사이 경계를 끌면 높이</div>` +
     (S.po || DEF.po).map(k => `<label class="ir"><input type="checkbox" data-k="${k}" ${S.flow !== false && S.pn[k] !== false ? 'checked' : ''}><b>${PNAME[k]}</b><small>${PDESC[k]}</small></label>`).join('') +
-    `<div class="row"><span>순롱·순숏 보기</span><div class="seg"><button id="fmC" class="${S.fm !== 'bar' ? 'on' : ''}">누적</button><button id="fmB" class="${S.fm === 'bar' ? 'on' : ''}">봉마다</button></div></div>` +
+    `<div class="row"><span>순롱·순숏 보기</span><div class="seg"><button id="fmA" class="${S.fm !== 'bar' && S.fm !== 'cum' ? 'on' : ''}">둘 다</button><button id="fmC" class="${S.fm === 'cum' ? 'on' : ''}">누적</button><button id="fmB" class="${S.fm === 'bar' ? 'on' : ''}">봉마다</button></div></div>` +
     `<div class="foot"><button id="iReset">높이·순서 처음대로</button><button id="iClose">닫기</button></div>`;
   indM.querySelectorAll('input[data-k]').forEach(c => c.onchange = () => {
     S.pn[c.dataset.k] = c.checked; if (c.checked && S.flow === false) S.flow = true;
     saveS(); fillPn(); if ($('#sFlow')) $('#sFlow').checked = S.flow !== false; resize();
   });
+  $('#fmA').onclick = () => { S.fm = 'both'; saveS(); fillPn(); draw(); };
   $('#fmC').onclick = () => { S.fm = 'cum'; saveS(); fillPn(); draw(); };
   $('#fmB').onclick = () => { S.fm = 'bar'; saveS(); fillPn(); draw(); };
-  $('#iReset').onclick = () => { S.ph = 0; S.pw = {}; S.po = DEF.po.slice(); saveS(); fillPn(); resize(); };
+  $('#iReset').onclick = () => { S.ph = 0; S.pwt = {}; S.po = DEF.po.slice(); saveS(); fillPn(); resize(); };
   $('#iClose').onclick = () => { indM.style.display = 'none'; };
 }
 $('#indB').onclick = e => { e.stopPropagation(); const on = indM.style.display !== 'block'; indM.style.display = on ? 'block' : 'none'; if (on) { setEl.style.display = 'none'; fillPn(); } };
