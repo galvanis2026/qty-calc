@@ -680,20 +680,26 @@ cv.addEventListener('pointerdown', e => {
   if (pb) { uiTapT = Date.now(); e.preventDefault(); paneAct(pb); return; }
   const sp = sepAt(e.offsetX, e.offsetY, e.pointerType === 'touch' ? 12 : 6);
   if (sp) { uiTapT = Date.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} sepStart(sp, e.offsetY); draw(); return; }
+  const ak = paneAxisAt(e.offsetX, e.offsetY);
+  if (ak) { uiTapT = Date.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} paxDrag = { k: ak, y: e.offsetY, f0: PSC[ak] || 1, moved: false }; return; }
   cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-  if (pts.size === 1) drag = { x: e.offsetX, y: e.offsetY, t1: view.t1, p0: view.p0, p1: view.p1, onAxis: e.offsetX > plotW() };
+  if (pts.size === 1) drag = { x: e.offsetX, y: e.offsetY, t1: view.t1, span: view.span, p0: view.p0, p1: view.p1, onAxis: e.offsetX > plotW() && e.offsetY < plotH(), onTime: e.offsetY > axisY() && e.offsetX < plotW() };
   else { drag = null; pinch = pinchStart(); }
 });
 cv.addEventListener('pointermove', e => {
   mouse.in = true; mouse.x = e.offsetX; mouse.y = e.offsetY;
   if (sepDrag) { interacting = Date.now(); sepMove(e.offsetY); return; }
-  cv.style.cursor = paneBtnAt(e.offsetX, e.offsetY) ? 'pointer' : sepAt(e.offsetX, e.offsetY, 6) ? 'row-resize' : '';
+  if (paxDrag) { const d = e.offsetY - paxDrag.y; if (!paxDrag.moved && Math.abs(d) < 4) return; paxDrag.moved = true; PSC[paxDrag.k] = Math.min(20, Math.max(0.1, paxDrag.f0 * Math.exp(d / 150))); reqDraw(); return; }
+  // (12/17) 커서: 세로축 ↕ · 시간축 ↔ (트레이딩뷰처럼), 칸 단추 손가락, 칸 경계 ↕
+  if (!drag && !pinch) cv.style.cursor = paneBtnAt(e.offsetX, e.offsetY) ? 'pointer' : sepAt(e.offsetX, e.offsetY, 6) ? 'row-resize' : e.offsetX > plotW() && e.offsetY < axisY() ? 'ns-resize' : e.offsetY > axisY() && e.offsetX < plotW() ? 'ew-resize' : '';
   if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (pinch && pts.size === 2) pinchMove();
   else if (drag) {
     const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
-    if (drag.onAxis) {   // 가격축 드래그 = 세로 확대/축소
+    if (drag.onTime) {   // (12/17) 시간축 끌기 = 가로 확대/축소 (오른쪽 끝 기준, 트레이딩뷰처럼)
+      view.span = Math.min(KEEP_MS * 2, Math.max(15 * 60e3, drag.span * Math.exp(-dx / 180)));
+    } else if (drag.onAxis) {   // 가격축 드래그 = 세로 확대/축소
       const mid = (drag.p0 + drag.p1) / 2, half = Math.min(mid * 0.15, Math.max(15, (drag.p1 - drag.p0) / 2 * Math.exp(dy / 220)));
       view.p0 = mid - half; view.p1 = mid + half; view.autoP = false;
     } else {
@@ -708,12 +714,22 @@ cv.addEventListener('pointermove', e => {
   if (drag || pinch) interacting = Date.now();
   reqDraw();
 });
-const endPtr = e => { if (sepDrag) { sepDrag = null; saveS(); } pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; fullSoon(); };
+let paxDrag = null, paxTap = null;
+function paneAxisAt(x, y) { if (x <= plotW() || y <= plotH() || y >= axisY()) return null; const r = paneRects.find(r => y >= r.y0 && y < r.y0 + r.h); return r ? r.k : null; }
+const endPtr = e => {
+  if (paxDrag) {   // 끌지 않고 두 번 누르면(마우스 더블클릭·두 번 탭) 그 칸 자동
+    if (!paxDrag.moved) { const n = Date.now(); if (paxTap && paxTap.k === paxDrag.k && n - paxTap.t < 400) { delete PSC[paxDrag.k]; paxTap = null; draw(); } else paxTap = { k: paxDrag.k, t: n }; }
+    paxDrag = null;
+  }
+  if (sepDrag) { sepDrag = null; saveS(); } pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; fullSoon(); };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('pointerleave', () => { mouse.in = false; tip.style.display = 'none'; draw(); embX(true); });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const f = Math.exp(e.deltaY * 0.0015);
+  const ak = paneAxisAt(e.offsetX, e.offsetY);
+  if (ak) { PSC[ak] = Math.min(20, Math.max(0.1, (PSC[ak] || 1) * f)); reqDraw(); return; }   // 아래 칸 축 위 휠 = 그 칸 세로 배율
+  if (e.offsetY > axisY() && e.offsetX < plotW()) { view.span = Math.min(KEEP_MS * 2, Math.max(15 * 60e3, view.span * f)); interacting = Date.now(); reqDraw(); fullSoon(); return; }   // 시간축 위 휠 = 가로 확대(오른쪽 끝 기준)
   if (e.offsetX > plotW() || e.shiftKey) {   // 가격축 위 또는 Shift = 세로 확대
     const p = yp(e.offsetY);
     view.p0 = p - (p - view.p0) * f; view.p1 = p + (view.p1 - p) * f; view.autoP = false;
@@ -725,14 +741,14 @@ cv.addEventListener('wheel', e => {
   interacting = Date.now(); reqDraw(); fullSoon();
 }, { passive: false });
 // 더블클릭: 가격축 위 = 가격 눈금만 자동으로 (트레이딩뷰처럼), 차트 안 = 화면 전체 처음 상태로
-function dblAt(x) { if (x > plotW()) { view.autoP = true; draw(); } else resetView(); }
-cv.addEventListener('dblclick', e => { if (Date.now() - uiTapT < 600) return; dblAt(e.offsetX); });
+function dblAt(x, y) { if (x > plotW()) { if (y == null || y < plotH()) { view.autoP = true; draw(); } } else resetView(); }
+cv.addEventListener('dblclick', e => { if (Date.now() - uiTapT < 600) return; dblAt(e.offsetX, e.offsetY); });
 let lastTap = null;   // 터치는 dblclick이 잘 안 와서 두 번 탭을 직접 잼
 cv.addEventListener('pointerup', e => {
   if (e.pointerType !== 'touch') return;
   const now = Date.now();
   if (now - uiTapT < 600) { lastTap = null; return; }   // 칸 단추·경계 손잡이를 누른 것은 두 번 탭으로 안 셈
-  if (lastTap && now - lastTap.t < 350 && Math.abs(e.offsetX - lastTap.x) < 30 && Math.abs(e.offsetY - lastTap.y) < 30) { lastTap = null; dblAt(e.offsetX); }
+  if (lastTap && now - lastTap.t < 350 && Math.abs(e.offsetX - lastTap.x) < 30 && Math.abs(e.offsetY - lastTap.y) < 30) { lastTap = null; dblAt(e.offsetX, e.offsetY); }
   else lastTap = { t: now, x: e.offsetX, y: e.offsetY };
 });
 
@@ -924,7 +940,7 @@ function drawPane(y0, h, title, key, col, valFmt, tagBg) {
   if (!vis.length) return noData(y0);
   let mn = Infinity, mx = -Infinity;
   for (const q of vis) { mn = Math.min(mn, q[key]); mx = Math.max(mx, q[key]); }
-  const pad = Math.max(.01, (mx - mn) * 0.1), A0 = mn - pad, A1 = mx + pad, top = y0 + 24, hh = Math.max(6, h - 30);
+  const pad = Math.max(.01, (mx - mn) * 0.1), cM = (mn + mx) / 2, hf = (mx - mn) / 2 + pad, A0 = cM - hf * pscOf(), A1 = cM + hf * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30);
   const y = v => top + (A1 - v) / (A1 - A0) * hh;
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   ctx.lineWidth = 1.6;
@@ -947,7 +963,7 @@ function drawBarsPane(y0, h, title, key, tagBg) {
   paneHead(y0, title);
   const vis = visPts(key);
   if (!vis.length) return noData(y0);
-  const mx = Math.max(.01, ...vis.map(q => Math.abs(q[key]))), top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2, k = (hh / 2) / mx;
+  const mx = Math.max(.01, ...vis.map(q => Math.abs(q[key]))) * pscOf(), top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2, k = (hh / 2) / mx;
   const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
@@ -970,7 +986,7 @@ function drawLiqPane(y0, h, title) {
   const top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2;
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
   if (!vis.length) { ctx.fillStyle = '#5c6370'; ctx.fillText(f1.length ? '이 구간 청산 없음' : '청산 기록 불러오는 중… (12/17 서버 기록 시작)', 8, y0 + 32); return; }
-  const mx = Math.max(.01, ...vis.map(q => Math.max(q.ll, q.ls))), k = (hh / 2 - 4) / Math.sqrt(mx);
+  const mx = Math.max(.01, ...vis.map(q => Math.max(q.ll, q.ls))) * pscOf(), k = (hh / 2 - 4) / Math.sqrt(mx);
   const dia = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); };
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip(); ctx.lineWidth = 1.5;
   for (const q of vis) {
@@ -986,7 +1002,7 @@ function drawVolPane(y0, h, title) {
   paneHead(y0, title);
   const vis = visPts('vol');
   if (!vis.length) return noData(y0);
-  const mx = Math.max(.01, ...vis.map(q => q.vol)), top = y0 + 30, hh = Math.max(6, h - 34), bot = top + hh;
+  const mx = Math.max(.01, ...vis.map(q => q.vol)) * pscOf(), top = y0 + 30, hh = Math.max(6, h - 34), bot = top + hh;
   const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   for (const q of vis) {
@@ -1000,7 +1016,9 @@ function drawVolPane(y0, h, title) {
   const last = vis[vis.length - 1].vol;
   valTag(bot - last / mx * hh, fmtSK(last), '#c9ced8', y0, y0 + h);
 }
-let paneRects = [];
+let paneRects = [], curPk = null;
+const PSC = {};   // (12/17) 아래 칸 세로 배율 (오른쪽 축 끌기, 두 번 누르기 = 자동)
+const pscOf = () => PSC[curPk] || 1;
 function drawFlow() {
   const ph = paneH();
   $('#legend').style.bottom = (AXIS_H + 6 + ph) + 'px';
@@ -1021,7 +1039,7 @@ function drawFlow() {
   const lastV = key => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] != null) return rows[i]; return null; };
   ks.forEach((k, i) => {
     const { y0, h } = lay[i];
-    paneRects.push({ k, y0, h });
+    paneRects.push({ k, y0, h }); curPk = k;
     if (k === 'L' || k === 'S') {
       const nm = k === 'L' ? '순롱' : '순숏', q = lastV(k), v = q ? (bar ? q['d' + k] : q[k]) : null;
       const title = [[nm, '#e9ecf1'], [from, '#8b93a1'], [v != null ? fmtSK(v) : '', v != null && v < 0 ? '#ef5350' : '#26c281'], ['BTC', '#8b93a1']];
