@@ -185,6 +185,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .rct button{border:0;background:transparent;font-size:16px;color:#666;width:32px;height:32px}
 .rtag{font-size:11px;background:#eee;border-radius:6px;padding:2px 6px;color:#444}
 #calcBox[hidden]{display:none}
+#slBox{margin:0 0 8px;border:1px solid #2a2e39;border-radius:10px;background:#131722;padding:6px 8px}#slBox[hidden]{display:none}.slh{display:flex;align-items:center;gap:6px;font-size:12px}.slh b{font-size:13px;color:#fff}.slh button{min-width:34px;height:30px;border-radius:7px;border:1px solid #2a2e39;background:#1e222d;color:#d1d4dc;font-size:14px}#slImg{width:100%;display:block;border-radius:6px;margin-top:6px;background:#fff;touch-action:pan-y}#slImg[hidden]{display:none}#slImg{cursor:zoom-in}#slBig{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:zoom-out}#slBig[hidden]{display:none}#slBig img{max-width:98vw;max-height:96vh;background:#fff;border-radius:6px}.slc{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.slc button{font-size:11.5px;padding:4px 7px;border-radius:6px;border:1px solid #2a2e39;background:#1e222d;color:#9598a1}.slc button.on{border-color:#f0b90b;color:#f0b90b}.slImp{display:inline-block;margin-top:6px;padding:5px 9px;border-radius:7px;border:1px dashed #4a4f5c;color:#9598a1;font-size:12px;cursor:pointer}
 #calcT.on{border-color:var(--en);color:var(--en)}
 #rcMsg{font-weight:700;margin:4px 0 2px;font-size:14px}
 .rcard.low{top:auto;transform:none;padding:4px 8px;border-radius:10px;box-shadow:0 4px 14px #0009}.rcard.low .rct b{font-size:14px}.rcard.low .rtag{display:none}.rcard.low .rct button{width:24px;height:22px;font-size:14px}.rcard.low #rcMsg{font-size:12px;margin:1px 0 0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rcard.low .rcHint{display:none}
@@ -378,6 +379,9 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
   <div class="sideL">
+  <div id="slBox" hidden><div class="slh"><b id="slT">슬라이드</b><span id="slN" class="lbl"></span><span style="flex:1"></span><button id="slP" aria-label="이전">◀</button><button id="slNx" aria-label="다음">▶</button><button id="slX" aria-label="닫기">✕</button></div>
+    <div id="slMsg" class="lbl" style="font-size:12px;margin-top:6px"></div><img id="slImg" alt="" hidden title="누르면 크게"><div id="slBig" hidden><img id="slBigI" alt=""></div><div class="slc" id="slC"></div>
+    <label class="slImp" id="slImpL">슬라이드 묶음 불러오기<input type="file" id="slF" accept=".json,application/json" hidden></label></div>
   <div id="calcBox" hidden>
   <div class="rows">
     <div class="pr en" id="rowE"><button class="arm" id="aE">진입 찍기</button><input id="iE" inputmode="decimal" placeholder="터치"><button id="eM">−</button><button id="eP">+</button></div>
@@ -863,7 +867,7 @@ function paneOf(y){const L=LYc();for(const k of L.ks)if(y>=L[k].y0&&y<L[k].y0+L[
 function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i-1],b=L.ks[i];if(Math.abs(y-L[b].y0)<=R&&!L[a].col&&!L[b].col)return{a,b}}return null}
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
-  const k=h.k;if(k==='pat'){patPin.has(h.key)?patPin.delete(h.key):patPin.add(h.key);draw();return}if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
+  const k=h.k;if(k==='pat'){const was=patPin.has(h.key);was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
     else if(h.pb==='trash'){S[IFLAG[k]]='0';msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);syncInd()}
@@ -2056,6 +2060,41 @@ $('sideBtn').onclick=()=>setSideHid(!S.sideHid);
 if(!S.layA){S.layA=1;if(innerWidth>=1200&&S.scr==='col')S.scr='row';save()}
 applySize();window.dtReady=1;placeDT();
 if(S.sideHid)setSideHid(true);
+/* ---------- 슬라이드 칸 (12/16): 말풍선을 누르면(고정) 그 안의 슬라이드 번호 + 패턴별 대표 슬라이드를 오른쪽 칸(폰은 차트 아래) 맨 위에 띄움 ----------
+   형: "차트를 보다가 관련 슬라이드를 보고 싶은데 차트에서 눈을 떼기 싫다" — 차트는 가리지 않음
+   슬라이드 그림은 이 저장소(공개)에 없음. 형이 대화에서 받은 묶음 파일(.json)을 '슬라이드 묶음 불러오기'로 고르면 이 기기의 브라우저 저장소(IndexedDB)에만 들어감
+   아래 SLG는 슬라이드 번호만 (그림·글 없음) */
+const SLG={wedge:['24A-8','24A-12','24A-15','24A-6','24B-9','24B-10','24B-7','24C-5','24C-3','24D-12'],tri:['26A-4','26A-6','26A-7','26A-9','26B-3','18B-11'],
+  dtdb:['25A-5','25A-6','25A-12','25A-13','25A-15','25B-5','25B-6','27B-3'],mtr:['22A-4','22A-5','22A-12','22C-6','22C-7','22A-14','22A-16','22D-8'],
+  rng:['18B-5','18A-9','18F-6','18F-15','08D-4','18D-8'],ch:['17A-6','17A-18','12A-5','16E-9','16E-15','16E-20'],gap:['11C-20','11C-4','11C-5','11C-14','11B-3'],
+  hl:['09A-19','09A-21','09A-22','09A-28','09A-27','08B-3','08B-5'],bo:['15D-9','15D-10','18F-10','15F-12','15F-13']};
+function slRefs(t,key){t=t||'';const a=[...new Set(t.match(/\b\d{2}[A-K]-\d{1,2}\b/g)||[])],add=g=>{for(const x of SLG[g])if(!a.includes(x))a.push(x)};
+  if(/^cnt\|/.test(key))add('hl');if(/^bw\|/.test(key))add('bo');
+  if(/웻지/.test(t))add('wedge');if(/삼각형/.test(t))add('tri');if(/이중 (천장|바닥)/.test(t))add('dtdb');if(/MTR/.test(t))add('mtr');
+  if(/거래범위/.test(t))add('rng');if(/좁은|채널/.test(t))add('ch');if(/갭/.test(t)&&!/^bw\|/.test(key))add('gap');return a.slice(0,16)}
+let slDBp=null,SLK=null;const SL={list:[],i:0,url:null};
+function slDB(){return slDBp||(slDBp=new Promise((ok,no)=>{try{const r=indexedDB.open('qtySlides',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}
+function slTx(mode,fn){return slDB().then(db=>new Promise((ok,no)=>{const tx=db.transaction('s',mode),st=tx.objectStore('s');let out;const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>ok(out);tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)}))}
+async function slLoadKeys(){try{const ks=await slTx('readonly',st=>st.getAllKeys());SLK=new Set((ks||[]).filter(k=>k!=='__meta'))}catch(e){SLK=new Set()}return SLK}
+async function slShow(list){SL.list=list;SL.i=0;$('slBox').hidden=false;if(S.sideHid)setSideHid(false);if(!SLK)await slLoadKeys();slRender()}
+async function slRender(){const has=SLK&&SLK.size,av=has?SL.list.filter(k=>SLK.has(k)):[],img=$('slImg');
+  $('slImpL').firstChild.textContent=has?'묶음 바꾸기':'슬라이드 묶음 불러오기';$('slImpL').style.fontSize=has?'11px':'';
+  if(!has){$('slT').textContent='슬라이드';$('slN').textContent='';img.hidden=true;$('slC').innerHTML='';
+    $('slMsg').textContent='아직 이 기기에 슬라이드가 없어요. 대화에서 받은 \'레이더 슬라이드 묶음\' 파일을 아래에서 한 번 골라 주세요 (이 기기에만 저장돼요)';return}
+  if(!av.length){$('slT').textContent='슬라이드';$('slN').textContent='';img.hidden=true;$('slC').innerHTML='';$('slMsg').textContent='이 말풍선에 붙일 슬라이드가 묶음에 없어요';return}
+  SL.i=(SL.i+av.length)%av.length;const k=av[SL.i];$('slT').textContent=k;$('slN').textContent=(SL.i+1)+' / '+av.length;$('slMsg').textContent='';
+  $('slC').innerHTML=av.map((x,j)=>`<button data-i="${j}"${j===SL.i?' class="on"':''}>${x}</button>`).join('');
+  try{const b=await slTx('readonly',st=>st.get(k));if(SL.url)URL.revokeObjectURL(SL.url);SL.url=b?URL.createObjectURL(b):null;img.src=SL.url||'';img.hidden=!b}catch(e){img.hidden=true;$('slMsg').textContent='슬라이드를 못 읽었어요 — 묶음을 다시 불러와 주세요'}}
+$('slP').onclick=()=>{SL.i--;slRender()};$('slNx').onclick=()=>{SL.i++;slRender()};$('slX').onclick=()=>{$('slBox').hidden=true;if(SL.url){URL.revokeObjectURL(SL.url);SL.url=null}};
+$('slImg').onclick=()=>{if(!SL.url)return;$('slBigI').src=SL.url;$('slBig').hidden=false};$('slBig').onclick=()=>{$('slBig').hidden=true};
+$('slC').onclick=e=>{const b=e.target.closest('button');if(!b)return;SL.i=+b.dataset.i;slRender()};
+{let sx=null;$('slImg').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});$('slImg').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40){SL.i+=dx<0?1:-1;slRender()}},{passive:true})}
+$('slF').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;$('slMsg').textContent='불러오는 중…';
+  try{const P=JSON.parse(await f.text());if(!P||P.kind!=='qty-slides'||!P.s)throw new Error('슬라이드 묶음 파일이 아니에요');
+    const ent=Object.entries(P.s).map(([k,b64])=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return[k,new Blob([u],{type:'image/jpeg'})]});
+    await slTx('readwrite',st=>{st.clear();for(const[k,v]of ent)st.put(v,k);st.put({name:P.name||'',n:ent.length,made:P.made||'',at:Date.now()},'__meta')});
+    await slLoadKeys();$('slMsg').textContent='';slRender();rpSay('슬라이드 '+ent.length+'장을 이 기기에 저장했어요')}
+  catch(err){$('slMsg').textContent='불러오지 못했어요: '+(err&&err.message||err)}};
 /* ---------- (12/15) 차트 분할 — 트레이딩뷰처럼 1·좌우 2·위아래 2·3(왼쪽 큰 칸 + 오른쪽 위아래)·4칸 ----------
    첫 칸 = 이 창의 차트(계산기·레이더·리플레이가 붙은 칸). 2~4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe
    모든 차트에 싱크: 심볼(기본 켬) · 인터벌(기본 끔) · 십자선(기본 켬). 진입·손절은 첫 칸과 같은 종목인 칸이면 어느 칸에서 찍어도 계산기로 들어감
@@ -2901,7 +2940,7 @@ function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')retur
     by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=a.lv==='no'?1.6:1;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:a.full})}
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- 브룩스 패턴 (12/15): 파인스크립트 '브룩스 구조'(패턴) 38번째 저장과 같은 규칙 ----------
    이중 천장·바닥(25강) + 시험 중 · MTR 후보(22강) · 웻지(24강) + 후보선 · 삼각형(26강) + 4점 후보 + 웻지 후보선·중첩(추가분, 아래 patWc)
@@ -3193,7 +3232,7 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill?B.col:'#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle=B.fill?(B.dark?'#111':'#fff'):B.col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1};
     if(hov&&!full){big.push(draw1);patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);draw1();ctx.restore()}}else draw1();
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key,t:B.full})}
   big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
   ctx.restore();ctx.textBaseline='middle'}
 function patWrap(t,mw){if(mw<80||ctx.measureText(t).width<=mw)return[t];const o=[];let cur='';for(const w of t.split(' ')){const nx=cur?cur+' '+w:w;if(cur&&ctx.measureText(nx).width>mw){o.push(cur);cur=w}else cur=nx}if(cur)o.push(cur);return o}
@@ -3244,7 +3283,7 @@ function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=pl
     let bx=ax<0?x-w:ax>0?x:x-w/2,by=ay<0?y-hh:y;bx=Math.max(2,Math.min(pw-w-4,bx));by=Math.max(top+2,Math.min(bot-hh-2,by));
     if(!plain||open){ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=SSC;ctx.lineWidth=1;ctx.stroke()}
     ctx.globalAlpha=plain&&!open?.85:1;ctx.fillStyle=SSC;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full})};
   for(const s of R.S){const x0=idxToX(s.i0)-barW/2,x1=idxToX(s.i1)+barW/2;if(x1<0||x0>pw)continue;
     ctx.globalAlpha=.05;ctx.fillStyle=SSC;ctx.fillRect(x0,top,idxToX(s.iA)+barW/2-x0,bot-top);                                   // 첫 2시간
     if(s.iB>=0){ctx.fillStyle='#7e57c2';ctx.fillRect(idxToX(s.iB)-barW/2,top,x1-(idxToX(s.iB)-barW/2),bot-top)}                 // 마지막 2시간
@@ -3315,7 +3354,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     const bx=Math.max(2,Math.min(pw-w-4,x0)),by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y0-hh-3)):y0-hh-3;
     const dr=()=>{ctx.globalAlpha=b.done?.6:1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14));ctx.globalAlpha=1;};dr();if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.lineWidth=1;dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full})}
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- 브룩스 갭 (12/14): 파인스크립트 '브룩스 갭' 3판과 같은 규칙 ----------
    11강: 돌파 지점–되돌림 갭(몸통 갭 포함), 마이크로 갭, MAG(이동평균 갭 봉). 열린 갭만 상자로, 닫히면 지움
@@ -3481,7 +3520,7 @@ function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw
     let bx=sty==='left'?x-w-4:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:fullT})};
   for(const g of R.G){const col=g.dir>0?UP:DN,x0=idxToX(g.t0),x1=Math.min(pw,idxToX(C.length-1)+barW),y0=pToY(g.top),y1=pToY(g.bot);if(x1<0)continue;
     ctx.globalAlpha=g.kind===2?(g.st===1?.08:.18):.1;ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,Math.max(1,y1-y0));
     ctx.globalAlpha=g.kind===2?.7:.4;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(g.kind===0?[1,3]:g.st===1?[5,4]:[]);ctx.strokeRect(x0,y0,x1-x0,Math.max(1,y1-y0));ctx.setLineDash([]);ctx.globalAlpha=1;
@@ -3504,7 +3543,7 @@ function drawBw(){if(hidK('bGap'))return;const R=gapCur();if(!R||!R.B||!R.B.leng
     by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lines.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full})}
   ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
   if(hidK('bCnt')||S.cnt.side==='off'||C.length<CNT_REF+5)return;
