@@ -1094,7 +1094,8 @@ async function srvTick() {
   for (const r of decRows(sn.rows)) { snaps.push(r); lastSrvT = r.t; }
   for (const r of tr.rows) { trades.push(decTr(r)); lastTrT = r[0]; }
   if (bk) { lastBook = { lo: bk.lo, b: dec16(bk.b), a: dec16(bk.a) }; lastPx = bk.mid; }
-  if (stt) srvInfo = `바이낸스 호가 ${stt.bin_synced ? stt.bin_levels.toLocaleString() + '개' : '연결 중'}`;
+  if (stt) srvInfo = `바이낸스 호가 ${stt.bin_synced ? stt.bin_levels.toLocaleString() + '개' : '연결 중'}` +
+    (stt.f1 ? ` · 1분 기록 ${stt.f1.ws_up && stt.f1.ws_up.o ? '켜짐' : '연결 중'} · 청산 ${(stt.f1.liq_o || 0).toLocaleString()}+${(stt.f1.liq_b || 0).toLocaleString()}건` : ' · 1분 기록 없음(서버 옛 버전)');   // (12/17) 서버 1분 흐름 확인용
   const cut = Date.now() - KEEP_MS;
   while (snaps.length && snaps[0].t < cut) snaps.shift();
   while (trades.length && trades[0].t < cut) trades.shift();
