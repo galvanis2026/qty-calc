@@ -2057,6 +2057,7 @@ function applySize(){
   const side=document.querySelector('.side'),fig=$('figs');
   document.body.classList.toggle('lay-row',S.scr==='row');document.body.classList.toggle('lay-col',S.scr==='col');document.body.classList.toggle('is-row',isRow());sideTwo();
   side.style.width='';fig.style.flex='';fig.style.height='';
+  if(PANE)return;   // (12/16) 분할 칸 안은 차트가 칸 높이를 다 씀 — 첫 칸의 차트 높이(figH)를 따라가서 아래가 비던 것
   if(isRow()){if(S.sideW)side.style.width=Math.min(S.sideW,innerWidth-220)+'px'}
   else if(S.figH&&(calcOpen||S.scr==='col')){fig.style.flex='none';fig.style.height=Math.min(S.figH,innerHeight-160)+'px'}
   if(typeof hmSize==='function'){hmSize();hmMark()}
