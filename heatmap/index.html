@@ -69,14 +69,16 @@ html.emb #bar{height:34px;gap:6px;padding:0 8px}html.emb #bar button{padding:3px
     <div class="row" data-d><div><b>색칠 시작값</b><small>이 수량 이상인 칸부터 칠해요 (합산·OKX·바이낸스 따로 저장)</small></div><div><input id="sLo" type="number" min="0" step="1"><span class="unit">BTC</span></div></div>
     <div class="row" data-d><div><b>가장 밝은 값</b><small>이 수량 이상은 노랑으로 보여줘요</small></div><div><input id="sHi" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="row"><div><b>지지·저항 자동 표시</b><small>최근 15분 동안 버틴 두꺼운 벽 — 현재가 위는 저항, 아래는 지지. 가장 밝은 값 이상이면 「벽」(노랑)</small></div><label class="chk"><input id="sLv" type="checkbox">보기</label></div>
-    <div class="row"><div><b>순롱 · 순숏 · 미결제약정 칸</b><small>OI 변화를 시장가 매수/매도 방향으로 나눠 누적 (OKX+바이낸스, 위에서 고른 거래소)</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
+    <div class="row"><div><b>아래 칸</b><small>순롱·순숏(OI 변화를 시장가 매수/매도 방향으로 나눔) · 청산 · 거래량 · CVD(09:00부터 시장가 매수−매도 누적) · 미결제약정. 위에서 고른 거래소 기준</small></div><label class="chk"><input id="sFlow" type="checkbox">보기</label></div>
+    <div class="row" data-pn><div><b>· 보일 칸</b><small>칸이 많으면 하나하나가 낮아져요</small></div><div id="sPn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:190px"></div></div>
+    <div class="row" data-pn><div><b>· 순롱·순숏 보기</b><small>누적 = 시작 시각부터 쌓은 선 · 봉마다 = 그 봉에 늘고 준 양(막대)</small></div><div class="seg" style="flex:none"><button id="fmC">누적</button><button id="fmB">봉마다</button></div></div>
     <div class="row"><div><b>누적 시작 시각</b><small>「전체」= 서버 기록 처음부터(4일치로 시작해 최대 14일까지 쌓임), 「화면」= 화면 왼쪽 끝부터</small></div><div class="seg" style="display:flex;gap:4px;align-items:center"><input id="sFa" type="datetime-local" style="width:150px;text-align:left"><button id="sFaA" style="padding:4px 6px">전체</button><button id="sFaX" style="padding:4px 6px">화면</button></div></div>
     <div class="row"><div><b>오른쪽 호가 막대</b><small>지금 호가를 매도 빨강 · 매수 초록으로</small></div><label class="chk"><input id="sBook" type="checkbox">보기</label></div>
     <div class="row"><div><b>거래량 프로필 · POC</b><small>왼쪽에 화면 구간 가격대별 거래량(초록 매수 · 빨강 매도), 가장 많이 거래된 가격 = POC 점선</small></div><label class="chk"><input id="sVp" type="checkbox">보기</label></div>
     <div class="row" data-vp><div><b>· 프로필 막대</b><small>왼쪽 가격대별 거래량 막대</small></div><label class="chk"><input id="sVpb" type="checkbox">보기</label></div>
     <div class="row" data-vp><div><b>· POC 선</b><small>색 · 굵기 · 모양. 끄면 선과 가격축 POC 상자가 같이 숨어요</small></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><label class="chk"><input id="sVpl" type="checkbox">보기</label><input id="sPc" type="color" style="width:34px;height:26px;padding:0;border:1px solid #333;background:none"><select id="sPw"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="sPs"><option value="d">점선</option><option value="s">실선</option></select></div></div>
     <div class="row"><div><b>큰 체결 원</b><small>끄면 캔들 위 동그라미가 안 보여요</small></div><label class="chk"><input id="sTr" type="checkbox">보기</label></div>
-    <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원으로 표시 (파랑 매수 · 분홍 매도)</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
+    <div class="row"><div><b>큰 체결 기준</b><small>이 수량 이상 한 번에 체결되면 원 (파랑 매수 · 분홍 매도). 기준의 1~2배 = 작은 원 · 2~4배 = 테두리 한 줄 · 4배 이상 = 겹원</small></div><div><input id="sBig" type="number" min="1" step="1"><span class="unit">BTC</span></div></div>
     <div class="foot"><button id="sDef">기본값으로</button><button id="sClose">닫기</button></div>
   </div>
 </div>
@@ -98,9 +100,9 @@ const AXIS_W = 96, AXIS_H = 22;
 const LV_MIN = 15;                                  // 지지·저항: 최근 15분 동안
 
 // 색 기준은 거래소 선택마다 따로 (12/8 15:30 재측정, 바이낸스 호가 ±2.5% 다 찬 뒤 최근 1시간 · $30 칸 상위 10% / 0.5%: 합산 347/585, 바이낸스 326/569, OKX 92/149 BTC)
-const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, fa: -1, vp: true, tr: true, vpb: true, vpl: true, pc: '#e6e6eb', pw: 1, ps: 'd' };
+const DEF = { tf: 5, g: 3, mode: 'd', ex: 'all', th: { all: [350, 585], okx: [90, 150], bin: [325, 570] }, thv: 3, book: true, big: 10, lv: true, flow: true, pn: { L: true, S: true, liq: true, vol: true, cvd: true, oi: true }, fm: 'cum', fa: -1, vp: true, tr: true, vpb: true, vpl: true, pc: '#e6e6eb', pw: 1, ps: 'd' };
 let S = Object.assign({}, DEF);
-try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('hm.set') || '{}'); Object.assign(S, o); S.pn = Object.assign({}, DEF.pn, o.pn || {}); S.th = Object.assign({}, DEF.th, (o.thv === DEF.thv && o.th) || {}); S.thv = DEF.thv; } catch (e) {}
 // (12/16) 레이더(플래그 레이더) 안 칸: ?embed=1&tf=분 — 레이더 차트와 십자선 시각·봉 길이를 맞춤. 혼자 열 때는 그대로
 const QS = new URLSearchParams(location.search), EMB = QS.has('embed') && window.parent !== window;
 if (EMB) { document.documentElement.classList.add('emb'); const t0 = +QS.get('tf'); if (TFS[t0]) S.tf = t0; }
@@ -263,7 +265,7 @@ function resize() {
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   draw();
 }
-const paneH = () => (S.flow !== false && srvMode) ? Math.round(H * 0.38) : 0;   // 아래 칸 세 개: 순롱 · 순숏 · 미결제약정
+const paneH = () => { if (S.flow === false || !srvMode) return 0; const n = paneOn().length; return n ? Math.round(H * Math.min(0.56, 0.07 + 0.1 * n)) : 0; };   // 아래 칸 (켠 칸 수만큼, 화면 56%까지)
 const plotW = () => W - AXIS_W, plotH = () => H - AXIS_H - paneH(), axisY = () => H - AXIS_H;
 const tx = t => (t - (view.t1 - view.span)) / view.span * plotW();
 const xt = x => view.t1 - view.span + x / plotW() * view.span;
@@ -489,12 +491,18 @@ function drawTrades() {
   if (!vis.length) return;
   vis.sort((a, b) => b.q - a.q);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW(), plotH()); ctx.clip();
+  // (12/17) 크기 3단계 (Kris 10/17): 기준의 1~1.99배 = 작은 원, 2~3.99배 = 조금 큰 원 + 테두리 한 줄, 4배 이상 = 겹원('라스트팡')
   for (const r of vis) {
-    const x = tx(r.t), y = py(r.p), rad = Math.min(22, 4 + Math.sqrt(r.q / min) * 4);
+    const x = tx(r.t), y = py(r.p), k = r.q / min, lv = k >= 4 ? 3 : k >= 2 ? 2 : 1;
+    const col = r.s > 0 ? '#3d9cf0' : '#f0609e', rad = lv === 3 ? 10 : lv === 2 ? 8 : 6;
+    if (lv === 3) {   // 바깥 겹원 두 줄
+      for (const [rr, a] of [[rad + 9, .55], [rad + 5, .85]]) { ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    } else if (lv === 2) { ctx.beginPath(); ctx.arc(x, y, rad + 4, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); }
     ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = r.s > 0 ? '#3d9cf0' : '#f0609e'; ctx.fill();
+    ctx.fillStyle = col; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
-    tradeHits.push({ x, y, rad, r });
+    tradeHits.push({ x, y, rad: lv === 3 ? rad + 9 : lv === 2 ? rad + 4 : rad, r, lv });
   }
   ctx.restore();
 }
@@ -613,7 +621,7 @@ function showTip() {
     const t = xt(mouse.x); let b = null;
     for (const q of flowPts) if (q.t <= t) b = q;
     if (b) {
-      tip.innerHTML = `${fmtT(b.t)}–${fmtT(b.t + FB())} · <b style="color:#26c281">순롱 ${sgn(b.L)}</b> · <b style="color:#ef5350">순숏 ${sgn(b.S)}</b> · 이 봉 OI ${sgn(b.dOI)} · 시장가 매수−매도 ${sgn(b.d)} BTC` + (b.oi ? ` · OI ${fmtK(b.oi)} BTC` : '');
+      tip.innerHTML = flowTipHtml(b);
       tip.style.display = 'block';
       const tw = tip.offsetWidth;
       tip.style.left = Math.max(4, Math.min(mouse.x + 14, plotW() - tw - 4)) + 'px';
@@ -626,7 +634,7 @@ function showTip() {
   const hit = tradeHits.find(h => (h.x - mouse.x) ** 2 + (h.y - mouse.y) ** 2 <= (h.rad + 2) ** 2);
   if (hit) {
     const r = hit.r;
-    html = `<b style="color:${r.s > 0 ? '#5fb0ff' : '#ff7ab3'}">큰 체결 ${r.s > 0 ? '매수' : '매도'} ${r.q.toFixed(2)} BTC</b> · ${fmtP(r.p)} · ${fmtTs(r.t)} · ${r.ex === 'b' ? '바이낸스' : 'OKX'}`;
+    html = `<b style="color:${r.s > 0 ? '#5fb0ff' : '#ff7ab3'}">큰 체결 ${r.s > 0 ? '매수' : '매도'} ${r.q.toFixed(2)} BTC</b> (기준의 ${(r.q / (+S.big || 10)).toFixed(1)}배) · ${fmtP(r.p)} · ${fmtTs(r.t)} · ${r.ex === 'b' ? '바이낸스' : 'OKX'}`;
   } else if (levels.some(l => Math.abs(py(l.p) - mouse.y) <= 5)) {
     const l = levels.find(l => Math.abs(py(l.p) - mouse.y) <= 5);
     html = `<b style="color:${l.wall ? '#ffe046' : '#fff'}">${lvName(l)} ${fmtP(l.p0)}–${fmtP(l.p0 + Math.max(1, Math.round(S.g)) * STEP)}</b> · 지금 ${l.v.toFixed(0)} BTC · 최근 ${LV_MIN}분 중 ${Math.round(l.keep * 100)}% 버팀`;
@@ -713,15 +721,20 @@ function resetView() { view.span = TF_SPAN[S.tf] * 3600e3; view.autoP = true; se
 $('#follow').onclick = () => { setFollow(!follow); view.autoP = true; draw(); };
 $('#reset').onclick = resetView;
 
-// ───────── 순롱·순숏 · OI (서버 /hm/flow, 5분 단위) ─────────
+// ───────── 아래 칸: 순롱 · 순숏 · 청산 · 거래량 · CVD · 미결제약정 (서버 /hm/flow 5분 + /hm/flow1 1분) ─────────
 // 봉마다 OI 변화(ΔOI)를 시장가 매수−매도(델타) 방향으로 나눔:
 //  OI↑ + 매수 우위 = 롱 진입(순롱↑) / OI↑ + 매도 우위 = 숏 진입(순숏↑)
 //  OI↓ + 매수 우위 = 숏 청산(순숏↓) / OI↓ + 매도 우위 = 롱 청산(순롱↓)
-// 화면 왼쪽 끝 시각부터 0에서 누적 (K-Wall의 「기간 시작 시각부터」와 같은 뜻)
-const FLOW_BAR = 300e3;   // 서버 기록 단위(5분)
-const FB = () => Math.max(BAR_MS, FLOW_BAR);   // 화면 칸 단위: 15분·1시간이면 5분 기록을 묶음
-let flow = [], flowLive = null, flowPts = [];
+// (12/17) 1분 기록(서버가 체결·OI를 직접 쌓음)이 있으면 그 봉은 1분 기록으로 계산 — 지금 봉까지 늦지 않게.
+//   그 전 구간은 거래소 5분 기록. 1분봉 화면은 1분 기록만 씀(12/17 기록 시작 뒤부터).
+// CVD = 시장가 매수 − 매도 누적, 매일 09:00(한국)부터 0 (K-Wall과 같음). 청산: 롱 청산(초록, 위) · 숏 청산(빨강, 아래)
+const FLOW_BAR = 300e3;   // 거래소 5분 기록 단위
+const FB = () => S.tf === 1 ? 60e3 : Math.max(BAR_MS, FLOW_BAR);   // 화면 칸 단위
+const PANES = [['L', '순롱'], ['S', '순숏'], ['liq', '청산'], ['vol', '거래량'], ['cvd', 'CVD'], ['oi', '미결제약정']];
+const paneOn = () => PANES.filter(([k]) => (S.pn || DEF.pn)[k] !== false).map(([k]) => k);
+let flow = [], flowLive = null, flowPts = [], f1 = [], f1Map = new Map(), f1Live = null, liqEv = [];
 const sgn = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString('en-US');
+const sgn2 = v => (v > 0 ? '+' : '') + (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2));
 const fmtK = v => v >= 1000 ? (v / 1000).toFixed(1) + 'K' : Math.round(v) + '';
 function mergeFlow(rows) {
   const m = new Map(flow.map(r => [r.t, r]));
@@ -736,37 +749,108 @@ async function loadFlow(full) {
   if (full) flow = [];
   mergeFlow(j.rows); flowLive = j.live_oi;
 }
-function flowStart() {   // 누적 시작 시각: 설정한 시각, 없으면 화면 왼쪽 끝
+async function loadFlow1(full) {   // 1분 [t, 분 끝 OI, 매수, 매도, 롱 청산, 숏 청산]
+  const since = full ? Date.now() - 3 * 86400e3 : Date.now() - 4 * 60e3;
+  let j;
+  try { j = await srvGet(`/hm/flow1?since=${since}&ex=${S.ex}`); } catch (e) { return; }   // 서버가 아직 옛 버전이면 조용히
+  if (full) f1Map = new Map();
+  for (const [t, oe, b, s, ll, ls] of j.rows) f1Map.set(t, { t, oe, b, s, ll: ll || 0, ls: ls || 0 });
+  const cut = Date.now() - 3.2 * 86400e3;
+  f1 = [...f1Map.values()].filter(r => r.t >= cut).sort((a, b) => a.t - b.t);
+  if (f1.length !== f1Map.size) f1Map = new Map(f1.map(r => [r.t, r]));
+  f1Live = j.live_oi;
+}
+async function loadLiq(full) {     // 청산 하나하나 (가격 범위 표시용)
+  const since = full ? Date.now() - KEEP_MS : (liqEv.length ? liqEv[liqEv.length - 1].t : Date.now() - KEEP_MS);
+  let j;
+  try { j = await srvGet(`/hm/liq?since=${since}&ex=${S.ex}`); } catch (e) { return; }
+  if (full) liqEv = [];
+  const seen = new Set(liqEv.slice(-300).map(r => r.t + '|' + r.p + '|' + r.q));
+  for (const [t, p, q, sd] of j.rows) { const k = t + '|' + p + '|' + q; if (!seen.has(k)) liqEv.push({ t, p, q, s: sd }); }
+  liqEv.sort((a, b) => a.t - b.t);
+  const cut = Date.now() - KEEP_MS - 3600e3;
+  while (liqEv.length && liqEv[0].t < cut) liqEv.shift();
+}
+function flowStart(rows) {   // 누적 시작 시각: 설정한 시각, 없으면 화면 왼쪽 끝
   const fa = +S.fa || 0;
-  if (fa < 0) return flow.length ? flow[0].t : 0;   // 전체 기록부터
+  if (fa < 0) return rows.length ? rows[0].t : 0;   // 전체 기록부터
   return fa > 0 ? fa : view.t1 - view.span;
 }
-function aggFlow() {   // 5분 기록을 봉 길이(FB)로 묶기: OI는 칸 처음 값, 매수·매도는 합
-  const fb = FB(); if (fb === FLOW_BAR) return flow;
-  const out = []; let cur = null;
+// 1분 기록으로 봉 하나 만들기 (지난 분이 다 있고 시작 OI가 있을 때만)
+function f1Bar(t, fb, now) {
+  let b = 0, s = 0, ll = 0, ls = 0, oe = null, n = 0, ok = true;
+  for (let m = t; m < t + fb && m <= now; m += 60e3) {
+    const r = f1Map.get(m);
+    if (!r || r.b == null) { ok = false; if (!r) continue; }
+    else { b += r.b; s += r.s; }
+    ll += r.ll; ls += r.ls; if (r.oe != null) oe = r.oe; n++;
+  }
+  const p = f1Map.get(t - 60e3), oi = p && p.oe != null ? p.oe : null;
+  return { t, oi, oe, b: ok && n ? b : null, s: ok && n ? s : null, ll, ls, ok: ok && n > 0 && oi != null && oe != null };
+}
+function flowRows() {   // 화면 칸 단위 [{t, oi(시작), oe(끝), b, s, ll, ls}]
+  const fb = FB(), now = Date.now(), out = [];
+  if (fb === 60e3) {   // 1분봉: 1분 기록만
+    for (const r of f1) { const p = f1Map.get(r.t - 60e3); out.push({ t: r.t, oi: p && p.oe != null ? p.oe : null, oe: r.oe, b: r.b, s: r.s, ll: r.ll, ls: r.ls }); }
+    return out;
+  }
+  let cur = null;   // 5분 기록을 칸으로 묶기: OI는 칸 처음 값, 매수·매도는 합
   for (const r of flow) {
     const t = Math.floor(r.t / fb) * fb;
-    if (!cur || cur.t !== t) { cur = { t, oi: r.oi, b: 0, s: 0 }; out.push(cur); }
-    cur.b += r.b || 0; cur.s += r.s || 0; if (cur.oi == null) cur.oi = r.oi;
+    if (!cur || cur.t !== t) { cur = { t, oi: r.oi, b: 0, s: 0, ll: 0, ls: 0, nb: 0 }; out.push(cur); }
+    if (r.b != null) { cur.b += r.b; cur.s += r.s; cur.nb++; }
+    if (cur.oi == null) cur.oi = r.oi;
+  }
+  for (let i = 0; i < out.length; i++) { const nx = out[i + 1]; out[i].oe = nx && nx.t === out[i].t + fb ? nx.oi : (i === out.length - 1 ? flowLive : null); }
+  // 1분 기록이 있는 칸은 1분 기록으로 바꾸고(지금 봉 포함), 청산은 1분 기록에서
+  if (f1.length) {
+    const m = new Map(out.map(r => [r.t, r]));
+    for (let t = Math.floor(f1[0].t / fb) * fb; t <= now; t += fb) {
+      const a = f1Bar(t, fb, now), r = m.get(t);
+      if (a.ok) { if (r) Object.assign(r, a); else { m.set(t, a); out.push(a); } }
+      else if (r) { r.ll = a.ll; r.ls = a.ls; }
+    }
+    out.sort((a, b) => a.t - b.t);
   }
   return out;
 }
+const DAY = 86400e3;   // CVD 초기화: UTC 0시 = 한국 09:00
 function calcFlow() {
   flowPts = [];
-  const st = flowStart(), fl = aggFlow(), fb = FB();
-  let i = fl.findIndex(r => r.t >= st);
+  const rows = flowRows(); if (!rows.length) return;
+  const st = flowStart(rows), t0v = view.t1 - view.span;
+  // CVD는 화면 왼쪽 끝이 든 날의 09:00부터 (그 전 기록이 있으면)
+  let i = rows.findIndex(r => r.t >= Math.min(st, Math.floor(t0v / DAY) * DAY));
   if (i < 0) return;
-  let L = 0, Sx = 0;
-  for (; i < fl.length; i++) {
-    const r = fl[i], nx = fl[i + 1];
-    let o2 = nx && nx.t === r.t + fb ? nx.oi : (i === fl.length - 1 ? flowLive : null);
-    const dOI = (r.oi != null && o2 != null) ? o2 - r.oi : 0, d = (r.b || 0) - (r.s || 0);
-    if (dOI > 0) { if (d >= 0) L += dOI; else Sx += dOI; }
-    else if (dOI < 0) { if (d >= 0) Sx += dOI; else L += dOI; }
-    flowPts.push({ t: r.t, L, S: Sx, dOI, d, oi: o2 != null ? o2 : r.oi });
+  let L = 0, Sx = 0, cvd = 0, day = null, started = false;
+  for (; i < rows.length; i++) {
+    const r = rows[i];
+    const dOI = (r.oi != null && r.oe != null) ? r.oe - r.oi : 0, d = (r.b != null && r.s != null) ? r.b - r.s : 0;
+    const dy = Math.floor(r.t / DAY); if (dy !== day) { day = dy; cvd = 0; }
+    cvd += d;
+    let dL = 0, dS = 0;
+    if (r.t >= st) {
+      if (!started) { started = true; }
+      if (dOI > 0) { if (d >= 0) dL = dOI; else dS = dOI; }
+      else if (dOI < 0) { if (d >= 0) dS = dOI; else dL = dOI; }
+      L += dL; Sx += dS;
+    }
+    flowPts.push({ t: r.t, L: r.t >= st ? L : null, S: r.t >= st ? Sx : null, dL, dS, dOI, d, oi: r.oe != null ? r.oe : r.oi, cvd: r.b != null ? cvd : null,
+      vol: r.b != null ? r.b + r.s : null, ll: r.ll || 0, ls: r.ls || 0, b: r.b, s: r.s });
+  }
+  // 큰 거래량 ★: 직전 48칸 중앙값의 2.5배 이상 (Claude가 정한 기준 — K-Wall 기준은 모름)
+  for (let k = 0; k < flowPts.length; k++) {
+    const q = flowPts[k]; if (q.vol == null) continue;
+    const w = flowPts.slice(Math.max(0, k - 48), k).map(x => x.vol).filter(v => v != null).sort((a, b) => a - b);
+    q.big = w.length >= 12 && q.vol >= 2.5 * w[w.length >> 1];
   }
 }
-const fmtSK = v => (v < 0 ? '-' : '') + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(2) + 'K' : Math.round(Math.abs(v)) + '');
+function liqRange(t0, t1, side) {   // 이 봉의 청산 가격 범위
+  let lo = Infinity, hi = -Infinity;
+  for (const e of liqEv) { if (e.t < t0) continue; if (e.t >= t1) break; if (e.s === side) { lo = Math.min(lo, e.p); hi = Math.max(hi, e.p); } }
+  return isFinite(lo) ? (lo === hi ? fmtP(lo) : `${fmtP(lo)}~${fmtP(hi)}`) : '';
+}
+const fmtSK = v => (v < 0 ? '-' : '') + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(2) + 'K' : Math.abs(v) >= 100 ? Math.round(Math.abs(v)) + '' : Math.abs(v).toFixed(2));
 const fmtD = t => { const d = new Date(t); return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${fmtT(t)}`; };
 function valTag(y, text, bg, top, bot, fg) {
   y = Math.max(top + 9, Math.min(bot - 9, y));
@@ -775,74 +859,165 @@ function valTag(y, text, bg, top, bot, fg) {
   ctx.fillText(text, plotW() + 6, y);
   ctx.font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
 }
-// 칸 하나: 계단식 선, 오르면 초록 · 내리면 빨강 (K-Wall과 같은 모양). 보라 한 색(OI)은 col 지정
-function drawPane(y0, h, title, key, col, valFmt, tagBg) {
-  const font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+const PF = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif';
+function paneHead(y0, title) {
   ctx.strokeStyle = '#262a33'; ctx.beginPath(); ctx.moveTo(0, y0 + .5); ctx.lineTo(W, y0 + .5); ctx.stroke();
-  const t0 = view.t1 - view.span;
-  const vis = flowPts.filter(q => q.t + FB() >= t0 && q.t <= view.t1 && q[key] != null);
-  ctx.font = font; ctx.textBaseline = 'middle';
+  ctx.font = PF; ctx.textBaseline = 'middle';
   let tx0 = 8;
-  const seg = (txt, c) => { ctx.fillStyle = c; ctx.fillText(txt, tx0, y0 + 12); tx0 += ctx.measureText(txt).width + 6; };
-  for (const [txt, c] of title) seg(txt, c);
-  if (!vis.length) { ctx.fillStyle = '#5c6370'; ctx.fillText(flow.length ? '이 구간 기록 없음' : '불러오는 중…', 8, y0 + 32); return; }
+  for (const [txt, c] of title) { if (!txt) continue; ctx.fillStyle = c; ctx.fillText(txt, tx0, y0 + 12); tx0 += ctx.measureText(txt).width + 6; }
+}
+const visPts = key => { const t0 = view.t1 - view.span; return flowPts.filter(q => q.t + FB() >= t0 && q.t <= view.t1 && q[key] != null); };
+function noData(y0) { ctx.fillStyle = '#5c6370'; ctx.fillText(flow.length || f1.length ? (S.tf === 1 ? '이 구간 1분 기록 없음 (12/17 기록 시작)' : '이 구간 기록 없음') : '불러오는 중…', 8, y0 + 32); }
+// 계단식 선, 오르면 초록 · 내리면 빨강 (K-Wall과 같은 모양). 한 색(OI·CVD)은 col 지정
+function drawPane(y0, h, title, key, col, valFmt, tagBg) {
+  paneHead(y0, title);
+  const vis = visPts(key);
+  if (!vis.length) return noData(y0);
   let mn = Infinity, mx = -Infinity;
   for (const q of vis) { mn = Math.min(mn, q[key]); mx = Math.max(mx, q[key]); }
-  const pad = Math.max(1, (mx - mn) * 0.1), A0 = mn - pad, A1 = mx + pad, top = y0 + 24, hh = h - 30;
+  const pad = Math.max(.01, (mx - mn) * 0.1), A0 = mn - pad, A1 = mx + pad, top = y0 + 24, hh = Math.max(6, h - 30);
   const y = v => top + (A1 - v) / (A1 - A0) * hh;
   ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
   ctx.lineWidth = 1.6;
   let px = null, pv = null;
   for (const q of vis) {
     const x1 = tx(q.t + FB()), v = q[key];
-    if (px === null) { px = tx(q.t); pv = v; continue; }
+    if (px === null) { px = tx(q.t); pv = v; }
     ctx.strokeStyle = col || (v > pv ? '#26c281' : v < pv ? '#ef5350' : '#8b93a1');
     ctx.beginPath(); ctx.moveTo(px, y(pv)); ctx.lineTo(px, y(v)); ctx.lineTo(x1, y(v)); ctx.stroke();
     px = x1; pv = v;
   }
   ctx.restore(); ctx.lineWidth = 1;
-  // 가격축: 위·아래 값, 지금 값 상자
   ctx.fillStyle = '#8b93a1';
-  ctx.fillText(valFmt(mx), plotW() + 6, top + 4); ctx.fillText(valFmt(mn), plotW() + 6, top + hh - 2);
+  if (h > 46) { ctx.fillText(valFmt(mx), plotW() + 6, top + 4); ctx.fillText(valFmt(mn), plotW() + 6, top + hh - 2); }
   const last = vis[vis.length - 1][key];
   valTag(y(last), valFmt(last), tagBg, y0, y0 + h);
 }
+// 막대: 0선 기준 위(초록)·아래(빨강) — 순롱·순숏 '봉마다'
+function drawBarsPane(y0, h, title, key, tagBg) {
+  paneHead(y0, title);
+  const vis = visPts(key);
+  if (!vis.length) return noData(y0);
+  const mx = Math.max(.01, ...vis.map(q => Math.abs(q[key]))), top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2, k = (hh / 2) / mx;
+  const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
+  for (const q of vis) {
+    const v = q[key]; if (!v) continue;
+    const x = tx(q.t + FB() / 2);
+    ctx.fillStyle = v > 0 ? '#26c281' : '#ef5350';
+    ctx.fillRect(x - bw / 2, v > 0 ? mid - v * k : mid, bw, Math.max(1, Math.abs(v) * k));
+  }
+  ctx.restore();
+  ctx.fillStyle = '#8b93a1';
+  if (h > 46) { ctx.fillText(fmtSK(mx), plotW() + 6, top + 4); ctx.fillText(fmtSK(-mx), plotW() + 6, top + hh - 2); }
+  const last = vis[vis.length - 1][key];
+  valTag(mid - last * k, fmtSK(last), last >= 0 ? '#26c281' : '#ef5350', y0, y0 + h);
+}
+// 청산: 롱 청산 초록(위로) · 숏 청산 빨강(아래로), 끝에 마름모 (K-Wall 모양)
+function drawLiqPane(y0, h, title) {
+  paneHead(y0, title);
+  const vis = visPts('ll').filter(q => q.ll > 0 || q.ls > 0);
+  const top = y0 + 24, hh = Math.max(6, h - 30), mid = top + hh / 2;
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + .5); ctx.lineTo(plotW(), Math.round(mid) + .5); ctx.stroke(); ctx.setLineDash([]);
+  if (!vis.length) { ctx.fillStyle = '#5c6370'; ctx.fillText(f1.length ? '이 구간 청산 없음' : '청산 기록 불러오는 중… (12/17 서버 기록 시작)', 8, y0 + 32); return; }
+  const mx = Math.max(.01, ...vis.map(q => Math.max(q.ll, q.ls))), k = (hh / 2 - 4) / Math.sqrt(mx);
+  const dia = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip(); ctx.lineWidth = 1.5;
+  for (const q of vis) {
+    const x = tx(q.t + FB() / 2);
+    if (q.ll > 0) { const y = mid - Math.max(3, Math.sqrt(q.ll) * k); ctx.strokeStyle = '#26c281'; ctx.beginPath(); ctx.moveTo(x, mid); ctx.lineTo(x, y); ctx.stroke(); dia(x, y, 3.5, '#26c281'); }
+    if (q.ls > 0) { const y = mid + Math.max(3, Math.sqrt(q.ls) * k); ctx.strokeStyle = '#ef5350'; ctx.beginPath(); ctx.moveTo(x, mid); ctx.lineTo(x, y); ctx.stroke(); dia(x, y, 3.5, '#ef5350'); }
+  }
+  ctx.restore(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#8b93a1'; if (h > 46) ctx.fillText(fmtSK(mx), plotW() + 6, top + 4);
+}
+// 거래량: 막대, 큰 거래량은 노랑 + ★
+function drawVolPane(y0, h, title) {
+  paneHead(y0, title);
+  const vis = visPts('vol');
+  if (!vis.length) return noData(y0);
+  const mx = Math.max(.01, ...vis.map(q => q.vol)), top = y0 + 30, hh = Math.max(6, h - 34), bot = top + hh;
+  const bw = Math.max(1, (tx(FB()) - tx(0)) * 0.7);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0 + 1, plotW(), h - 1); ctx.clip();
+  for (const q of vis) {
+    const x = tx(q.t + FB() / 2), bh = Math.max(1, q.vol / mx * hh);
+    ctx.fillStyle = q.big ? '#f5c542' : (q.b >= q.s ? 'rgba(38,194,129,.55)' : 'rgba(239,83,80,.55)');
+    ctx.fillRect(x - bw / 2, bot - bh, bw, bh);
+    if (q.big) { ctx.fillStyle = '#f5c542'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', x, bot - bh - 6); ctx.textAlign = 'left'; ctx.font = PF; }
+  }
+  ctx.restore();
+  ctx.fillStyle = '#8b93a1'; if (h > 46) ctx.fillText(fmtSK(mx), plotW() + 6, top + 2);
+  const last = vis[vis.length - 1].vol;
+  valTag(bot - last / mx * hh, fmtSK(last), '#c9ced8', y0, y0 + h);
+}
+let paneRects = [];
 function drawFlow() {
   const ph = paneH();
   $('#legend').style.bottom = (AXIS_H + 6 + ph) + 'px';
+  paneRects = [];
   if (!ph) { flowPts = []; return; }
   calcFlow();
-  const y0 = plotH(), h1 = Math.round(ph * 0.35), h2 = Math.round(ph * 0.35), h3 = ph - h1 - h2;
+  const ks = paneOn(), y00 = plotH(), hEach = ph / ks.length;
   ctx.save();
-  ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, y0, plotW(), ph);
-  ctx.fillStyle = '#141821'; ctx.fillRect(plotW(), y0, AXIS_W, ph);
+  ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, y00, plotW(), ph);
+  ctx.fillStyle = '#141821'; ctx.fillRect(plotW(), y00, AXIS_W, ph);
   ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.beginPath();
   const ts = timeStep(), t0 = view.t1 - view.span;
-  for (let t = Math.ceil(t0 / ts) * ts; t < view.t1; t += ts) { const x = Math.round(tx(t)) + .5; ctx.moveTo(x, y0); ctx.lineTo(x, axisY()); }
+  for (let t = Math.ceil(t0 / ts) * ts; t < view.t1; t += ts) { const x = Math.round(tx(t)) + .5; ctx.moveTo(x, y00); ctx.lineTo(x, axisY()); }
   ctx.stroke();
-  const st = flow.length ? Math.max(flowStart(), flow[0].t) : flowStart();
-  const from = `누적(${fmtD(st)}부터)`, last = flowPts[flowPts.length - 1];
-  drawPane(y0, h1, [['순롱', '#e9ecf1'], [from, '#8b93a1'], [last ? fmtSK(last.L) : '', '#26c281'], ['BTC', '#8b93a1']], 'L', null, fmtSK, '#26c281');
-  drawPane(y0 + h1, h2, [['순숏', '#e9ecf1'], [from, '#8b93a1'], [last ? fmtSK(last.S) : '', '#ef5350'], ['BTC', '#8b93a1']], 'S', null, fmtSK, '#26c281');
-  const ch = last ? last.dOI : 0;
-  drawPane(y0 + h1 + h2, h3, [['미결제약정', '#e9ecf1'], [last && last.oi ? fmtSK(last.oi) : '', '#b58cff'], ['변화', '#26c281'], [(ch >= 0 ? '' : '') + ch.toFixed(2), ch >= 0 ? '#26c281' : '#ef5350'], ['BTC', '#8b93a1']], 'oi', '#b58cff', fmtSK, '#b58cff');
+  const rows = flowPts, last = rows[rows.length - 1];
+  const stT = (() => { const r = rows.find(q => q.L != null); return r ? r.t : flowStart(rows); })();
+  const bar = S.fm === 'bar', from = bar ? '봉마다' : `누적(${fmtD(stT)}부터)`;
+  const lastV = key => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] != null) return rows[i]; return null; };
+  ks.forEach((k, i) => {
+    const y0 = Math.round(y00 + i * hEach), h = Math.round(y00 + (i + 1) * hEach) - y0;
+    paneRects.push({ k, y0, h });
+    if (k === 'L' || k === 'S') {
+      const nm = k === 'L' ? '순롱' : '순숏', q = lastV(k), v = q ? (bar ? q['d' + k] : q[k]) : null;
+      const title = [[nm, '#e9ecf1'], [from, '#8b93a1'], [v != null ? fmtSK(v) : '', v != null && v < 0 ? '#ef5350' : '#26c281'], ['BTC', '#8b93a1']];
+      if (bar) drawBarsPane(y0, h, title, 'd' + k); else drawPane(y0, h, title, k, null, fmtSK, '#26c281');
+    } else if (k === 'liq') {
+      const q = (() => { for (let j = rows.length - 1; j >= 0; j--) if (rows[j].ll > 0 || rows[j].ls > 0) return rows[j]; return null; })();
+      const rl = q && q.ll > 0 ? liqRange(q.t, q.t + FB(), -1) : '', rs = q && q.ls > 0 ? liqRange(q.t, q.t + FB(), 1) : '';
+      drawLiqPane(y0, h, [['청산', '#e9ecf1'], ['롱 청산', '#26c281'], [q ? fmtSK(q.ll) : '0', '#26c281'], [rl, '#8b93a1'], ['숏 청산', '#ef5350'], [q ? fmtSK(q.ls) : '0', '#ef5350'], [rs, '#8b93a1'], ['BTC', '#8b93a1'], [q && q !== last ? fmtT(q.t) : '', '#5c6370']]);
+    } else if (k === 'vol') {
+      const q = lastV('vol');
+      drawVolPane(y0, h, [['거래량', '#e9ecf1'], [q ? fmtSK(q.vol) : '', '#c9ced8'], ['BTC', '#8b93a1'], [q && q.b != null ? `매수 ${fmtSK(q.b)} · 매도 ${fmtSK(q.s)}` : '', '#8b93a1']]);
+    } else if (k === 'cvd') {
+      const q = lastV('cvd');
+      drawPane(y0, h, [['CVD', '#e9ecf1'], ['09:00부터', '#8b93a1'], [q ? fmtSK(q.cvd) : '', '#5b9cf5'], ['봉', '#8b93a1'], [q ? sgn2(q.d) : '', q && q.d < 0 ? '#ef5350' : '#26c281'], ['BTC', '#8b93a1']], 'cvd', '#5b9cf5', fmtSK, '#5b9cf5');
+    } else if (k === 'oi') {
+      const ch = last ? last.dOI : 0;
+      drawPane(y0, h, [['미결제약정', '#e9ecf1'], [last && last.oi ? fmtSK(last.oi) : '', '#b58cff'], ['변화', '#8b93a1'], [ch.toFixed(2), ch >= 0 ? '#26c281' : '#ef5350'], ['BTC', '#8b93a1']], 'oi', '#b58cff', fmtSK, '#b58cff');
+    }
+  });
   if (mouse.in && mouse.x < plotW()) {
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(mouse.x + .5, y0); ctx.lineTo(mouse.x + .5, axisY()); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(mouse.x + .5, y00); ctx.lineTo(mouse.x + .5, axisY()); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
+}
+function flowTipHtml(b) {   // 아래 칸 위 마우스: 그 봉 숫자
+  const p = [`${fmtT(b.t)}–${fmtT(b.t + FB())}`];
+  p.push(`<b style="color:#26c281">순롱 ${sgn2(b.dL)}</b>` + (b.L != null ? ` (누적 ${sgn(b.L)})` : ''));
+  p.push(`<b style="color:#ef5350">순숏 ${sgn2(b.dS)}</b>` + (b.S != null ? ` (누적 ${sgn(b.S)})` : ''));
+  p.push(`OI ${sgn2(b.dOI)}`);
+  if (b.b != null) p.push(`시장가 매수 ${fmtSK(b.b)} · 매도 ${fmtSK(b.s)} (차 ${sgn2(b.d)})`, `CVD ${fmtSK(b.cvd)}`);
+  if (b.ll > 0 || b.ls > 0) p.push(`<span style="color:#26c281">롱 청산 ${fmtSK(b.ll)}</span> · <span style="color:#ef5350">숏 청산 ${fmtSK(b.ls)}</span>`);
+  return p.join(' · ') + ' BTC';
 }
 
 // ───────── 표시 설정 창 ─────────
 const setEl = $('#set');
 function fillSet() {
-  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; if (typeof faMark === 'function') faMark(); $('#sBig').value = S.big; $('#sVp').checked = S.vp !== false; $('#sVpb').checked = S.vpb !== false; $('#sVpl').checked = S.vpl !== false; $('#sPc').value = S.pc || '#e6e6eb'; $('#sPw').value = String(S.pw || 1); $('#sPs').value = S.ps || 'd'; setEl.querySelectorAll('[data-vp]').forEach(r => r.style.opacity = S.vp === false ? .4 : 1); $('#sTr').checked = S.tr !== false;
+  $('#sG').value = S.g; $('#sLo').value = TH()[0]; $('#sHi').value = TH()[1]; $('#sBook').checked = !!S.book; $('#sLv').checked = S.lv !== false; $('#sFlow').checked = S.flow !== false; fillPn(); $('#sFa').value = (+S.fa > 0) ? new Date(+S.fa - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : ''; if (typeof faMark === 'function') faMark(); $('#sBig').value = S.big; $('#sVp').checked = S.vp !== false; $('#sVpb').checked = S.vpb !== false; $('#sVpl').checked = S.vpl !== false; $('#sPc').value = S.pc || '#e6e6eb'; $('#sPw').value = String(S.pw || 1); $('#sPs').value = S.ps || 'd'; setEl.querySelectorAll('[data-vp]').forEach(r => r.style.opacity = S.vp === false ? .4 : 1); $('#sTr').checked = S.tr !== false;
   $('#mD').classList.toggle('on', S.mode === 'd'); $('#mA').classList.toggle('on', S.mode === 'a');
   setEl.querySelectorAll('[data-d]').forEach(r => r.style.opacity = S.mode === 'd' ? 1 : .4);
 }
 $('#gear').onclick = () => { setEl.style.display = setEl.style.display === 'block' ? 'none' : 'block'; fillSet(); };
 $('#sClose').onclick = () => setEl.style.display = 'none';
-$('#sDef').onclick = () => { S = Object.assign({}, DEF); saveS(); fillSet(); draw(); };
+$('#sDef').onclick = () => { S = JSON.parse(JSON.stringify(DEF)); saveS(); fillSet(); resize(); };   // (12/17) 깊은 복사 — 기본값 객체가 같이 바뀌던 것
 $('#mD').onclick = () => { S.mode = 'd'; saveS(); fillSet(); draw(); };
 $('#mA').onclick = () => { S.mode = 'a'; saveS(); fillSet(); draw(); };
 const num = (id, k, min) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= min) { S[k] = v; saveS(); draw(); } });
@@ -857,7 +1032,16 @@ $('#sTr').onchange = e => { S.tr = e.target.checked; saveS(); draw(); };
 const thNum = (id, k) => $(id).addEventListener('input', e => { const v = +e.target.value; if (isFinite(v) && v >= 0) { S.th[S.ex] = TH().slice(); S.th[S.ex][k] = v; saveS(); draw(); } });
 thNum('#sLo', 0); thNum('#sHi', 1);
 $('#sLv').onchange = e => { S.lv = e.target.checked; saveS(); draw(); };
-$('#sFlow').onchange = e => { S.flow = e.target.checked; saveS(); resize(); };
+$('#sFlow').onchange = e => { S.flow = e.target.checked; saveS(); fillPn(); resize(); };
+function fillPn() {
+  const box = $('#sPn');
+  box.innerHTML = PANES.map(([k, nm]) => `<button data-k="${k}" class="${S.pn[k] !== false ? 'on' : ''}" style="padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:${S.pn[k] !== false ? '#2a3550' : '#11151d'};color:var(--ink);font:inherit;cursor:pointer">${nm}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { S.pn[b.dataset.k] = S.pn[b.dataset.k] === false; saveS(); fillPn(); resize(); });
+  $('#fmC').classList.toggle('on', S.fm !== 'bar'); $('#fmB').classList.toggle('on', S.fm === 'bar');
+  setEl.querySelectorAll('[data-pn]').forEach(r => r.style.opacity = S.flow === false ? .4 : 1);
+}
+$('#fmC').onclick = () => { S.fm = 'cum'; saveS(); fillPn(); draw(); };
+$('#fmB').onclick = () => { S.fm = 'bar'; saveS(); fillPn(); draw(); };
 $('#sFa').onchange = e => { const v = e.target.value ? new Date(e.target.value).getTime() : 0; S.fa = isFinite(v) ? v : 0; saveS(); draw(); };
 $('#sFaX').onclick = () => { S.fa = 0; saveS(); fillSet(); draw(); };
 $('#sFaA').onclick = () => { S.fa = -1; saveS(); fillSet(); draw(); };
@@ -896,12 +1080,14 @@ async function srvLoadAll() {
   const [sn, tr] = await Promise.all([srvGet(`/hm/snaps?since=${now - KEEP_MS}&res=15&ex=${S.ex}`), srvGet(`/hm/trades?since=${now - KEEP_MS}&min=2`)]);
   snaps = decRows(sn.rows); trades = tr.rows.map(decTr);
   loadFlow(true).then(draw).catch(() => {});
+  loadFlow1(true).then(draw).catch(() => {}); loadLiq(true).catch(() => {});
   lastSrvT = snaps.length ? snaps[snaps.length - 1].t : now - 60e3;
   lastTrT = trades.length ? trades[trades.length - 1].t : now - 60e3;
 }
 let flowK = 0;
 async function srvTick() {
   if (++flowK % 6 === 0) loadFlow(false).catch(() => {});
+  if (flowK % 2 === 0) { loadFlow1(false).catch(() => {}); loadLiq(false).catch(() => {}); }
   const [sn, tr, bk, stt] = await Promise.all([
     srvGet(`/hm/snaps?since=${lastSrvT}&ex=${S.ex}`), srvGet(`/hm/trades?since=${lastTrT}&min=2`),
     S.book ? srvGet(`/hm/book?ex=${S.ex}`).catch(() => null) : null, srvGet('/hm/status').catch(() => null)]);
