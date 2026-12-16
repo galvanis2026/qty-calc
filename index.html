@@ -3031,10 +3031,18 @@ function drawLt(){if(hidK('bAl'))return;let o;try{o=ltCalc()}catch(e){console.lo
   ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(xo,yo,5,0,7);ctx.stroke();
   const full=patPin.has(o.key),hov=patHov===o.key;ctx.font='bold 10.5px system-ui';
   const lines=(full||hov?o.full:o.short).split('\n').flatMap(q=>patWrap(q,pw-24)),w=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,hh=lines.length*14+4;
-  let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=up?yo-hh-12:yo+12;
-  const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
-  if(!full&&!hov)for(let z=0;z<6;z++){const r=hit();if(!r)break;by=up?r.y0-hh-3:r.y1+3}
-  by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
+  // (12/16) 닿은 봉 바로 밑(저항이면 위)에 두면 지금 봉 꼬리를 가림 → 왼쪽 옆(지난 봉 쪽) 먼저, 안 되면 마지막 봉 오른쪽, 그래도 안 되면 예전처럼 가운데. 봉 몸통·꼬리·다른 말풍선과 덜 겹치는 자리
+  const hb=barW/2+4,by0=up?yo-hh-12:yo+12,xc=x=>Math.max(2,Math.min(pw-w-4,x)),yc=y=>hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y)):Math.max(PT()+2,Math.min(PB()-hh-2,y));
+  const ov=(x,y)=>{let s=0;for(let i=Math.max(0,xToIdx(x)-1),z=Math.min(C.length-1,xToIdx(x+w)+1);i<=z;i++){const k=C[i];if(!k||k.ph)continue;const cx=idxToX(i);if(cx+barW*.4<x||cx-barW*.4>x+w)continue;
+      if(i>=o.j){s+=1e5;continue}   // 닿은 봉~지금 봉 세로줄은 꼬리가 더 자랄 수 있어 통째로 비움
+      const y0=pToY(k.h),y1=pToY(k.l);if(y1>=y&&y0<=y+hh)s+=Math.min(y1,y+hh)-Math.max(y0,y)+2}
+    for(const r of PATLB)if(x<r.x1&&x+w>r.x0&&y<r.y1&&y+hh>r.y0)s+=1e4;return s};
+  let bx=0,by=0,best=Infinity;
+  for(const[x0,y0]of[[xo-hb-w,by0],[idxToX(C.length-1)+hb,by0],[xo-w/2,by0]]){const x=xc(x0);let y=yc(y0);
+    if(!full&&!hov)for(let z=0;z<6;z++){const r=PATLB.find(r=>x<r.x1&&x+w>r.x0&&y<r.y1&&y+hh>r.y0);if(!r)break;y=yc(up?r.y0-hh-3:r.y1+3)}
+    const s=ov(x,y);if(s<best){best=s;bx=x;by=y}if(!s)break}
+  {const px=Math.max(bx,Math.min(bx+w,xo)),py=Math.max(by,Math.min(by+hh,yo)),d=Math.hypot(px-xo,py-yo);   // 옆으로 비켜 놓았으면 동그라미 → 말풍선 사선
+   if(d>14){ctx.globalAlpha=.85;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xo+(px-xo)*5/d,yo+(py-yo)*5/d);ctx.lineTo(px,py);ctx.stroke();ctx.globalAlpha=1}}
   const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle='#0b0d11e6';rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=col;lines.forEach((q,j)=>ctx.fillText(q,bx+5,by+9+j*14))};dr();
   if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
   PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:o.key,t:o.full});ctx.restore();ctx.textBaseline='middle'}
