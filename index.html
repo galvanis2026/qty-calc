@@ -531,7 +531,7 @@ const msg=t=>{$('msg').textContent=t};
 let spec={tick:0.1,tickS:'0.1',lot:0.01,min:0.01,ctVal:0.01,ccy:'BTC'};
 let C=[];            // 캔들 (과거→최신): {t,o,h,l,c}
 // 리플레이 상태 (null = 실시간). 리플레이 중 C = 그 시각까지 마감된 봉 + 방금 열린 빈 봉 하나(ph) — 실시간에서 새 봉이 막 열린 순간과 같음
-let RP=null,rpPick=false,rpMark=null;   // rpMark: 방금 고른 시작 봉 (잠깐 세로선으로 표시)
+let RP=null,rpPick=false,rpMark=null,rpSel=null,rpSelBox=null;   // rpSel: 폰에서 골라 둔 시작 봉(세로선) — 끌어 옮기고, 선을 한 번 더 누르면 시작   // rpMark: 방금 고른 시작 봉 (잠깐 세로선으로 표시)
 const LI=()=>C.length-1-(RP?1:0);   // 화면에 보이는 마지막 봉
 let last=0, entry=null, stop=null, active='en';
 let barW=8, off=-3, showTP=false;   // 봉 폭(px), 오른쪽 끝에서 몇 봉 밀렸는지
@@ -772,10 +772,11 @@ function draw(){
     if(x>=0&&x<=pw){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();
       const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()}`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
       ctx.font='11px system-ui';ctx.textBaseline='middle';const tw=ctx.measureText(tl).width+12;ctx.fillStyle='#363a45';ctx.fillRect(Math.min(pw-tw,Math.max(0,x-tw/2)),H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,Math.min(pw-tw/2,Math.max(tw/2,x)),H-BOT/2);ctx.textAlign='left'}}
-  {const pk=rpPick&&g&&g.rp&&!g.moved?g.x0:rpPick&&hov&&!g&&hov.x<pw&&hov.y<H-BOT?hov.x:null;   // 봉 고르기: 가려질 쪽을 어둡게 + 주황 세로선. (12/16) 폰은 마우스가 없어서 손가락을 대는 동안에도 보이게
-  if(pk!=null){const i=Math.max(0,Math.min(LI(),xToIdx(pk))),x=Math.round(idxToX(i)+barW/2)+.5;
+  rpSelBox=null;{let i=-1;   // 봉 고르기: 가려질 쪽을 어둡게 + 주황 세로선. (12/16) 폰: 골라 둔 세로선(rpSel)을 계속 보여 줌
+  if(rpPick){if(rpSel){i=tToIdx(rpSel.t);if(!(i>=0&&C[i]&&C[i].t===rpSel.t))i=-1}else if(g&&g.rp&&!g.moved)i=xToIdx(g.x0);else if(hov&&!g&&hov.x<pw&&hov.y<H-BOT)i=xToIdx(hov.x)}
+  if(i>=0||(rpPick&&!rpSel&&((g&&g.rp&&!g.moved)||(hov&&!g&&hov.x<pw&&hov.y<H-BOT)))){i=Math.max(0,Math.min(LI(),i));const x=Math.round(idxToX(i)+barW/2)+.5;
     ctx.save();ctx.fillStyle='rgba(15,15,15,.72)';ctx.fillRect(x,0,pw-x,H-BOT);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();
-    if(g&&g.rp&&C[i]){const tt=new Date(C[i].t),lb=(tt.getMonth()+1)+'/'+tt.getDate()+' '+String(tt.getHours()).padStart(2,'0')+':'+String(tt.getMinutes()).padStart(2,'0');ctx.font='bold 12px system-ui';const w=ctx.measureText(lb).width+10,bx=Math.max(2,Math.min(pw-w-2,x-w/2));ctx.fillStyle='#f5a623';rr(bx,PT()+4,w,18,4);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx+w/2,PT()+13)}
+    if((g&&(g.rp||g.type==='rpline')||rpSel)&&C[i]){const tt=new Date(C[i].t),lb=(tt.getMonth()+1)+'/'+tt.getDate()+' '+String(tt.getHours()).padStart(2,'0')+':'+String(tt.getMinutes()).padStart(2,'0')+(rpSel&&!(g&&g.type==='rpline'&&g.moved)?' · 한 번 더 누르면 시작':'');ctx.font='bold 12px system-ui';const w=ctx.measureText(lb).width+12,bx=Math.max(2,Math.min(pw-w-2,x-w/2)),hb=rpSel?24:18;ctx.fillStyle='#f5a623';rr(bx,PT()+4,w,hb,4);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx+w/2,PT()+4+hb/2);if(rpSel)rpSelBox={x0:bx-6,x1:bx+w+6,y0:PT(),y1:PT()+hb+12}}
     ctx.restore()}}
   if(rpMark&&Date.now()<rpMark.until&&C.length){const i=tToIdx(rpMark.t);if(i>=0&&C[i]&&C[i].t===rpMark.t){const x=Math.round(idxToX(i)+barW/2)+.5;   // (12/16) 방금 고른 시작 봉 — 2초 동안 주황 세로선 + '여기부터'
     ctx.save();ctx.globalAlpha=Math.min(1,(rpMark.until-Date.now())/600);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
@@ -1670,7 +1671,12 @@ cv.addEventListener('pointerdown',e=>{
   if(P.size===2){const[a,b]=[...P.values()];
     if(a.x>plotW()-10&&b.x>plotW()-10){g={type:'pinchY',dy0:Math.max(10,Math.abs(a.y-b.y)),lo0:lo,hi0:hi};prev=null;return}   // 가격 축에서 두 손가락 = 세로 확대/축소
     g={type:'pinch',dx:Math.abs(a.x-b.x),bw:barW,cx0:(a.x+b.x)/2,cy0:(a.y+b.y)/2,off0:off,lo0:lo,hi0:hi};prev=null;draw();return}
-  if(rpPick&&e.offsetX<plotW()&&e.offsetY<H-BOT){g=mkPan(e,{view:1,rp:1});draw();return}   // (12/16) 누르는 순간 세로선이 보이게   // 리플레이 봉 고르기: 톡 = 그 봉부터(이름표·범례 위를 눌러도), 끌면 차트 이동
+  if(rpPick&&e.offsetX<plotW()&&e.offsetY<H-BOT){
+    if(!isMouse(e)){   // (12/16) 폰: 처음 누르면 세로선이 생기고 누른 채 끌면 선이 따라옴. 선(또는 그 위 이름표) 근처를 누르고 끌면 선을 옮김, 선 근처를 한 번 더 톡 = 그 봉부터 시작. 선에서 먼 곳을 끌면 차트 이동, 톡 = 선을 거기로
+      const si=rpSel?tToIdx(rpSel.t):-1,sx=si>=0?idxToX(si)+barW/2:null,onBox=rpSelBox&&e.offsetX>=rpSelBox.x0&&e.offsetX<=rpSelBox.x1&&e.offsetY>=rpSelBox.y0&&e.offsetY<=rpSelBox.y1;
+      if(!rpSel||onBox||(sx!=null&&Math.abs(e.offsetX-sx)<=28)){const fresh=!rpSel;if(fresh){const i=Math.max(0,Math.min(LI(),xToIdx(e.offsetX)));if(C[i])rpSel={t:C[i].t};rpPickTxt()}
+        g={type:'rpline',x0:e.offsetX,y0:e.offsetY,moved:false,fresh};draw();return}}
+    g=mkPan(e,{view:1,rp:1});draw();return}   // 누르는 순간 세로선이 보이게   // 리플레이 봉 고르기: 톡 = 그 봉부터(이름표·범례 위를 눌러도), 끌면 차트 이동
   if(P.size===1&&!tlOn&&!pathOn){const lh=legHit(e.offsetX,e.offsetY);if(lh){g={type:'leg',h:lh};return}}   // 지표 범례·창 단추
   if(P.size===1&&e.offsetX<plotW()){const sp=sepHit(e.offsetY,isMouse(e)?4:9);if(sp){const L=LYc();g={type:'psep',a:sp.a,b:sp.b,y0:e.offsetY,ha:L[sp.a].h,hb:L[sp.b].h,wa:S.lay.w[sp.a]||.15,wb:S.lay.w[sp.b]||.15};return}}   // 창 경계선 끌기 = 창 크기
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
@@ -1721,6 +1727,7 @@ cv.addEventListener('pointermove',e=>{
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
   if(!P.has(e.pointerId)||!g){if(hov&&!pathOn)draw();return}
+  if(g.type==='rpline'){if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<=6)return;g.moved=true;const i=Math.max(0,Math.min(LI(),xToIdx(Math.min(plotW()-1,Math.max(0,e.offsetX)))));if(C[i])rpSel={t:C[i].t};draw();return}   // (12/16) 폰: 세로선 끌기
   P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];
     if(g.dx>30)barW=Math.min(40,Math.max(1.5,g.bw*Math.abs(a.x-b.x)/g.dx));
@@ -1759,6 +1766,8 @@ cv.addEventListener('pointermove',e=>{
 function up(e){
   P.delete(e.pointerId);if(!g)return;
   if(g.type==='pinch'||g.type==='pinchY'){if(P.size===0)g=null;return}
+  if(g.type==='rpline'){const go=!g.moved&&!g.fresh&&e.type!=='pointercancel'&&rpSel;g=null;if(go){const t=rpSel.t,i=tToIdx(t);rpSel=null;rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),idxToX(i))}else{rpPickTxt();draw()}return}   // (12/16) 폰: 선을 한 번 더 톡 = 시작
+  if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
   if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel'){rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),gx)}else draw();return}   // (12/16) 고른 봉을 2초 동안 표시 — 폰에서 눌렸는지 알 수 있게
   if(g.type==='psep'){g=null;save();draw();return}
   if(g.type==='leg'){const h=g.h;g=null;legAct(h);return}
@@ -2364,8 +2373,9 @@ function rpUI(){
   for(const id of['rpB','rpP','rpF','rpS'])$(id).hidden=!on||rpPick;
   $('rpCut').hidden=!on;$('rpCut').classList.toggle('on',rpPick);$('rpCut').innerHTML=rpPick?'고르기 취소':'봉<span class="rnw">&nbsp;고르기</span>';$('rpb').classList.toggle('pick',rpPick);$('rpX').textContent=on?'끝내기':'취소';
   $('rpP').innerHTML=on&&RP.play?'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span class="rpl">멈춤</span>':'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg><span class="rpl">재생</span>';$('rpP').classList.toggle('on',on&&RP.play);
-  if(rpPick)$('rpT').textContent='시작할 봉을 누르세요';else rpLabel();placeRp()}
-function rpPickOn(){if(tlOn)setTL(false);if(pathOn)setPath(false);if(tsel>=0)selTL(-1);rpStop();xh=null;rpPick=true;rpUI();draw()}
+  if(!rpPick)rpSel=null;if(rpPick)rpPickTxt();else rpLabel();placeRp()}
+function rpPickOn(){if(tlOn)setTL(false);if(pathOn)setPath(false);if(tsel>=0)selTL(-1);rpStop();xh=null;rpPick=true;rpSel=null;rpUI();draw()}
+function rpPickTxt(){if(rpPick)$('rpT').textContent=rpSel?'선을 끌어 옮기고, 선을 한 번 더 누르면 시작':COARSE?'시작할 봉을 누르세요 (누른 채 끌면 옮김)':'시작할 봉을 누르세요'}
 function rpKey(e,typing){   // → 한 봉 앞으로, ← 뒤로, 스페이스 재생·멈춤, Esc 봉 고르기 취소
   if(e.key==='Escape'&&rpPick){if(RP){rpPick=false;rpUI();draw()}else rpEnd();return true}
   if(!RP||typing||rpPick||e.ctrlKey||e.metaKey||e.altKey)return false;
