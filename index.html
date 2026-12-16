@@ -511,6 +511,9 @@ const DEF={R:35,fee:'1',fEn:'tk',fSl:'tk',fTp:'tk',fTk:0.05,fMk:0.02,fRbOn:'1',f
 const PANE=(()=>{try{return Math.max(0,Math.min(3,+new URLSearchParams(location.search).get('pane')||0))}catch(e){return 0}})();
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('qtyCalc')||'{}')}}catch(e){}
 if(PANE){const pc=(S.panes||[])[PANE-1]||{};if(pc.inst)S.inst=pc.inst;if(pc.bar)S.bar=pc.bar;S.rad={...(S.rad||{}),on:false};document.documentElement.classList.add('pane')}
+// (12/16) 텔레그램 알림의 '레이더 ↗' 링크: ?inst=NVDA-USDT-SWAP → 그 종목으로 열고 주소는 바로 지움. 앱이 이미 열려 있으면 아래 launchQueue로 받음
+function linkInst(u){try{const id=(new URL(u,location.href).searchParams.get('inst')||'').toUpperCase();return /^[A-Z0-9]+-USDT-SWAP$/.test(id)?id:''}catch(e){return ''}}
+if(!PANE){const id=linkInst(location.href);if(id){S.inst=id;S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 /* (12/15) 차트 분할: 2·3·4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe. 칸은 레이더·알림·계산기·리플레이 없이 차트만.
    칸이 저장하는 것은 자기 종목·시간봉(S.panes[N-1])과 그 종목의 작도뿐 — 나머지 설정은 첫 칸(본 창)이 주인 */
 const save=()=>{try{
@@ -2185,6 +2188,7 @@ function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const al
   let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
 $('hidOn').onclick=e=>{e.stopPropagation();openHid()};paintHid();
 document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
+if(!PANE&&'launchQueue' in window)try{launchQueue.setConsumer(p=>{const id=p&&p.targetURL?linkInst(p.targetURL):'';if(id&&id!==S.inst)pick(id)})}catch(e){}   // (12/16) 열린 앱으로 알림 링크가 들어올 때 (focus-existing)
 function splitBar(b){hmTfSync(b);if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
 /* ---------- (12/15) 십자선 ⊕ 메뉴 · 가기 · 지표 템플릿 (트레이딩뷰처럼) ---------- */
 function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p',a:q,b:q,c:S.hStyle.c,w:S.hStyle.w,d:S.hStyle.d};if(al)o.al=true;
