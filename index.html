@@ -3504,7 +3504,7 @@ function patCalc(cc){
   let ra=0;const rn=Math.min(50,n0);for(let k=n0-rn;k<n0;k++)ra+=h[k]-l[k];ra/=rn;if(!(ra>0))ra=1e-9;
   const tol=P.tolT*ra,out={L:[],B:[],N:[]},G=k=>b0+k;   // N = 넥라인·삼각형을 종가로 넘은 봉 (돌파 감시용, 12/16)   // 배열 위치 → 차트 봉 번호
   let PEND=[];const line=(i1,p1,i2,p2,col,o)=>{const q={i1:G(i1),p1,i2:G(i2),p2,col,...o};out.L.push(q);PEND.push(q)};   // (12/17 형) 이름표에 대면 그 이름표가 가리키는 선을 강조 — 이름표 앞에 그은 선들을 그 이름표에 묶음
-  const lab=(i,p,short,full,cat,col,sty,o)=>{const b={i:G(i),p,short,full,cat,col,sty,key:cat+'|'+G(i)+'|'+short,...o};out.B.push(b);if(cat!=='num'){for(const q of PEND)q.key=b.key;PEND=[]}};
+  const lab=(i,p,short,full,cat,col,sty,o)=>{const b={i:G(i),p,short,full,cat,col,sty,key:cat+'|'+G(i)+'|'+short,...o};out.B.push(b);if(cat!=='num'){for(const q of PEND)q.key=b.key;PEND=[]}else if(o&&o.sm&&/돌파/.test(short)&&PEND.length){const q=PEND[PEND.length-1];q.key2=b.key;b.lnk=q.nm||short}};   // '상단선 돌파' 같은 작은 이름표 = 바로 앞에 그은 선
   const hsI=[],hsP=[],lsI=[],lsP=[],whI=[],whP=[],wlI=[],wlP=[],thI=[],thP=[],tlI=[],tlP=[],mhI=[],mhP=[],mlI=[],mlP=[];
   for(let i=P.pvN;i<=n0-2;i++){let isH=true,isL=true;
     for(let j=i-P.pvN;j<=Math.min(n0-1,i+P.pvN);j++){if(j===i)continue;if(j<i?h[j]>=h[i]:h[j]>h[i])isH=false;if(j<i?l[j]<=l[i]:l[j]<l[i])isL=false}
@@ -3757,6 +3757,7 @@ function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-
 const LBX='rgba(11,13,17,.18)',lbBg=L=>L&&L.length>1?LBX:'#0b0d11e6';
 function lbTxt(L,bx,by){if(L.length>1){ctx.save();ctx.strokeStyle='#05070acc';ctx.lineWidth=3;ctx.lineJoin='round';L.forEach((t,j)=>ctx.strokeText(t,bx+5,by+9+j*14));ctx.restore()}L.forEach((t,j)=>ctx.fillText(t,bx+5,by+9+j*14))}
 // '3번 넘음·못 미침' 판정 그림: 1·2번 선(회색 점선) + 1→3번 선 + 3번 자리의 선 위치(○)와 실제 3번(●)
+const LBR=new Map();   // 이름표 키 → 접혀 있을 때 자리
 function patMk(m,col){const mx=idxToX(m.i),ly=pToY(m.lv),py=pToY(m.pv),ax=idxToX(m.a),ay=pToY(m.ap),bx=idxToX(m.b),by=pToY(m.bp),ex=mx+(mx-ax)*.08,ey=ay+(ly-ay)*(ex-ax)/((mx-ax)||1);
   ctx.save();ctx.setLineDash([]);
   ctx.strokeStyle=WCC.cand;ctx.globalAlpha=.35;ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ex,ey);ctx.stroke();ctx.globalAlpha=1;
@@ -3769,7 +3770,7 @@ function patMk(m,col){const mx=idxToX(m.i),ly=pToY(m.lv),py=pToY(m.pv),ax=idxToX
   ctx.textAlign='left';ctx.strokeStyle='#05070acc';ctx.lineWidth=3;ctx.fillStyle=WCC.cand;const t1='1·2번 선이 여기';ctx.strokeText(t1,mx+10,ly);ctx.fillText(t1,mx+10,ly);ctx.restore()}
 function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
-  const ACT=[patHov,...patPin].filter(Boolean),isOn=L=>ACT.length&&((L.key&&ACT.includes(L.key))||(L.kp&&ACT.some(k=>k.startsWith(L.kp))));
+  const ACT=[patHov,...patPin].filter(Boolean),isOn=L=>ACT.length&&((L.key&&ACT.includes(L.key))||(L.key2&&ACT.includes(L.key2))||(L.kp&&ACT.some(k=>k.startsWith(L.kp))));
   for(const L of R.L){let x1=idxToX(L.i1),y1=pToY(L.p1),x2=idxToX(L.i2),y2=pToY(L.p2);
     if(L.ext&&x2!==x1){const s=(y2-y1)/(x2-x1);y2=y2+s*(pw-x2);x2=pw}
     if(isOn(L)){ctx.save();ctx.setLineDash([]);ctx.globalAlpha=.35;ctx.strokeStyle=L.col;ctx.lineWidth=(L.w||1)+6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -3782,7 +3783,8 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
   for(const B of R.B){const x=idxToX(B.i),y=pToY(B.p);
     if(B.cat==='wc'&&x<-4)continue;   // 화면 왼쪽 밖으로 나간 지난 '3번' 이름표는 가장자리에 붙이지 않음
     if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=B.sty==='above'?y-14:y+4;
-      ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';continue}
+      ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';
+      if(B.lnk){PATLB.push({x0:x-w/2-2,y0:yy-2,x1:x+w/2+2,y1:yy+14,key:B.key,t:B.lnk});if(patHov===B.key||patPin.has(B.key)){ctx.strokeStyle=B.col;ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1.5,yy-1.5,w+3,15)}}continue}
     const full=S.pat.full[B.cat]||patPin.has(B.key),hov=patHov===B.key;
     ctx.font=(B.tiny&&!full&&!hov?'bold 9.5px':'bold 10.5px')+' system-ui';const lines=(full||hov?B.full:B.short).split('\n').flatMap(t=>patWrap(t,pw-24));   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
     const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
@@ -3796,7 +3798,8 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
       const j0=Math.max(0,xToIdx(bx)-1),j1=Math.min(C.length-1,xToIdx(bx+w)+1);let hiY=Infinity,loY=-Infinity;for(let j=j0;j<=j1;j++){const k=C[j];if(!k)continue;hiY=Math.min(hiY,pToY(k.h));loY=Math.max(loY,pToY(k.l))}
       const top=PT()+2,bot=(hov&&!full?H-BOT:PB())-hh-2,dn=loY+10,up=hiY-hh-10,wantUp=B.sty==='above';
       if(isFinite(hiY)){if(wantUp?up>=top:dn<=bot)by=wantUp?up:dn;else if(wantUp?dn<=bot:up>=top)by=wantUp?dn:up}
-      PATLB.push({x0:x-30,y0:y-10,x1:x+30,y1:y+10,key:B.key,t:B.full})}   // 원래 자리도 계속 '댄 것'으로 (상자가 옮겨가도 깜빡이지 않게)
+      const a0=LBR.get(B.key)||{x0:x-30,y0:y-10,x1:x+30,y1:y+10};PATLB.push({...a0,key:B.key,t:B.full})}   // 접혀 있던 이름표 자리도 계속 '댄 것'으로 (상자가 옮겨가도 깜빡이지 않게)
+    else LBR.set(B.key,{x0:bx,y0:by,x1:bx+w,y1:by+hh});
     if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     if(B.mk&&(hov||patPin.has(B.key)))patMk(B.mk,B.col);
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill&&!ex?B.col:lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(!ex){ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke()}
