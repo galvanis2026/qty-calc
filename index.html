@@ -774,9 +774,9 @@ function draw(){
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}
   try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}
   try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}
-  lwMark();
   drawAlerts();
   drawRadMark();
+  lwMark();
   ctx.restore();
   if(window._mark)axisMarks(window._mark);
   {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
@@ -1101,7 +1101,7 @@ function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
   const k=h.k;if(h.b==='help'){flHelp();return}
-  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^fl\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
+  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^(fl|rk)\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
   if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
@@ -4534,7 +4534,10 @@ function drawRadMark(){
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,Math.round(ym)+.5);ctx.lineTo(pw,Math.round(ym)+.5);ctx.stroke();ctx.setLineDash([]);
   ctx.font='bold 11px system-ui';ctx.textBaseline='bottom';ctx.textAlign='left';
   const t=`무효선 ${fp(r.mid)} · ${r.st==='flag'?'플래그 '+r.fb+'봉째':r.st==='bk'?'돌파':r.st==='run'?'진행':'이어짐'}`,tw=ctx.measureText(t).width+6,tx=Math.min(pw-tw-4,x+barW+4);
-  ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,ym-16,tw,15);ctx.fillStyle=col;ctx.fillText(t,tx+3,ym-2);
+  // (12/17 형) 무효선 글자도 이름표처럼 끌어서 옮기기 — 캔들 꼬리를 가려서. 옮기면 무효선까지 사선
+  const key='rk|'+r.t,[bx,by]=lbMv(key,key,tx,ym-16,tw,15,tx,ym,col,1);
+  ctx.fillStyle='#0b0d11cc';ctx.fillRect(bx,by,tw,15);ctx.fillStyle=col;ctx.fillText(t,bx+3,by+14);
+  PATLB.push({x0:bx,y0:by,x1:bx+tw,y1:by+15,key,c:col,t:t+`\n레이더가 잡은 ${r.dir>0?'상향':'하향'} 돌파 — 빨간·초록 상자가 돌파봉 (${fp(r.bl)}–${fp(r.bh)})\n무효선 = 돌파봉 고가와 저가의 딱 중간. 5분봉이 이 선 ${r.dir>0?'아래':'위'}에서 마감하면 돌파 실패로 봄\n손절 자리 참고용 · 진입 신호 아님`});
   ctx.restore();ctx.textBaseline='middle';
 }
 function drawAlerts(){
