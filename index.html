@@ -351,7 +351,7 @@ html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:
 body.rp .fig{border-color:#f5a623}body.rp #last{color:#ffc566}
 body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 #rpBtn.on{border-color:#f5a623;color:#ffc566}
-#cvb{position:absolute;top:30px;right:70px;z-index:9;width:280px;background:#11141af2;border:1px solid #f5a623;border-radius:9px;padding:8px 9px;font-size:12.5px;line-height:1.45;color:#e9ecf1}#cvb .ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}#cvb .ch b{flex:1}#cvb button,#cvb select{height:28px;padding:0 8px;border-radius:6px;border:1px solid #5a4a1a;background:#1b1f27;color:#e9ecf1;font-size:12.5px;font-weight:700}#cvb .row{display:flex;gap:6px;margin:6px 0}#cvb .row button{flex:1}#cvb .go{background:#1d6f4a;border-color:#2fa36b}#cvb .no{background:#5a2328;border-color:#a8434c}#cvb .dim{color:#9598a1;font-size:11.5px}#cvb .res{background:#1b1f27;border-radius:6px;padding:5px 7px;margin:5px 0}#cvb.nar{position:static;width:auto;margin:0 0 6px}
+#cvb{position:absolute;top:30px;right:70px;z-index:9;width:280px;background:#11141af2;border:1px solid #f5a623;border-radius:9px;padding:8px 9px;font-size:12.5px;line-height:1.45;color:#e9ecf1}#cvb .ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}#cvb .ch b{flex:1}#cvb .ch{cursor:move;touch-action:none;user-select:none}#cvb.nar .ch{cursor:default}#cvb .cvg{color:#9598a1;font-size:13px;letter-spacing:-2px}#cvb.nar .cvg{display:none}#cvb.fold .ch{margin-bottom:0}#cvb button,#cvb select{height:28px;padding:0 8px;border-radius:6px;border:1px solid #5a4a1a;background:#1b1f27;color:#e9ecf1;font-size:12.5px;font-weight:700}#cvb .row{display:flex;gap:6px;margin:6px 0}#cvb .row button{flex:1}#cvb .go{background:#1d6f4a;border-color:#2fa36b}#cvb .no{background:#5a2328;border-color:#a8434c}#cvb .dim{color:#9598a1;font-size:11.5px}#cvb .res{background:#1b1f27;border-radius:6px;padding:5px 7px;margin:5px 0}#cvb.nar{position:static;width:auto;margin:0 0 6px}
 #cvb .cps{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#cvb .cps button{height:24px;padding:0 7px;font-size:11.5px;font-weight:600;border-color:#3a3f4b}#cvb .cps button.p.on{background:#1d6f4a;border-color:#2fa36b}#cvb .cps button.m.on{background:#5a2328;border-color:#a8434c}#cvb input.nt{width:100%;box-sizing:border-box;height:26px;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:0 7px;font-size:12px}#cvb .row button:disabled{opacity:.35}
 .rpto{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
 .rpto[hidden]{display:none}
@@ -2654,7 +2654,11 @@ const cvR=v=>{const t=v.toFixed(2);return(t==='-0.00'?'0.00':(v>0?'+':'')+t)+'R'
 function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick);b.hidden=!show;$('rpCv').classList.toggle('on',CV.open);if(!show)return;
   if(rpNar()){if(b.previousElementSibling!==$('rpb'))$('rpb').after(b);b.classList.add('nar')}else{if(b.parentNode!==$('fig'))$('fig').appendChild(b);b.classList.remove('nar')}   // 폰·좁은 창: 차트를 가리지 않게 리플레이 막대 바로 아래 줄로
   const x=CV.cur&&cvIn(CV.cur)?CV.cur:null,dd=x&&S.cv.d[cvKey(x)],pr=cvG()==='p',nTot=CV.d?CV.d.filter(cvIn).length:0,nDone=CV.d?CV.d.filter(q=>cvIn(q)&&S.cv.d[cvKey(q)]).length:0,fr=cvR;
-  let h=`<div class="ch"><b>후보 연습 · 추세 되돌림</b><button id="cvX" title="닫기">✕</button></div>
+  // (12/17 11:51 형: "후보 연습 창을 옆으로 치워버리게") 머리줄 끌기 = 차트 위 아무 데나(위치 저장), 머리줄 더블클릭 = 원래 자리, ▁ = 접기(머리줄만)
+  const fo=!!S.cv.fold;b.classList.toggle('fold',fo);
+  let h=`<div class="ch"><span class="cvg">⋮⋮</span><b>후보 연습${fo&&x?` · ${dd?'고름':'고르는 중'}`:' · 추세 되돌림'}</b><button id="cvM" title="${fo?'펼치기':'접기'}">${fo?'▢':'▁'}</button><button id="cvX" title="닫기">✕</button></div>`;
+  if(fo){b.innerHTML=h;cvWire(b);return}
+  h+=`
     <select id="cvF" style="width:100%">${Object.entries(CVF).map(([k,v])=>`<option value="${k}" ${S.cv.f===k?'selected':''}>${v[1]}</option>`).join('')}</select>
     <div class="dim" style="margin-top:3px">이 묶음 ${nDone}/${nTot} 봄 · ${pr?'종류는 미리, 결과는 고른 뒤에':'종류·결과 모두 고른 뒤에'} 보여요 · 진입 신호 아님</div>`;
   if(x){const d=new Date(x.t-3e5);
@@ -2664,15 +2668,27 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
     else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}규칙대로 했다면 (수수료 후): 1R 목표 <b>${fr(x.r1)}</b> · 2R 목표 <b>${fr(x.r2)}</b><br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span></div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
   b.innerHTML=h;
-  $('cvX').onclick=()=>{CV.open=false;cvPaint();draw()};$('cvF').onchange=e=>{S.cv.f=e.target.value;save();CV.cur=null;cvPaint();draw()};$('cvG').onclick=()=>cvNext();
+  cvWire(b);$('cvF').onchange=e=>{S.cv.f=e.target.value;save();CV.cur=null;cvPaint();draw()};$('cvG').onclick=()=>cvNext();
   const upd=()=>{const w=!cvWhy();for(const id of['cvS','cvW','cvN'])if($(id))$(id).disabled=w};
   b.querySelectorAll('.cps button').forEach(e=>e.onclick=()=>{const t=CVRS[+e.dataset.i][1],k=CV.rs.indexOf(t);if(k<0)CV.rs.push(t);else CV.rs.splice(k,1);e.classList.toggle('on',k<0);upd()});
   if($('cvT')){$('cvT').oninput=e=>{CV.nt=e.target.value;upd()};$('cvT').onkeydown=e=>e.stopPropagation()}   // 글자 입력이 차트 단축키로 새지 않게
   if($('cvS'))$('cvS').onclick=()=>cvDecide(1,'s');if($('cvW'))$('cvW').onclick=()=>cvDecide(1,'w');if($('cvN'))$('cvN').onclick=()=>cvDecide(0)}
+function cvPlace(){const b=$('cvb'),f=$('fig');if(!b||b.hidden||b.classList.contains('nar')){if(b){b.style.left=b.style.top='';b.style.right=''}return}
+  const q=S.cv.pos;if(!q){b.style.left=b.style.top=b.style.right='';return}
+  b.style.right='auto';b.style.left=Math.max(0,q.x*(f.clientWidth-b.offsetWidth))+'px';b.style.top=Math.max(0,q.y*(f.clientHeight-b.offsetHeight))+'px'}
+function cvWire(b){$('cvX').onclick=()=>{CV.open=false;cvPaint();draw()};$('cvM').onclick=()=>{S.cv.fold=S.cv.fold?0:1;save();cvPaint()};
+  const hd=b.querySelector('.ch');
+  hd.onpointerdown=e=>{if(e.target.closest('button')||b.classList.contains('nar'))return;e.preventDefault();const f=$('fig'),r=b.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;hd.setPointerCapture(e.pointerId);
+    const mv=v=>{const q=f.getBoundingClientRect(),c=(x,n)=>Math.max(0,Math.min(1,x/Math.max(1,n)));S.cv.pos={x:c(v.clientX-q.left-dx,q.width-b.offsetWidth),y:c(v.clientY-q.top-dy,q.height-b.offsetHeight)};cvPlace()};
+    const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);save()};
+    hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)};
+  hd.ondblclick=e=>{if(e.target.closest('button'))return;delete S.cv.pos;save();cvPlace()};
+  cvPlace()}
 function cvDraw(){const x=CV.cur;if(!x||!RP||!CV.open)return;const i=tToIdx(x.t-3e5);if(!(i>=0&&C[i]&&C[i].t===x.t-3e5))return;
   const pw=plotW(),x0=idxToX(i),T=PT(),B=PB();ctx.save();ctx.beginPath();ctx.rect(0,T,pw,B-T);ctx.clip();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
   for(const[p,c,t]of[[x.e,'#5b9cf5','진입 '+comma(x.e)],[x.sp,'#ff5252','손절 '+comma(x.sp)]]){const y=Math.round(pToY(p))+.5;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x0-barW,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText(t,Math.min(pw-110,x0+barW*2),y-8)}
   ctx.setLineDash([]);ctx.fillStyle='#f5a623';const y=x.up?pToY(C[i].l)+10:pToY(C[i].h)-10;ctx.beginPath();if(x.up){ctx.moveTo(x0,y-5);ctx.lineTo(x0-5,y+4);ctx.lineTo(x0+5,y+4)}else{ctx.moveTo(x0,y+5);ctx.lineTo(x0-5,y-4);ctx.lineTo(x0+5,y-4)}ctx.fill();ctx.restore()}
+addEventListener('resize',()=>{try{cvPlace()}catch(e){}});
 $('rpCv').onclick=()=>{$('rpCv').blur();CV.open=!CV.open;cvPaint();if(CV.open&&!CV.cur)cvData().then(()=>cvPaint()).catch(()=>{});draw()};
 $('rpF').onclick=()=>{$('rpF').blur();rpBtn(1)};$('rpB').onclick=()=>{$('rpB').blur();rpBtn(-1)};$('rpP').onclick=()=>{$('rpP').blur();rpPlay()};
 $('rpS').value=String(S.rpS||1);$('rpS').onchange=()=>{S.rpS=+$('rpS').value;save();$('rpS').blur()};
