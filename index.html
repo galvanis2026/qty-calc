@@ -2646,7 +2646,16 @@ const cvWhy=()=>CV.rs.length>0||CV.nt.trim().length>0;
 // (12/17 12:00 형 "그래") 결과마다 어떻게 끝났는지 + 재생 때 차트에 끝난 자리 표시
 const CVK={t:'목표 도달',s:'손절',x:'시간 초과 종가',m:'4시간 보유 끝 종가'},cvEx=(x,q)=>{if(!q)return'';const d=new Date(q.t),nb=Math.round((q.t-x.t)/3e5);return ` <span class="dim">(${CVK[q.k]} · ${nb?`진입 ${nb}봉 뒤 `:'진입봉 '}${pad2(d.getHours())}:${pad2(d.getMinutes())})</span>`};
 const cvRes=(x,d)=>d.m==='s'?x.r1:d.m==='w'?x.r2:null;
-function cvDecide(v,m){const x=CV.cur;if(!x||S.cv.d[cvKey(x)])return;const t=$('cvT');if(t)CV.nt=t.value;if(!cvWhy()){const hn=$('cvH');if(hn){hn.style.color='#ffb74d';hn.textContent='⚠ 이유를 먼저 적어요 (칩을 누르거나 한 줄)'}return}S.cv.d[cvKey(x)]={e:v,...(m?{m}:{}),...(CV.rs.length?{r:[...CV.rs]}:{}),...(CV.nt.trim()?{n:CV.nt.trim().slice(0,120)}:{}),at:Date.now(),f:S.cv.f};save();cvPaint();draw()}
+// (12/17 12:32 형: "밖에서 핸드폰으로도 할 수 있게 기기 간 통합") 연결 코드 하나로 기기끼리 판단 기록을 서버(/hm/cv)에서 합침 — 자리마다 나중에 고른 것
+const cvSrv=()=>(S.srv||'https://15-165-81-116.sslip.io').replace(/\/$/,'');CV.sy={t:0,err:'',busy:false,again:false};
+function cvMerge(a,b){const o={...a};let ch=0;for(const k in b){const v=b[k];if(!v||typeof v!=='object')continue;if(!o[k]||(v.at||0)>(o[k].at||0)){o[k]=v;ch++}}return[o,ch]}
+async function cvSync(){const c=S.cv.sc;if(!c)return;if(CV.sy.busy){CV.sy.again=true;return}CV.sy.busy=true;
+  try{const r=await fetch(cvSrv()+'/hm/cv?c='+encodeURIComponent(c),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:S.cv.d}),cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),[m,ch]=cvMerge(S.cv.d,j.d||{});S.cv.d=m;CV.sy.t=Date.now();CV.sy.err='';if(ch)save()}catch(e){CV.sy.err=String(e.message||e)}
+  CV.sy.busy=false;cvPaint();if(CV.sy.again){CV.sy.again=false;cvSync()}}
+const cvCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));let s='';r.forEach((v,i)=>{s+=a[v%a.length];if(i%4===3&&i<11)s+='-'});return s};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CV.open&&S.cv.sc)cvSync()});
+function cvDecide(v,m){const x=CV.cur;if(!x||S.cv.d[cvKey(x)])return;const t=$('cvT');if(t)CV.nt=t.value;if(!cvWhy()){const hn=$('cvH');if(hn){hn.style.color='#ffb74d';hn.textContent='⚠ 이유를 먼저 적어요 (칩을 누르거나 한 줄)'}return}S.cv.d[cvKey(x)]={e:v,...(m?{m}:{}),...(CV.rs.length?{r:[...CV.rs]}:{}),...(CV.nt.trim()?{n:CV.nt.trim().slice(0,120)}:{}),at:Date.now(),f:S.cv.f};cvSync();save();cvPaint();draw()}
 function cvStat(){const D=CV.d||[],a={s:[],w:[],o:[],0:[]};for(const x of D){if(!cvIn(x))continue;const d=S.cv.d[cvKey(x)];if(d)a[!d.e?0:d.m||'o'].push(x)}   // 지금 고른 묶음 안에서만
   const g=(L,k)=>{if(!L.length)return'—';const v=L.reduce((s,x)=>s+x[k],0)/L.length;return `${L.length}개 · ${cvR(v)} (승 ${Math.round(L.filter(x=>x[k]>0).length/L.length*100)}%)`};
   const both=L=>L.length?`${L.length}개 · 1R ${cvR(L.reduce((s,x)=>s+x.r1,0)/L.length)} · 2R ${cvR(L.reduce((s,x)=>s+x.r2,0)/L.length)}`:'—';
@@ -2669,7 +2678,13 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
       <div class="row"><button class="go${w?' off':''}" id="cvS" title="1R 목표">스캘핑 (1R)</button><button class="go${w?' off':''}" id="cvW" title="2R 목표">스윙 (2R)</button><button class="no${w?' off':''}" id="cvN">안 들어감</button></div>`}
     else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span></div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
+  {const sc=S.cv.sc,y=CV.sy,ag=y.t?Math.round((Date.now()-y.t)/1000):null;
+   h+=`<div class="dim" style="margin-top:6px;border-top:1px solid #2a2e39;padding-top:5px">기기 합치기: ${sc?`코드 <b style="color:#e9ecf1;user-select:all">${sc}</b> · ${y.busy?'합치는 중…':y.err?`<span style="color:#ff8a80">안 됨 (${esc(y.err)})</span>`:ag!=null?`합침 (${ag<60?ag+'초':Math.round(ag/60)+'분'} 전)`:'아직'}`:'꺼짐 — 탭·폰 기록을 하나로 모으려면 한 기기에서 새 코드, 다른 기기에서 그 코드 넣기'}</div>
+   <div class="row" style="margin:4px 0 0">${sc?`<button id="cvSy">지금 합치기</button><button id="cvSo">끄기</button>`:`<button id="cvSn">새 코드</button><button id="cvSi">코드 넣기</button>`}</div>`}
   b.innerHTML=h;
+  if($('cvSn'))$('cvSn').onclick=()=>{S.cv.sc=cvCode();save();cvSync()};
+  if($('cvSi'))$('cvSi').onclick=()=>{const v=(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'').trim().toLowerCase();if(!v)return;if(!/^[a-z0-9-]{8,40}$/.test(v)){alert('코드 모양이 달라요');return}S.cv.sc=v;save();cvSync()};
+  if($('cvSy'))$('cvSy').onclick=()=>cvSync();if($('cvSo'))$('cvSo').onclick=()=>{if(!confirm('이 기기의 합치기를 끌까요? (이 기기 기록과 서버 기록은 그대로 남아요)'))return;delete S.cv.sc;save();cvPaint()};
   cvWire(b);$('cvF').onchange=e=>{S.cv.f=e.target.value;save();CV.cur=null;cvPaint();draw()};$('cvG').onclick=()=>cvNext();
   const upd=()=>{const w=!cvWhy();for(const id of['cvS','cvW','cvN'])if($(id))$(id).classList.toggle('off',w)};
   b.querySelectorAll('.cps button').forEach(e=>e.onclick=()=>{const t=CVRS[+e.dataset.i][1],k=CV.rs.indexOf(t);if(k<0)CV.rs.push(t);else CV.rs.splice(k,1);e.classList.toggle('on',k<0);upd()});
@@ -2698,7 +2713,7 @@ function cvDraw(){const x=CV.cur;if(!x||!RP||!CV.open)return;const i=tToIdx(x.t-
       const tx=`${nm} 끝 · ${CVK[q.k]}`,tw=ctx.measureText(tx).width+10,lx=Math.min(pw-tw-2,xx+8),ly=yy+(q.k==='s'?(x.up?14:-14):(x.up?-14:14));ctx.fillStyle='#11141ae6';ctx.fillRect(lx,ly-9,tw,18);ctx.fillStyle=c;ctx.fillText(tx,lx+5,ly)}}
   ctx.setLineDash([]);ctx.fillStyle='#f5a623';const y=x.up?pToY(C[i].l)+10:pToY(C[i].h)-10;ctx.beginPath();if(x.up){ctx.moveTo(x0,y-5);ctx.lineTo(x0-5,y+4);ctx.lineTo(x0+5,y+4)}else{ctx.moveTo(x0,y+5);ctx.lineTo(x0-5,y-4);ctx.lineTo(x0+5,y-4)}ctx.fill();ctx.restore()}
 addEventListener('resize',()=>{try{cvPlace()}catch(e){}});
-$('rpCv').onclick=()=>{$('rpCv').blur();CV.open=!CV.open;cvPaint();if(CV.open&&!CV.cur)cvData().then(()=>cvPaint()).catch(()=>{});draw()};
+$('rpCv').onclick=()=>{$('rpCv').blur();CV.open=!CV.open;cvPaint();if(CV.open)cvSync();if(CV.open&&!CV.cur)cvData().then(()=>cvPaint()).catch(()=>{});draw()};
 $('rpF').onclick=()=>{$('rpF').blur();rpBtn(1)};$('rpB').onclick=()=>{$('rpB').blur();rpBtn(-1)};$('rpP').onclick=()=>{$('rpP').blur();rpPlay()};
 $('rpS').value=String(S.rpS||1);$('rpS').onchange=()=>{S.rpS=+$('rpS').value;save();$('rpS').blur()};
 $('rpDay').onclick=()=>{$('rpDay').blur();const d=$('rpD');d.hidden=!d.hidden;if(d.hidden)return;const bm=BMS[S.bar]||3e5;$('rpI').max=dtIn(Date.now());$('rpI').value=dtIn(RP?RP.A[RP.i].t:S.rpT?S.rpT-bm:Date.now()-864e5)};
