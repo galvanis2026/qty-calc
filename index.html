@@ -2709,7 +2709,12 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
   if(fo){b.innerHTML=h;cvWire(b);return}
   h+=`
     <select id="cvF" style="width:100%">${Object.entries(CVF).map(([k,v])=>`<option value="${k}" ${S.cv.f===k?'selected':''}>${v[1]}</option>`).join('')}</select>
-    <div class="dim" style="margin-top:3px">이 묶음 ${nDone}/${nTot} 봄 · ${pr?'종류는 미리, 결과는 고른 뒤에':'종류·결과 모두 고른 뒤에'} 보여요 · 진입 신호 아님</div>`;
+    <div class="dim" style="margin-top:3px">${pr?'종류는 미리, 결과는 고른 뒤에':'종류·결과 모두 고른 뒤에'} 보여요 · 진입 신호 아님</div>`;
+  // (12/17 14:44 형: 몇 번째 문제인지·어느 묶음인지·얼마 남았는지)
+  {const qn=x?(dd?CV.d.filter(q=>cvIn(q)&&S.cv.d[cvKey(q)]&&S.cv.d[cvKey(q)].at<=dd.at).length:nDone+1):null,pc=nTot?Math.round(nDone/nTot*1000)/10:0,gN=CVF[S.cv.f][1].replace(/^(종류별|섞어서 시험) · /,''),allP=Object.keys(S.cv.d).filter(k=>k.startsWith('p|')).length,allB=Object.keys(S.cv.d).filter(k=>k.startsWith('b|')).length;
+   h+=`<div style="margin:6px 0 2px;font-size:12.5px">${x?`<b style="font-size:14px">${qn}번째 문제</b> / ${nTot} · `:''}<b>${pr?'종류별':'섞어서 시험'}</b> · ${gN}</div>
+     <div style="height:5px;background:#2a2e39;border-radius:3px;overflow:hidden"><div style="height:100%;width:${pc}%;background:#f5a623"></div></div>
+     <div class="dim" style="margin-top:2px">${nDone}개 풀었음 · 남은 ${nTot-nDone}개 (${pc}%) · 전체로는 종류별 ${allP}개 · 시험 ${allB}개</div>`}
   if(x){const d=new Date(x.t-3e5);
     h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (신호봉 ${x.up?'고점 위':'저점 아래'}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
     if(!dd){const w=cvWhy()?'':'class-dim';h+=`<div class="dim" id="cvH" style="margin-top:4px">① 이유 먼저 (칩이나 한 줄) → ② 고르기</div><div class="cps">${CVRS.map(([c,t],i)=>`<button class="${c}${CV.rs.includes(t)?' on':''}" data-i="${i}">${t}</button>`).join('')}</div><input class="nt" id="cvT" maxlength="120" placeholder="한 줄 이유 (선택)" value="${esc(CV.nt)}">
