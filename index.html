@@ -939,7 +939,7 @@ function flPane(pk,P,T,h,Bt,b,e,li,hid){
   flLoad();const pw=plotW(),E=RP?RP.T:Date.now(),M=FL.full?flRows(TFMS[S.bar]||3e5,E):null,bw=Math.max(1,barW*0.7),R=i=>M&&C[i]?M.get(C[i].t):null,pf=pk==='pf',r0=R(li);
   if(!P.col){
     let mx=0,ln=Infinity,lx=-Infinity;const av=[];for(let i=b;i<=e;i++){const r=R(i);if(!r)continue;const v=pf?r.x:r.d,q=pf?r.oe:r.cv;if(v!=null)av.push(Math.abs(v));if(q!=null){ln=Math.min(ln,q);lx=Math.max(lx,q)}}
-    if(av.length){av.sort((p,q)=>p-q);mx=av[av.length-1];if(av.length>=30)mx=Math.max(av[Math.floor(.97*(av.length-1))],mx*.2)}   // 튀는 봉 하나 때문에 나머지가 납작해지지 않게 — 넘는 막대는 칸 끝에서 잘림
+    if(av.length)mx=Math.max(...av);   // (12/17 형: "더블클릭하면 긴 막대까지 다 보여야") 자동 = 보이는 막대가 전부 칸 안에 들어오게. 작은 막대를 키워 보려면 오른쪽 축 끌기·휠
     const has=mx>0,sc=(mx||1)*1.12*PSC[pk],hh=Math.max(4,(h-26)/2),mid=T+20+hh+POF[pk]*(h-26),yv=v=>mid-v/sc*hh,lc=pf?'#b58cff':'#5b9cf5',ly=v=>T+22+(lx-v)/(lx-ln)*Math.max(4,h-30);
     PANES.push({k:pk,y0:T,y1:Bt,f:y=>flF((mid-y)/hh*sc),inv:y=>(mid-y)/hh*sc,toY:yv});
     ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
