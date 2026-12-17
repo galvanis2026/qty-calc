@@ -3630,7 +3630,7 @@ function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')retur
      ④ MTR(12/15 밤): 급한 추세선(steepTl)을 넘은 뒤의 시험일 때만 — 아래 mtrNew. 확정된 이중 천장·바닥 이름표에도 '· MTR'
    숫자 기준은 파인스크립트 기본값 그대로. 마감봉으로만 계산. 패턴 이름은 단정이 아님 — 신호봉과 맥락은 직접 확인
    이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
-const PATP={sdMin:5,sdMax:9,sdTol:.5,sdPB:1.5,sdLegN:20,sdLeg:4,sdLegB:10,sdRecent:20,lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,tstAge:3,recentN:60,trFlat:1,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
+const PATP={sdMin:5,sdMax:9,sdTol:.5,sdPB:1.5,sdLegN:20,sdLeg:4,sdLegB:10,sdRecent:20,lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,tstAge:3,recentN:60,trFlat:1,trFlatH:1/6,trTiltH:1/4,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
 const PATC={top:'#ec6fa0',bot:'#26c6da',tri:'#f0b90b'};
 S.pat={on:'0',dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',full:{},...(S.pat||{})};S.pat.full={db:false,sdt:false,mtr:false,wg:false,tri:false,wc:false,ff:false,...(S.pat.full||{})};
 let patCache={k:'',r:null},patHov=null,PATLB=[];const patPin=new Set();
@@ -3816,10 +3816,18 @@ function patCalc(cc){
         const spOk=i3-i1>=P.wgGap&&i5-i3>=P.wgGap&&g13<P.spR*g35&&g35<P.spR*g13;
         if(n0-1-i5<=P.trExt&&i5-i1<=P.wgSpan&&i5-i1>=P.trMin&&spOk){const dA=p5-p1,dB=p4-p2,sA=dA>ft?1:dA<-ft?-1:0,sB=dB>ft?1:dB<-ft?-1:0;
           const monoOk=sA===0?(Math.abs(p3-p1)<=ft&&Math.abs(p5-p3)<=ft):((p3-p1)*sA>=-ft&&(p5-p3)*sA>=-ft),hiS=tA>0?sA:sB,loS=tA>0?sB:sA;   // 레이더 ①
-          const kind=hiS<0&&loS>0?'수렴형':hiS===0&&loS>0?'상승형':hiS<0&&loS===0?'하락형':hiS===0&&loS===0?'수평':hiS>0&&loS<0?'확장형':'';
+          // (12/18 형 "레이더 삼각형 수평 고쳐야지") 이름을 '그려지는 선'으로 정함 — 전에는 점끼리(1↔5, 2↔4) 평소 봉 1배 안이면 수평이라 했는데, 선은 3→5·2→4로 긋고 오른쪽으로 늘여서 '수평'인데 선은 기운 일이 잦았음
+          //   ① 수평 쪽(1·3·5번이 평소 봉 1배 안)은 1→5로 그음 (26A-6 'mostly horizontal line', 1번에서 5번으로) · 기운 쪽은 전처럼 3→5
+          //   ② cH·cL = 윗변·아랫변이 삼각형 길이(1→5번) 동안 움직이는 양. gF 안이면 '수평으로 보임' (평소 봉 1배와 삼각형 높이의 1/6 중 작은 쪽 — 26A-5 수렴형의 변은 높이의 0.16~0.22, 26A-6·7 수평 변은 0.1 안)
+          //   ③ 윗변이 오르거나 아랫변이 내리면(gW = 평소 봉 1배·높이의 1/4 중 작은 쪽 넘게) 삼각형 아님 — 채널·벌어지는 모양 (26A-4 'If sloped, call it Wedge'). 확장형과 전에 빼던 것(점끼리 분명히 반대로 감)은 그대로
+          //   ④ 둘 다 수평으로 보이면: 모이면 수렴형, 벌어지거나 같은 쪽으로 함께 기울면 뺌, 아니면 수평 · 한쪽만 수평이면 상승형·하락형 · 두 선이 gF만큼도 안 모이면(나란히 기움) 뺌
+          //   새로 생기는 삼각형은 없음 — 뜨던 것의 이름이 바뀌거나 빠짐. 높이·1/6·1/4은 Claude가 정한 숫자
+          const a15=sA===0,spn=i5-i1,cA=a15?dA:(p5-p3)*spn/(i5-i3),cB=dB*spn/(i4-i2),cH=tA>0?cA:cB,cL=tA>0?cB:cA,cv=cL-cH;
+          const hT=a15?Math.max(p1,p2,p3,p4,p5)-Math.min(p1,p2,p3,p4,p5):Math.max(p2,p3,p4,p5)-Math.min(p2,p3,p4,p5),gF=Math.min(ft,hT*P.trFlatH),gW=Math.min(ft,hT*P.trTiltH),fH=Math.abs(cH)<=gF,fL=Math.abs(cL)<=gF;
+          const kind=hiS>0&&loS<0?'확장형':hiS>0||loS<0||cH>gW||cL<-gW?'':fH&&fL?(cv>=gF?'수렴형':cv<=-gF||(cH*cL>0&&Math.min(Math.abs(cH),Math.abs(cL))>gF/2)?'':'수평'):cv<gF?'':cH<-gF&&cL>gF?'수렴형':cL>gF?'상승형':cH<-gF?'하락형':'';
           const isET=kind==='확장형';let skip=kind===''||!monoOk;
           if(isET&&!skip){const e2=Math.abs(p3-p1),e3=Math.abs(p5-p3),ev=e3/barsBeyond(i4,i5,p3,tA>0)/ra;if(e3>=P.boM*ra&&(e3>=P.boX*e2||(e3>=P.boR*e2&&ev>=P.boV)))skip=true;if(wEnd[tA>0?0:1]===i5)skip=true}
-          if(!skip){triDrawn=true;const hx1=tA>0?i3:i2,hx2=tA>0?i5:i4,hy1=tA>0?p3:p2,hy2=tA>0?p5:p4,lx1=tA>0?i2:i3,lx2=tA>0?i4:i5,ly1=tA>0?p2:p3,ly2=tA>0?p4:p5;
+          if(!skip){triDrawn=true;const ax=a15?i1:i3,ay=a15?p1:p3,hx1=tA>0?ax:i2,hx2=tA>0?i5:i4,hy1=tA>0?ay:p2,hy2=tA>0?p5:p4,lx1=tA>0?i2:ax,lx2=tA>0?i4:i5,ly1=tA>0?p2:ay,ly2=tA>0?p4:p5;
             const xE=i5+P.trExt,hSl=(hy2-hy1)/(hx2-hx1),lSl=(ly2-ly1)/(lx2-lx1);
             line(hx1,hy1,xE,hy1+hSl*(xE-hx1),tcol,{w:2});line(lx1,ly1,xE,ly1+lSl*(xE-lx1),tcol,{w:2});const triL=out.L.slice(-2);
             for(let q=0;q<5;q++)lab(zI[k0+q],zP[k0+q],String(q+1),'','num',tcol,zT[k0+q]>0?'above':'below',{sm:true});
