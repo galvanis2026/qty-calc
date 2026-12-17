@@ -680,15 +680,18 @@ function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;
 const pad2=n=>String(n).padStart(2,'0');
 // (12/17 형 영상: 트레이딩뷰처럼 캔들·지표 선·막대 위에서는 손가락, 빈 곳은 십자선) 그린 선·막대를 기억해 두고 마우스 위치로 맞춰 봄
 let HIT={l:[],r:[]};
-const hitL=(xs,ys,y0,y1)=>{if(xs.length>1)HIT.l.push({xs,ys,y0,y1})},hitR=(x0,y0,x1,y1,c0,c1)=>{y0=Math.max(y0,c0);y1=Math.min(y1,c1);if(y1>=y0)HIT.r.push([x0,y0,x1,y1])};
+// (12/17 13:34 형: 자동선도 손가락 + 선에 대면 이름이 뜨게) nm = 이름(글자 또는 봉 번호 → 글자), c = 이름표 색. 가벼움: 마우스 움직일 때 화면에 보이는 것만 맞춰 봄
+const hitL=(xs,ys,y0,y1,nm,c)=>{if(xs.length>1)HIT.l.push({xs,ys,y0,y1,nm,c})},hitR=(x0,y0,x1,y1,c0,c1,nm,c,z)=>{y0=Math.max(y0,c0);y1=Math.min(y1,c1);if(y1>=y0)HIT.r.push([x0,y0,x1,y1,nm,c,z])};
+let HOVN=null;   // 지금 마우스가 닿은 것 {nm,c} (이름 없으면 nm=null)
+const hitNm=(o,x)=>{const n=typeof o.nm==='function'?o.nm(xToIdx(x)):o.nm;return n?{nm:n,c:o.c||'#d1d4dc'}:{nm:null}};
 function serHit(x,y){if(!C.length||x>=plotW())return false;
-  if(y>=PT()&&y<=PB()){const i0=xToIdx(x),hw=Math.max(barW*0.4,2)+1;for(let j=i0-1;j<=i0+1;j++){const k=C[j];if(!k||k.ph)continue;const cx=idxToX(j);if(Math.abs(x-cx)<=hw&&y>=pToY(k.h)-2&&y<=pToY(k.l)+2)return true}}
-  for(const r of HIT.r)if(x>=r[0]-1&&x<=r[2]+1&&y>=r[1]-2&&y<=r[3]+2)return true;
+  let zone=null;for(const r of HIT.r)if(x>=r[0]-1&&x<=r[2]+1&&y>=r[1]-2&&y<=r[3]+2){if(r[6]){zone=zone||r;continue}return hitNm({nm:r[4],c:r[5]},x)}   // 띠(z)는 선·막대보다 뒤
   for(const L of HIT.l){if(y<L.y0||y>L.y1)continue;const X=L.xs,Y=L.ys;let lo=0,hi=X.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(X[m]<=x)lo=m;else hi=m}
-    for(let j=Math.max(0,lo-1);j<=Math.min(X.length-2,lo+1);j++){const ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1];if(ay==null||by==null)continue;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));if(Math.hypot(ax+t*dx-x,ay+t*dy-y)<=4)return true}}
-  return false}
+    for(let j=Math.max(0,lo-1);j<=Math.min(X.length-2,lo+1);j++){const ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1];if(ay==null||by==null)continue;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));if(Math.hypot(ax+t*dx-x,ay+t*dy-y)<=4)return hitNm(L,x)}}
+  if(y>=PT()&&y<=PB()){const i0=xToIdx(x),hw=Math.max(barW*0.4,2)+1;for(let j=i0-1;j<=i0+1;j++){const k=C[j];if(!k||k.ph)continue;const cx=idxToX(j);if(Math.abs(x-cx)<=hw&&y>=pToY(k.h)-2&&y<=pToY(k.l)+2)return{nm:null}}}   // 캔들은 선 다음 (선 이름이 먼저)
+  return zone?hitNm({nm:zone[4],c:zone[5]},x):false}
 function draw(){
-  LY=LAY();HIT={l:[],r:[]};
+  LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
   if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
   const[b,e]=visRange();
@@ -782,6 +785,9 @@ function draw(){
     const k=C[i];if(k&&!k.ph){const up=k.c>=k.o,f=v=>comma(fx(v)),t=`시 ${f(k.o)}  고 ${f(k.h)}  저 ${f(k.l)}  종 ${f(k.c)}  ${up?'+':''}${((k.c/k.o-1)*100).toFixed(2)}%`;
       ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10,x0=tkW+8;ctx.fillStyle='#0d0f13e0';ctx.fillRect(x0,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,x0+5,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
+    HOVN=!g&&!xh&&!tlOn&&!pathOn&&!rpPick?serHit(hov.x,hov.y)||null:null;
+    if(HOVN&&HOVN.nm){ctx.save();ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';const tw=ctx.measureText(HOVN.nm).width+12;let tx=hov.x+14,ty=hov.y-20;if(tx+tw>pw-4)tx=hov.x-14-tw;if(ty<PT()+2)ty=hov.y+20;
+      ctx.fillStyle='#1e222dee';ctx.fillRect(tx,ty-10,tw,20);ctx.strokeStyle=HOVN.c;ctx.globalAlpha=.7;ctx.strokeRect(tx+.5,ty-9.5,tw-1,19);ctx.globalAlpha=1;ctx.fillStyle=HOVN.c;ctx.fillText(HOVN.nm,tx+6,ty+.5);ctx.restore()}
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
     PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
       ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,rr_,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
@@ -965,8 +971,8 @@ function flPane(pk,P,T,h,Bt,b,e,li,hid){
     if(!hid&&has){
       for(let i=b;i<=e;i++){const r=R(i);if(!r)continue;const v=pf?r.x:r.d;if(!v)continue;const x=idxToX(i),y=yv(v);
         ctx.fillStyle=pf?(r.d==null?'rgba(149,152,161,.55)':v>0?(r.d>=0?'#22b573':'#e5484d'):(r.d>=0?'rgba(34,181,115,.4)':'rgba(229,72,77,.4)')):(v>0?'rgba(34,181,115,.8)':'rgba(229,72,77,.8)');
-        ctx.fillRect(x-bw/2,Math.min(y,mid),bw,Math.max(1,Math.abs(y-mid)));hitR(x-bw/2,Math.min(y,mid),x+bw/2,Math.max(y,mid),T,Bt)}
-      if(lx>ln){ctx.strokeStyle=lc;ctx.lineWidth=1.3;ctx.beginPath();let st=false;const hx=[],hy=[];for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){const r=R(i),q=r?(pf?r.oe:r.cv):null;if(q==null){st=false;hx.push(idxToX(i));hy.push(null);continue}const x=idxToX(i),y=ly(q);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,T,Bt)}}
+        ctx.fillRect(x-bw/2,Math.min(y,mid),bw,Math.max(1,Math.abs(y-mid)));hitR(x-bw/2,Math.min(y,mid),x+bw/2,Math.max(y,mid),T,Bt,pf?`OI 변화 ${flF(v)}${r.d==null?'':' · '+(v>0?(r.d>=0?'새 롱':'새 숏'):(r.d>=0?'숏 정리':'롱 정리'))}`:`델타 ${flF(v)}`,v>0?'#22b573':'#e5484d')}
+      if(lx>ln){ctx.strokeStyle=lc;ctx.lineWidth=1.3;ctx.beginPath();let st=false;const hx=[],hy=[];for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){const r=R(i),q=r?(pf?r.oe:r.cv):null;if(q==null){st=false;hx.push(idxToX(i));hy.push(null);continue}const x=idxToX(i),y=ly(q);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,T,Bt,i=>{const r=R(i),q=r?(pf?r.oe:r.cv):null;return pf?`OI ${q!=null?fmtV(q):'—'}`:`CVD ${q!=null?flF(q):'—'}`},lc)}}
     else if(!has){ctx.fillStyle='#787b86';ctx.font='12px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(!FL.full?(FL.err?'서버 기록을 못 받았어요 — 30초 뒤 다시 시도':'서버 기록 불러오는 중…'):RP&&S.bar==='1m'?'리플레이 1분봉은 흐름 기록이 없어요 (5분봉 이상에서 보여요)':'이 구간은 흐름 기록이 없어요 (서버 기록은 최근 14일'+(S.bar==='1m'?', 1분은 12/17부터':'')+')',10,mid+14);ctx.font='11px system-ui'}
     ctx.restore();
     if(has){ctx.fillStyle=AXT;ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';for(const v of[mx,-mx]){const y=yv(v);if(y>T+8&&y<Bt-6)ctx.fillText(flF(v),pw+5,y)}
@@ -1043,11 +1049,12 @@ function ind(){   // 지표 계산 (캔들이 바뀔 때만)
 function drawOverlays(){   // 가격 창 위 선: VWAP, EMA
   const I=ind(),pw=plotW(),[b,e]=visRange();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-1,PB()-PT());ctx.clip();
-  const line=(L,col,w,pts)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();let st=false;const hx=[],hy=[];
+  const line=(L,col,w,pts,nm)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();let st=false;const hx=[],hy=[];
     for(let i=Math.max(0,b-(pts?8:1));i<=Math.min(C.length-1,e+(pts?8:1));i++){const v=L[i];if(v==null){if(!pts){st=false;hx.push(idxToX(i));hy.push(null)}continue}const x=idxToX(i),y=pToY(v);
-      st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,PT(),PB())};
-  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',1);
-  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,1.5,x.pts);
+      st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,PT(),PB(),nm,col)};
+  const vAt=(L,i)=>{if(i>=L.length)i=L.length-1;while(i>0&&L[i]==null)i--;return L[i]!=null?comma(fx(L[i])):'—'};
+  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',1,false,i=>'VWAP '+vAt(I.vw,i));
+  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,1.5,x.pts,i=>`EMA ${x.n}${x.tf&&x.tf!=='chart'&&x.tf!==S.bar?' · '+x.tf:''} `+vAt(x.v,i));
   ctx.restore();
 }
 function paneLabel(y){for(const p of PANES)if(y>=p.y0&&y<p.y1)return p.f(y);return comma(rt(yToP(y)))}
@@ -1114,7 +1121,7 @@ function drawPanes(li){
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
   const sep=y=>{ctx.strokeStyle=BORDER;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);ctx.stroke()};
   const tag=(v,y,col,txt)=>{ctx.fillStyle=col;ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.fillText(txt,pw+4,y)};
-  let HC=[0,0];const poly=(L,yf,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();let st=false;const hx=[],hy=[];for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){if(L[i]==null){st=false;hx.push(idxToX(i));hy.push(null);continue}const x=idxToX(i),y=yf(L[i]);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}hitL(hx,hy,HC[0],HC[1]);ctx.stroke();ctx.lineWidth=1};
+  let HC=[0,0];const poly=(L,yf,col,w,nm)=>{ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();let st=false;const hx=[],hy=[];for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){if(L[i]==null){st=false;hx.push(idxToX(i));hy.push(null);continue}const x=idxToX(i),y=yf(L[i]);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}hitL(hx,hy,HC[0],HC[1],nm,col);ctx.stroke();ctx.lineWidth=1};
   const k=C[li],Lp=LY.p;
   // 가격 창 범례 (VWAP · EMA)
   if(!Lp.col){let y=PT()+30;const fold=S.legFold==='1',nI=(S.iVwap!=='0'?1:0)+(S.iEma!=='0'?1:0)+BRK_ON().length;   // 범례 접기 (트레이딩뷰처럼 ˄ 단추)
@@ -1131,8 +1138,8 @@ function drawPanes(li){
       vInv=y=>(Bt-2-y+POF.v*(h-8))/(h-8)*vMax;
       if(!P.col){PANES.push({k:'v',y0:T,y1:Bt,f:y=>fmtV(Math.max(0,vInv(y))),inv:y=>vU(vInv(y)),toY:u=>vY(vD(u))});
         if(!hid){ctx.save();ctx.beginPath();ctx.rect(0,T,pw-1,h);ctx.clip();
-          const yb=vY(0);for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,yb-y);hitR(x-bw/2,y,x+bw/2,yb,T,Bt)}
-          poly(I.ma,vY,'#2962ff');for(const a of AL){const y=Math.round(vY(a.v))+.5;ctx.strokeStyle=a.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke()}ctx.restore()}
+          const yb=vY(0);for(let i=b;i<=e;i++){const q=C[i],y=vY(vOf(q)),x=idxToX(i);ctx.fillStyle=q.c>=q.o?'rgba(34,181,115,.55)':'rgba(229,72,77,.55)';ctx.fillRect(x-bw/2,y,bw,yb-y);hitR(x-bw/2,y,x+bw/2,yb,T,Bt,`거래량 ${fmtV(vOf(q))}`,q.c>=q.o?'#22b573':'#e5484d')}
+          poly(I.ma,vY,'#2962ff',1,i=>`거래량 이평 ${+S.ip.vma||20} · ${I.ma[i]!=null?fmtV(I.ma[i]):'—'}`);for(const a of AL){const y=Math.round(vY(a.v))+.5;ctx.strokeStyle=a.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();hitL([0,pw],[y,y],T,Bt,`AR 박스 기준 ${a.nm} ${fmtV(a.v)}`,a.c)}ctx.restore()}
         ctx.fillStyle=AXT;const vs=niceStep(vMax*40/Math.max(20,h-8)),fa=v=>fmtV(v).replace(/\.?0+([KMB])$/,'$1');for(let v=vs;v<vMax*(1+Math.abs(POF.v))+vs;v+=vs){const y=vY(v);if(y>T+8&&y<Bt-6)ctx.fillText(fa(v),pw+5,y)}
         drawHs('v',u=>vY(vD(u)),T,Bt);
         {let py=1e9;for(const a of[...AL].sort((p,q)=>p.v-q.v)){let y=Math.round(vY(a.v));if(y<=T+2||y>=Bt-2)continue;if(py-y<18)y=py-18;py=y;ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillStyle=a.c;ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle=a.nm==='노랑'?'#000':'#fff';ctx.fillText(fmtV(a.v),pw+3,y)}}}
@@ -1151,7 +1158,7 @@ function drawPanes(li){
             ctx.save();ctx.beginPath();up?ctx.rect(0,T,pw,yl-T):ctx.rect(0,yl,pw,Bt-yl);ctx.clip();
             ctx.beginPath();ctx.moveTo(pts[0][0],yl);for(const[x,y]of pts)ctx.lineTo(x,y);ctx.lineTo(pts[pts.length-1][0],yl);ctx.closePath();
             const gr=ctx.createLinearGradient(0,up?rY(mx):rY(mn),0,yl);gr.addColorStop(0,`rgba(${col},.65)`);gr.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=gr;ctx.fill();ctx.restore()}
-          poly(r,rY,'#7e57c2',1.2)}
+          poly(r,rY,'#7e57c2',1.2,i=>`RSI ${+S.ip.rsi||14} · ${r[i]!=null?r[i].toFixed(2):'—'}`)}
         ctx.restore();
         ctx.fillStyle=AXT;for(const v of[70,50,30]){const y=rY(v);if(y>T+8&&y<Bt-6)ctx.fillText(v.toFixed(2),pw+5,y)}
         drawHs('rsi',rY,T,Bt);
@@ -1166,8 +1173,8 @@ function drawPanes(li){
         if(!hid){const y0=mY(0),hw=Math.max(1,barW*0.35);
           for(let i=b;i<=e;i++){const hh=I.hs[i],hp=I.hs[i-1];if(hh==null)continue;
             ctx.fillStyle=hh>=0?(hp!=null&&hp<hh?'#26a69a':'#b2dfdb'):(hp!=null&&hp<hh?'#ffcdd2':'#ff5252');
-            const y=mY(hh),x=idxToX(i);ctx.fillRect(x-hw/2,Math.min(y,y0),hw,Math.max(1,Math.abs(y-y0)));hitR(x-hw/2,Math.min(y,y0),x+hw/2,Math.max(y,y0),T,Bt)}
-          poly(I.mc,mY,'#2962ff');poly(I.sg,mY,'#ff6d00')}
+            const y=mY(hh),x=idxToX(i);ctx.fillRect(x-hw/2,Math.min(y,y0),hw,Math.max(1,Math.abs(y-y0)));hitR(x-hw/2,Math.min(y,y0),x+hw/2,Math.max(y,y0),T,Bt,`MACD 히스토그램 ${hh.toFixed(1)}`,hh>=0?'#26a69a':'#ff5252')}
+          poly(I.mc,mY,'#2962ff',1,i=>`MACD · ${I.mc[i]!=null?I.mc[i].toFixed(1):'—'}`);poly(I.sg,mY,'#ff6d00',1,i=>`시그널 · ${I.sg[i]!=null?I.sg[i].toFixed(1):'—'}`)}
         ctx.restore();
         ctx.fillStyle=AXT;const ms=niceStep((mx-mn)*30/Math.max(20,h-8));for(let v=Math.ceil(mn/ms)*ms;v<mx;v+=ms){const y=mY(v);if(y>T+8&&y<Bt-6)ctx.fillText(String(+v.toFixed(2)),pw+5,y)}
         drawHs('macd',mY,T,Bt);
@@ -1956,7 +1963,7 @@ cv.addEventListener('pointermove',e=>{
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(bAt(e.offsetX,e.offsetY));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
-  if(!P.has(e.pointerId)||!g){if(hov&&!pathOn)draw();if(isMouse(e)&&!P.size&&cv.style.cursor==='crosshair'&&!tlOn&&!pathOn&&serHit(e.offsetX,e.offsetY))cv.style.cursor='pointer';return}
+  if(!P.has(e.pointerId)||!g){if(hov&&!pathOn)draw();if(isMouse(e)&&!P.size&&cv.style.cursor==='crosshair'&&!tlOn&&!pathOn&&HOVN)cv.style.cursor='pointer';return}
   if(g.type==='rpline'){if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<=6)return;g.moved=true;const i=Math.max(0,Math.min(LI(),xToIdx(Math.min(plotW()-1,Math.max(0,e.offsetX)))));if(C[i])rpSel={t:C[i].t};draw();return}   // (12/16) 폰: 세로선 끌기
   P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];
@@ -3137,6 +3144,7 @@ function alCur(){
   alCache={k,r};setTimeout(paintAl,0);return r;   // 진행 중인 마지막 봉은 빼고 마감봉으로만
 }
 const alFbKey=L=>S.inst+'|'+L.key;
+const alNm=(L,fb)=>`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약한 선)':''}${L.tn?` · 닿은 뒤 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`;
 function drawAuto(){
   if(hidK('bAl'))return;const R=alCur();if(!R)return;const pw=plotW(),n=C.length;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
@@ -3148,26 +3156,26 @@ function drawAuto(){
     ctx.fillStyle='#0b0d11cc';ctx.fillRect(tx,ly,tw,14);ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,tx+3,ly+13)};
   // 이탈한 추세선 (16판): 살아 있는 선과 같은 색의 옅은 실선 + 이탈한 자리에 ✕. 이탈한 봉 뒤 10봉까지만
   for(const q of R.brk||[]){const col=q.up?ALC.up:ALC.dn,sl=(q.b.p-q.a.p)/(q.b.i-q.a.i),xe=Math.min(n-2,q.j+ALD.bkExt);
-    ctx.globalAlpha=.3;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(q.a.i),pToY(q.a.p));ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();
+    ctx.globalAlpha=.3;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(q.a.i),pToY(q.a.p));ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();hitL([idxToX(q.a.i),idxToX(xe)],[pToY(q.a.p),pToY(q.a.p+sl*(xe-q.a.i))],PT(),PB(),`이탈한 ${q.up?'상승':'하락'} 추세선`,col);
     ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
   // 급한 추세선 (12/15): 살아 있는 선 = 가는 실선 + 첫 점에 작은 점(지금 봉 8봉 뒤까지), 이탈한 선 = 옅은 실선 + 이탈한 자리에 ✕ (이탈 뒤 10봉까지)
   for(const q of R.stp||[]){const col=q.up?ALC.up:ALC.dn,sl=(q.b.p-q.a.p)/(q.b.i-q.a.i),dead=q.j>=0,xe=dead?Math.min(n-2,q.j+ALD.bkExt):n+7,x0=idxToX(q.a.i),y0=pToY(q.a.p);
-    ctx.globalAlpha=dead?.3:.85;ctx.strokeStyle=col;ctx.lineWidth=dead?2:1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();
+    ctx.globalAlpha=dead?.3:.85;ctx.strokeStyle=col;ctx.lineWidth=dead?2:1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();hitL([x0,idxToX(xe)],[y0,pToY(q.a.p+sl*(xe-q.a.i))],PT(),PB(),`급한 ${q.up?'상승':'하락'} 추세선${dead?' (이탈)':''}`,col);
     if(dead){ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
     else{ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x0,y0,2.2,0,7);ctx.fill();
       if(S.alA.lb!=='off'){ctx.globalAlpha=.8;ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline=q.up?'top':'bottom';ctx.fillText(S.alA.lb==='short'?'급한 선':q.up?'급한 상승 추세선':'급한 하락 추세선',x0,y0+(q.up?5:-5));ctx.textAlign='left'}}}
   // 상위 시간봉 지지·저항 (12~14판): 지금 화면에 보이는 봉들의 고가~저가(위·아래 평소 봉 길이 1배 여유) 안의 것만. 띠를 두 배 두께로 더 진하게 + 테두리
   if(R.htf&&R.htf.length){let vH=-Infinity,vL=Infinity;for(let j=Math.max(0,Math.floor(fiX(0)));j<=Math.min(n-1,Math.ceil(fiX(pw)));j++){vH=Math.max(vH,C[j].h);vL=Math.min(vL,C[j].l)}
     for(const q of R.htf){if(q.p>vH+R.ra||q.p<vL-R.ra)continue;const col=q.up?ALC.dn:ALC.up,hf=(+S.alA.hzT||0.35)*R.ra,y1=pToY(q.p+hf),hh=Math.max(4,pToY(q.p-hf)-y1);
-      ctx.globalAlpha=1-Math.min(95,Math.max(0,(+S.alA.hzA)-12))/100;ctx.fillStyle=col;ctx.fillRect(0,y1,pw,hh);ctx.globalAlpha=.6;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(-2,y1+.5,pw+4,hh-1);
+      ctx.globalAlpha=1-Math.min(95,Math.max(0,(+S.alA.hzA)-12))/100;ctx.fillStyle=col;ctx.fillRect(0,y1,pw,hh);ctx.globalAlpha=.6;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(-2,y1+.5,pw+4,hh-1);hitR(0,y1,pw,y1+hh,PT(),PB(),`상위 ${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,col,1);
       if(S.alA.lb!=='off')putLb(`${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,pToY(q.p),col)}}
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0)return;   // 👎 받은 선은 숨김
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);
     if(L.k==='h'&&!L.ch&&S.alA.hz!=='dash'){   // 12/14 수평 지지·저항 = 옅은 띠 (트레이딩뷰 자동선 9판과 같음: 두께 평소 봉 길이 0.35배, 투명도 78)
       const pv=alV(L,i0),hf=(+S.alA.hzT||0.35)*(R.ra||0)/2,y1=pToY(pv+hf),y2=pToY(pv-hf),hh=Math.max(3,y2-y1),yc=(y1+y2)/2;
-      {const a=1-Math.min(95,Math.max(0,+S.alA.hzA))/100;ctx.globalAlpha=L.weak?a*0.55:a}ctx.fillStyle=col;ctx.fillRect(x0,yc-hh/2,pw-x0,hh)}
+      {const a=1-Math.min(95,Math.max(0,+S.alA.hzA))/100;ctx.globalAlpha=L.weak?a*0.55:a}ctx.fillStyle=col;ctx.fillRect(x0,yc-hh/2,pw-x0,hh);hitR(x0,yc-Math.max(hh,6)/2,pw,yc+Math.max(hh,6)/2,PT(),PB(),alNm(L,fb),col,1)}
     else{ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
-    ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([])}
+    ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);hitL([x0,pw],[pToY(alV(L,i0)),pToY(alV(L,fe))],PT(),PB(),alNm(L,fb),col)}
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
     if(S.alA.lb==='off')return;   // 이름표 숨김 (선만)
     putLb(S.alA.lb==='short'?`${L.nm} ${fp(rt(alV(L,C.length-2)))}`:`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,pToY(alV(L,fe)),col)});
