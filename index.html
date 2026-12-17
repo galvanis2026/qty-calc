@@ -2683,10 +2683,12 @@ function cvWhy2(x){const w=x.w;if(!w)return'';const [pb,dp,tch,emd,nab,cp,rab,le
     ④ ${st}<br>
     · 손절폭 평소 봉 ${f(rab)}배 · 위험 ${x.rp.toFixed(2)}%<br>
     <span style="opacity:.8">카드 2번을 숫자로 옮긴 규칙 — 숫자는 Claude가 정한 값 · 진입 신호 아님</span></div>`}
+// (12/17 15:14 형: 재생으로 뒤를 본 뒤 왜 틀렸는지 내 생각을 적는 칸) 복기 칩 + 메모. 칩은 Claude가 붙인 이름
+const CVRV=[['p','판단 맞음'],['m','판단 틀림'],['m','맥락 놓침'],['m','신호봉 착각'],['m','추세 착각'],['m','조급함 (FOMO)'],['p','규칙보다 내가 나음'],['m','규칙이 나음']];
 const cvRes=(x,d)=>d.m==='s'?x.r1:d.m==='w'?x.r2:null;
 // (12/17 12:32 형: "밖에서 핸드폰으로도 할 수 있게 기기 간 통합") 연결 코드 하나로 기기끼리 판단 기록을 서버(/hm/cv)에서 합침 — 자리마다 나중에 고른 것
 const cvSrv=()=>(S.srv||'https://15-165-81-116.sslip.io').replace(/\/$/,'');CV.sy={t:0,err:'',busy:false,again:false};
-function cvMerge(a,b){const o={...a};let ch=0;for(const k in b){const v=b[k];if(!v||typeof v!=='object')continue;if(!o[k]||(v.at||0)>(o[k].at||0)){o[k]=v;ch++}}return[o,ch]}
+function cvMerge(a,b){const o={...a};let ch=0;for(const k in b){const v=b[k];if(!v||typeof v!=='object')continue;if(!o[k]||Math.max(v.at||0,v.ra||0)>Math.max(o[k].at||0,o[k].ra||0)){o[k]=v;ch++}}return[o,ch]}   // ra = 복기 메모를 고친 시각
 async function cvSync(){const c=S.cv.sc;if(!c)return;if(CV.sy.busy){CV.sy.again=true;return}CV.sy.busy=true;
   try{const r=await fetch(cvSrv()+'/hm/cv?c='+encodeURIComponent(c),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:S.cv.d}),cache:'no-store'});if(!r.ok)throw new Error(r.status);
     const j=await r.json(),[m,ch]=cvMerge(S.cv.d,j.d||{});S.cv.d=m;CV.sy.t=Date.now();CV.sy.err='';if(ch)save()}catch(e){CV.sy.err=String(e.message||e)}
@@ -2701,6 +2703,8 @@ function cvStat(){const D=CV.d||[],a={s:[],w:[],o:[],0:[]};for(const x of D){if(
   return `<div class="dim"><b>이 묶음</b> 스캘핑 들어감 ${g(a.s,'r1')}<br>스윙 들어감 ${g(a.w,'r2')}<br>${a.o.length?`목표 안 정한 들어감(전 기록) ${both(a.o)}<br>`:''}안 들어감 — 규칙대로 했다면 ${both(a[0])}<br><b>형 판단대로 합계</b> ${my.length?`${my.length}번 · 평균 ${cvR(my.reduce((s,v)=>s+v,0)/my.length)} · 합 ${cvR(my.reduce((s,v)=>s+v,0))}`:'—'}</div>`}
 const cvR=v=>{const t=v.toFixed(2);return(t==='-0.00'?'0.00':(v>0?'+':'')+t)+'R'};
 function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick);b.hidden=!show;$('rpCv').classList.toggle('on',CV.open);if(!show)return;
+  if(document.activeElement&&document.activeElement.id==='cvRv'&&CV.cur&&b.dataset.k===cvKey(CV.cur))return;   // 복기 메모를 쓰는 중엔 패널을 다시 그리지 않음 (재생 중에도 글자가 안 끊기게)
+  b.dataset.k=CV.cur?cvKey(CV.cur):'';
   if(rpNar()){if(b.previousElementSibling!==$('rpb'))$('rpb').after(b);b.classList.add('nar')}else{if(b.parentNode!==$('fig'))$('fig').appendChild(b);b.classList.remove('nar')}   // 폰·좁은 창: 차트를 가리지 않게 리플레이 막대 바로 아래 줄로
   const x=CV.cur&&cvIn(CV.cur)?CV.cur:null,dd=x&&S.cv.d[cvKey(x)],pr=cvG()==='p',nTot=CV.d?CV.d.filter(cvIn).length:0,nDone=CV.d?CV.d.filter(q=>cvIn(q)&&S.cv.d[cvKey(q)]).length:0,fr=cvR;
   // (12/17 11:51 형: "후보 연습 창을 옆으로 치워버리게") 머리줄 끌기 = 차트 위 아무 데나(위치 저장), 머리줄 더블클릭 = 원래 자리, ▁ = 접기(머리줄만)
@@ -2719,7 +2723,11 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
     h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (신호봉 ${x.up?'고점 위':'저점 아래'}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
     if(!dd){const w=cvWhy()?'':'class-dim';h+=`<div class="dim" id="cvH" style="margin-top:4px">① 이유 먼저 (칩이나 한 줄) → ② 고르기</div><div class="cps">${CVRS.map(([c,t],i)=>`<button class="${c}${CV.rs.includes(t)?' on':''}" data-i="${i}">${t}</button>`).join('')}</div><input class="nt" id="cvT" maxlength="120" placeholder="한 줄 이유 (선택)" value="${esc(CV.nt)}">
       <div class="row"><button class="go${w?' off':''}" id="cvS" title="1R 목표">스캘핑 (1R)</button><button class="go${w?' off':''}" id="cvW" title="2R 목표">스윙 (2R)</button><button class="no${w?' off':''}" id="cvN">안 들어감</button></div>`}
-    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span>${cvWhy2(x)}</div>`}
+    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span>${cvWhy2(x)}</div>
+      <div class="res"><b>내 복기</b> <span class="dim">— 재생으로 뒤를 보고, 왜 맞았는지·틀렸는지 내 생각</span>
+        <div class="cps">${CVRV.map(([c,t],i)=>`<button class="${c}${(dd.rc||[]).includes(t)?' on':''}" data-r="${i}">${t}</button>`).join('')}</div>
+        <textarea id="cvRv" rows="3" maxlength="600" placeholder="예: 추세는 맞았는데 신호봉이 약했다 / 위에 저항을 못 봤다" style="width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:5px 7px;font-size:12px;resize:vertical">${esc(dd.rv||'')}</textarea>
+        <div class="dim" id="cvRvS">${dd.ra?'저장됨 '+new Date(dd.ra).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'쓰면 바로 저장돼요'}</div></div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
   {const sc=S.cv.sc,y=CV.sy,ag=y.t?Math.round((Date.now()-y.t)/1000):null;
    h+=`<div class="dim" style="margin-top:6px;border-top:1px solid #2a2e39;padding-top:5px">기기 합치기: ${sc?`코드 <b style="color:#e9ecf1;user-select:all">${sc}</b> · ${y.busy?'합치는 중…':y.err?`<span style="color:#ff8a80">안 됨 (${esc(y.err)})</span>`:ag!=null?`합침 (${ag<60?ag+'초':Math.round(ag/60)+'분'} 전)`:'아직'}`:'꺼짐 — 탭·폰 기록을 하나로 모으려면 한 기기에서 새 코드, 다른 기기에서 그 코드 넣기'}</div>
@@ -2730,8 +2738,11 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
   if($('cvSy'))$('cvSy').onclick=()=>cvSync();if($('cvSo'))$('cvSo').onclick=()=>{if(!confirm('이 기기의 합치기를 끌까요? (이 기기 기록과 서버 기록은 그대로 남아요)'))return;delete S.cv.sc;save();cvPaint()};
   cvWire(b);$('cvF').onchange=e=>{S.cv.f=e.target.value;save();CV.cur=null;cvPaint();draw()};$('cvG').onclick=()=>cvNext();
   const upd=()=>{const w=!cvWhy();for(const id of['cvS','cvW','cvN'])if($(id))$(id).classList.toggle('off',w)};
-  b.querySelectorAll('.cps button').forEach(e=>e.onclick=()=>{const t=CVRS[+e.dataset.i][1],k=CV.rs.indexOf(t);if(k<0)CV.rs.push(t);else CV.rs.splice(k,1);e.classList.toggle('on',k<0);upd()});
+  b.querySelectorAll('.cps button[data-i]').forEach(e=>e.onclick=()=>{const t=CVRS[+e.dataset.i][1],k=CV.rs.indexOf(t);if(k<0)CV.rs.push(t);else CV.rs.splice(k,1);e.classList.toggle('on',k<0);upd()});
   if($('cvT')){const tt=$('cvT'),sy=()=>{CV.nt=tt.value;upd()};for(const ev of['input','change','keyup','compositionend'])tt.addEventListener(ev,sy);$('cvT').onkeydown=e=>e.stopPropagation()}   // 글자 입력이 차트 단축키로 새지 않게
+  {const ta=$('cvRv'),dk=CV.cur&&S.cv.d[cvKey(CV.cur)];if(ta&&dk){let tm=null;const put=()=>{dk.rv=ta.value.slice(0,600);dk.ra=Date.now();save();const st=$('cvRvS');if(st)st.textContent='저장됨 '+new Date(dk.ra).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});clearTimeout(tm);tm=setTimeout(()=>{if(S.cv.sc)cvSync()},2000)};
+    ta.addEventListener('input',put);ta.addEventListener('compositionend',put);ta.addEventListener('keydown',e=>e.stopPropagation());ta.addEventListener('blur',put);
+    b.querySelectorAll('.cps button[data-r]').forEach(e=>e.onclick=()=>{const t=CVRV[+e.dataset.r][1],a=dk.rc||(dk.rc=[]),k=a.indexOf(t);k<0?a.push(t):a.splice(k,1);e.classList.toggle('on',k<0);dk.ra=Date.now();save();if(S.cv.sc)cvSync()})}}
   if($('cvS'))$('cvS').onclick=()=>cvDecide(1,'s');if($('cvW'))$('cvW').onclick=()=>cvDecide(1,'w');if($('cvN'))$('cvN').onclick=()=>cvDecide(0)}
 function cvPlace(){const b=$('cvb'),f=$('fig');if(!b||b.hidden||b.classList.contains('nar')){if(b){b.style.left=b.style.top='';b.style.right=''}return}
   const q=S.cv.pos;if(!q){b.style.left=b.style.top=b.style.right='';return}
