@@ -872,21 +872,28 @@ async function flLoad(){
   if(ok||FL.err)draw()}
 // 1분 기록으로 봉 하나 (지난 분이 다 온전하고 시작·끝 OI가 있을 때만 ok)
 function flF1(t,bm,now){let b=0,s=0,ll=0,ls=0,oe=null,n=0,ok=true;
-  for(let q=t;q<t+bm&&q<=now;q+=6e4){const r=FL.m1.get(q);if(!r||r.b==null){ok=false;if(!r)continue}else{b+=r.b;s+=r.s}ll+=r.ll;ls+=r.ls;if(r.oe!=null)oe=r.oe;n++}
-  const p=FL.m1.get(t-6e4),oi=p&&p.oe!=null?p.oe:null;return{t,oi,oe,b:ok&&n?b:null,s:ok&&n?s:null,ll,ls,ok:ok&&n>0&&oi!=null&&oe!=null}}
+  for(let q=t;q<t+bm&&q<=now;q+=6e4){const r=FL.m1.get(q);if(!r||r.b==null){ok=false;if(!r)continue}else{b+=r.b;s+=r.s}ll+=r.ll;ls+=r.ls;if(r.oe!=null&&!FLB.b1.has(q))oe=r.oe;n++}
+  const p=FL.m1.get(t-6e4),oi=p&&p.oe!=null&&!FLB.b1.has(t-6e4)?p.oe:null;return{t,oi,oe,b:ok&&n?b:null,s:ok&&n?s:null,ll,ls,ok:ok&&n>0&&oi!=null&&oe!=null}}
 // 차트 봉 길이로 묶음: Map t → {oi(봉 시작 OI), oe(봉 끝 OI), b, s, d(델타), x(ΔOI), cv(CVD, 한국 09:00부터)}. E = 지금(리플레이면 그 시각)
+// (12/17 형 캡처: 포지션 흐름에 −3만·+3만 가짜 막대) OKX가 가끔 OI 0을 줘서 합산 OI가 바이낸스만큼 뚝 떨어졌다 돌아옴 → 혼자 튄 OI 값은 버림
+// 앞뒤 값끼리는 3% 안인데 그 값만 앞뒤 둘 다와 8% 넘게 다르면 튄 것. 서버도 12/17부터 0을 안 받지만, 이미 받아 둔 값·지난 기록용
+function flSpikes(L,key){const v=L.filter(r=>r[key]!=null&&r[key]>0),bad=new Set();for(const r of L)if(r[key]!=null&&!(r[key]>0))bad.add(r.t);
+  for(let i=1;i<v.length-1;i++){const a=v[i-1][key],x=v[i][key],c=v[i+1][key];if(Math.abs(c-a)/a<.03&&Math.abs(x-a)/a>.08&&Math.abs(x-c)/c>.08)bad.add(v[i].t)}
+  if(v.length>1){const n=v.length,a=v[n-2][key],x=v[n-1][key];if(Math.abs(x-a)/a>.15)bad.add(v[n-1].t)}return bad}
+let FLB={k:-1,b5:new Set(),b1:new Set()};
+function flBad(){if(FLB.k===FL.ver)return FLB;FLB={k:FL.ver,b5:flSpikes(FL.a5,'oi'),b1:flSpikes([...FL.m1.values()].sort((a,b)=>a.t-b.t),'oe')};return FLB}
 function flRows(bm,E){
-  const k=FL.ver+'|'+bm+'|'+(RP?E:0);if(FLR.k===k)return FLR.m;
+  const k=FL.ver+'|'+bm+'|'+(RP?E:0);if(FLR.k===k)return FLR.m;const FB=flBad();
   const m=new Map(),oiAt=new Map(),per=bm/3e5;
   if(bm>=3e5){
-    for(const r of FL.a5){if(r.t>E)break;if(r.oi!=null)oiAt.set(r.t,r.oi);if(RP&&r.t+3e5>E)continue;   // 리플레이: 끝난 5분만
+    for(const r of FL.a5){if(r.t>E)break;if(r.oi!=null&&!FB.b5.has(r.t))oiAt.set(r.t,r.oi);if(RP&&r.t+3e5>E)continue;   // 리플레이: 끝난 5분만
       const t=Math.floor(r.t/bm)*bm;let o=m.get(t);if(!o){o={t,oi:null,oe:null,b:null,s:null,ll:0,ls:0,nb:0};m.set(t,o)}
-      if(r.t===t)o.oi=r.oi;
+      if(r.t===t)o.oi=FB.b5.has(r.t)?null:r.oi;
       if(r.b!=null&&r.b+r.s>0){o.b=(o.b||0)+r.b;o.s=(o.s||0)+r.s;o.nb++}}
     for(const o of m.values()){const z=o.t+bm;o.oe=oiAt.has(z)?oiAt.get(z):(z>E&&!RP?FL.live:null);if(z<=E&&o.nb<per)o.b=o.s=null}   // 끝난 봉인데 5분 기록이 빠졌으면 델타 없음
     if(!RP&&FL.m1.size){let t0=Infinity;for(const t of FL.m1.keys())if(t<t0)t0=t;
       for(let t=Math.ceil(t0/bm)*bm;t<=E;t+=bm){const a=flF1(t,bm,E),r=m.get(t);if(a.ok)m.set(t,a);else if(r){r.ll=a.ll;r.ls=a.ls}}}
-  }else if(!RP){for(const r of FL.m1.values()){const p=FL.m1.get(r.t-6e4);m.set(r.t,{t:r.t,oi:p&&p.oe!=null?p.oe:null,oe:r.oe,b:r.b,s:r.s,ll:r.ll,ls:r.ls})}}
+  }else if(!RP){for(const r of FL.m1.values()){const p=FL.m1.get(r.t-6e4);m.set(r.t,{t:r.t,oi:p&&p.oe!=null&&!FB.b1.has(p.t)?p.oe:null,oe:FB.b1.has(r.t)?null:r.oe,b:r.b,s:r.s,ll:r.ll,ls:r.ls})}}
   const A=[...m.values()].sort((a,b)=>a.t-b.t);let day=null,cv=0;
   for(const o of A){o.d=o.b!=null&&o.s!=null?o.b-o.s:null;o.x=o.oi!=null&&o.oe!=null?o.oe-o.oi:null;const dy=Math.floor(o.t/864e5);if(dy!==day){day=dy;cv=0}if(o.d!=null){cv+=o.d;o.cv=cv}else o.cv=null}
   FLR={k,m,A};return m}
