@@ -3932,7 +3932,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
    Claude가 정한 값(강의에 숫자 없음): 돌파 지점 = 좌우 3봉 고점·저점, 최소 갭 0.1배, 추세봉 몸통 50%, MAG 20봉·70%, 최대 8개, 200봉
    하지 않는 것: 측정 갭·소진 갭 단정, 진입 신호, 알림 */
 S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',bw:'1',bwx:'0',...(S.gap||{})};
-const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,keepN:200};
+const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,maxMic:4,keepN:200,keepB:100};   // (12/17 형) maxMic·keepB는 Claude가 정한 값: 마이크로 갭은 따로 4칸, 돌파·몸통 갭은 생긴 지 100봉 안의 것만
 let gapCache={k:'',r:null};
 function gapCalc(cc){
   const P=GAPP,N=cc.length;if(N<60)return null;const H=cc.map(x=>x.h),L=cc.map(x=>x.l),Cl=cc.map(x=>x.c),O=cc.map(x=>x.o),f=v=>comma(fx(v));
@@ -3946,7 +3946,7 @@ function gapCalc(cc){
     const p=i-P.pvN;if(p>=P.pvN){let isH=true,isL=true;for(let j=p-P.pvN;j<=i;j++){if(j===p)continue;if(j<p?H[j]>=H[p]:H[j]>H[p])isH=false;if(j<p?L[j]<=L[p]:L[j]<L[p])isL=false}
       if(isH){lPH=H[p];lPHi=p;lPHb=bT(p);uPH=false}if(isL){lPL=L[p];lPLi=p;lPLb=bB(p);uPL=false}}
     const tol=P.minG*RA[i];
-    gaps=gaps.filter(g=>{if(g.born>=i)return true;const up=g.dir>0;if(i-g.t0>P.keepN)return false;
+    gaps=gaps.filter(g=>{if(g.born>=i)return true;const up=g.dir>0;if(i-g.t0>(g.kind===0?P.keepN:P.keepB))return false;
       g.far=up?Math.min(g.far,L[i]):Math.max(g.far,H[i]);g.bFar=up?Math.min(g.bFar,bB(i)):Math.max(g.bFar,bT(i));
       const tail=up?g.far<=g.edge:g.far>=g.edge,body=up?g.bFar<=g.bEdge:g.bFar>=g.bEdge;
       if(g.kind===0)return!tail;if(body)return false;if(tail)g.st=1;return true});
@@ -3954,7 +3954,8 @@ function gapCalc(cc){
     if(S.gap.bp==='1'&&!uPL&&Cl[i]<O[i]&&Cl[i]<lPL-tol){let lg=H[i];for(let j=Math.max(lPLi,i-300);j<=i;j++)lg=Math.max(lg,H[j]);gaps.push({dir:-1,kind:2,st:0,edge:lPL,bEdge:lPLb,far:Cl[i],bFar:Cl[i],leg:lg,t0:lPLi,born:i,big:big(i)});uPL=true}
     if(S.gap.mic==='1'&&i>=2){if(trend(i-1,true)&&L[i]>H[i-2]+tol)gaps.push({dir:1,kind:0,st:0,edge:H[i-2],bEdge:H[i-2],far:L[i],bFar:L[i],leg:null,t0:i-2,born:i,big:big(i-1)});
       if(trend(i-1,false)&&H[i]<L[i-2]-tol)gaps.push({dir:-1,kind:0,st:0,edge:L[i-2],bEdge:L[i-2],far:H[i],bFar:H[i],leg:null,t0:i-2,born:i,big:big(i-1)})}
-    while(gaps.length>P.maxShow)gaps.shift();
+    // (12/17) 칸을 따로 — 전에는 8칸을 같이 써서 마이크로 갭을 켜면 오래된 돌파 갭이 밀려나고, 끄면 다시 나타났음
+    for(const[kd,mx]of[[0,P.maxMic],[2,P.maxShow]]){let c=gaps.filter(g=>g.kind===kd).length;while(c>mx){gaps.splice(gaps.findIndex(g=>g.kind===kd),1);c--}}
     const e=EM[i];if(S.gap.mag==='1'&&e!=null&&i>P.magN){const ok=(bs)=>bs===null?true:bs>=P.magN;
       if(H[i]<e&&ok(bsBelow)&&upS[i-1]>=.7)mags.push({i,dir:1});if(L[i]>e&&ok(bsAbove)&&dnS[i-1]>=.7)mags.push({i,dir:-1})}
     if(e!=null){bsBelow=H[i]<e?0:bsBelow===null?null:bsBelow+1;bsAbove=L[i]>e?0:bsAbove===null?null:bsAbove+1}
