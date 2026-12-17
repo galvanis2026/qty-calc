@@ -2632,7 +2632,7 @@ let CV={d:null,load:null,cur:null,open:false,rs:[],nt:''};S.cv={f:'n',d:{},...(S
 const CVF={n:['p','종류별 · 좁음 (H1·H2)'],m2:['p','종류별 · 보통 H2'],g20:['p','종류별 · 20 갭 바'],mo:['p','종류별 · 보통 H1·H3·H4'],w:['p','종류별 · 넓음'],card:['b','섞어서 시험 · 카드 자리'],all:['b','섞어서 시험 · 전체 (H1~H4)']},CVST={n:'좁음',m:'보통',w:'넓음',o:'기타'};
 if(!CVF[S.cv.f])S.cv.f='n';for(const k of Object.keys(S.cv.d))if(!k.includes('|')){S.cv.d['b|'+k]=S.cv.d[k];delete S.cv.d[k]}
 const cvG=()=>CVF[S.cv.f][0],cvKey=x=>cvG()+'|'+x.k,cvSt=x=>`${x.up?'H':'L'}${x.H} · ${CVST[x.st]}${x.g20?' · 20 갭 바':''}`;
-async function cvData(){if(CV.d)return CV.d;if(!CV.load)CV.load=fetch('bt/cand-trend-pb.json?v=1').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>CV.d=j.rows.map(r=>({t:r[0],up:!!r[1],H:r[2],st:r[3],g20:!!r[4],card:!!r[5],e:r[6],sp:r[7],r1:r[8],r2:r[9],rp:r[10],k:r[0]+'_'+r[1]}))).catch(e=>{CV.load=null;throw e});return CV.load}
+async function cvData(){if(CV.d)return CV.d;if(!CV.load)CV.load=fetch('bt/cand-trend-pb.json?v=2').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>CV.d=j.rows.map(r=>({t:r[0],up:!!r[1],H:r[2],st:r[3],g20:!!r[4],card:!!r[5],e:r[6],sp:r[7],r1:r[8],r2:r[9],rp:r[10],k:r[0]+'_'+r[1],x1:r[11]?{k:r[11],t:r[12],p:r[13]}:null,x2:r[14]?{k:r[14],t:r[15],p:r[16]}:null}))).catch(e=>{CV.load=null;throw e});return CV.load}
 const cvIn=x=>{const f=S.cv.f;return f==='all'||(f==='card'?x.card:f==='n'?x.st==='n':f==='m2'?x.st==='m'&&x.H===2:f==='g20'?x.st==='m'&&x.g20:f==='mo'?x.st==='m'&&x.H!==2:f==='w'?x.st==='w':false)};
 async function cvNext(){
   if(S.inst!=='BTC-USDT-SWAP'||S.bar!=='5m'){rpSay('후보는 BTC 5분봉 차트에서 열어요');return}
@@ -2643,6 +2643,8 @@ async function cvNext(){
 // (12/17 11:45 형: "이유는 들어가기 전에 써야 정상") 이유(칩 또는 한 줄)를 먼저 적어야 판단 버튼이 눌림. 칩은 형이 고르는 이유 이름일 뿐, 규칙 아님
 const CVRS=[['p','강한 추세'],['p','강한 신호봉'],['p','이평선 지지'],['p','20 갭 바'],['p','두 번째 시도'],['m','신호봉 약함'],['m','겹침 많음'],['m','추세 약함'],['m','목표 앞 막힘'],['m','손절 좁음'],['m','클라이맥스 뒤']];
 const cvWhy=()=>CV.rs.length>0||CV.nt.trim().length>0;
+// (12/17 12:00 형 "그래") 결과마다 어떻게 끝났는지 + 재생 때 차트에 끝난 자리 표시
+const CVK={t:'목표 도달',s:'손절',x:'시간 초과 종가',m:'4시간 보유 끝 종가'},cvEx=(x,q)=>{if(!q)return'';const d=new Date(q.t),nb=Math.round((q.t-x.t)/3e5);return ` <span class="dim">(${CVK[q.k]} · ${nb?`진입 ${nb}봉 뒤 `:'진입봉 '}${pad2(d.getHours())}:${pad2(d.getMinutes())})</span>`};
 const cvRes=(x,d)=>d.m==='s'?x.r1:d.m==='w'?x.r2:null;
 function cvDecide(v,m){const x=CV.cur;if(!x||S.cv.d[cvKey(x)])return;const t=$('cvT');if(t)CV.nt=t.value;if(!cvWhy()){const hn=$('cvH');if(hn){hn.style.color='#ffb74d';hn.textContent='⚠ 이유를 먼저 적어요 (칩을 누르거나 한 줄)'}return}S.cv.d[cvKey(x)]={e:v,...(m?{m}:{}),...(CV.rs.length?{r:[...CV.rs]}:{}),...(CV.nt.trim()?{n:CV.nt.trim().slice(0,120)}:{}),at:Date.now(),f:S.cv.f};save();cvPaint();draw()}
 function cvStat(){const D=CV.d||[],a={s:[],w:[],o:[],0:[]};for(const x of D){if(!cvIn(x))continue;const d=S.cv.d[cvKey(x)];if(d)a[!d.e?0:d.m||'o'].push(x)}   // 지금 고른 묶음 안에서만
@@ -2665,7 +2667,7 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
     h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (신호봉 ${x.up?'고점 위':'저점 아래'}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
     if(!dd){const w=cvWhy()?'':'class-dim';h+=`<div class="dim" id="cvH" style="margin-top:4px">① 이유 먼저 (칩이나 한 줄) → ② 고르기</div><div class="cps">${CVRS.map(([c,t],i)=>`<button class="${c}${CV.rs.includes(t)?' on':''}" data-i="${i}">${t}</button>`).join('')}</div><input class="nt" id="cvT" maxlength="120" placeholder="한 줄 이유 (선택)" value="${esc(CV.nt)}">
       <div class="row"><button class="go${w?' off':''}" id="cvS" title="1R 목표">스캘핑 (1R)</button><button class="go${w?' off':''}" id="cvW" title="2R 목표">스윙 (2R)</button><button class="no${w?' off':''}" id="cvN">안 들어감</button></div>`}
-    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후: 1R 목표 <b>${fr(x.r1)}</b> · 2R 목표 <b>${fr(x.r2)}</b><br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span></div>`}
+    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span></div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
   b.innerHTML=h;
   cvWire(b);$('cvF').onchange=e=>{S.cv.f=e.target.value;save();CV.cur=null;cvPaint();draw()};$('cvG').onclick=()=>cvNext();
@@ -2687,6 +2689,13 @@ function cvWire(b){$('cvX').onclick=()=>{CV.open=false;cvPaint();draw()};$('cvM'
 function cvDraw(){const x=CV.cur;if(!x||!RP||!CV.open)return;const i=tToIdx(x.t-3e5);if(!(i>=0&&C[i]&&C[i].t===x.t-3e5))return;
   const pw=plotW(),x0=idxToX(i),T=PT(),B=PB();ctx.save();ctx.beginPath();ctx.rect(0,T,pw,B-T);ctx.clip();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
   for(const[p,c,t]of[[x.e,'#5b9cf5','진입 '+comma(x.e)],[x.sp,'#ff5252','손절 '+comma(x.sp)]]){const y=Math.round(pToY(p))+.5;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x0-barW,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText(t,Math.min(pw-110,x0+barW*2),y-8)}
+  const dd=S.cv.d[cvKey(x)];
+  if(dd){const rk=Math.abs(x.e-x.sp),sg=x.up?1:-1;ctx.lineWidth=1;
+    for(const[m,c]of[[1,'#4cc38a'],[2,'#2fa36b']]){const p=x.e+sg*m*rk,y=Math.round(pToY(p))+.5;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText(`${m}R 목표 `+comma(+p.toFixed(1)),Math.min(pw-110,x0+barW*2),y-8)}
+    ctx.setLineDash([]);const E=RP.T,mk=[];for(const[q,nm]of[[x.x1,'1R'],[x.x2,'2R']]){if(!q||E<q.t+3e5)continue;const o=mk.find(z=>z.q.t===q.t&&z.q.p===q.p);if(o)o.nm+='·'+nm;else mk.push({q,nm})}
+    for(const{q,nm}of mk){const j=tToIdx(q.t);if(!(j>=0&&C[j]&&C[j].t===q.t))continue;const xx=idxToX(j),yy=pToY(q.p),c=q.k==='t'?'#4cc38a':q.k==='s'?'#ff5252':'#f5a623';
+      ctx.fillStyle=c;ctx.strokeStyle='#0b0e13';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(xx,yy,5,0,7);ctx.fill();ctx.stroke();
+      const tx=`${nm} 끝 · ${CVK[q.k]}`,tw=ctx.measureText(tx).width+10,lx=Math.min(pw-tw-2,xx+8),ly=yy+(q.k==='s'?(x.up?14:-14):(x.up?-14:14));ctx.fillStyle='#11141ae6';ctx.fillRect(lx,ly-9,tw,18);ctx.fillStyle=c;ctx.fillText(tx,lx+5,ly)}}
   ctx.setLineDash([]);ctx.fillStyle='#f5a623';const y=x.up?pToY(C[i].l)+10:pToY(C[i].h)-10;ctx.beginPath();if(x.up){ctx.moveTo(x0,y-5);ctx.lineTo(x0-5,y+4);ctx.lineTo(x0+5,y+4)}else{ctx.moveTo(x0,y+5);ctx.lineTo(x0-5,y-4);ctx.lineTo(x0+5,y-4)}ctx.fill();ctx.restore()}
 addEventListener('resize',()=>{try{cvPlace()}catch(e){}});
 $('rpCv').onclick=()=>{$('rpCv').blur();CV.open=!CV.open;cvPaint();if(CV.open&&!CV.cur)cvData().then(()=>cvPaint()).catch(()=>{});draw()};
