@@ -766,9 +766,8 @@ function draw(){
   if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');}
   if(!HIDE.d){drawPaths();drawTLs()}
   try{drawAuto()}catch(e){}
-  try{drawCnt()}catch(e){}
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;LBA.clear();try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  PATLB=[];patTop=null;LBA.clear();try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}
@@ -1101,7 +1100,7 @@ function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
   const k=h.k;if(h.b==='help'){flHelp();return}
-  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^(fl|rk)\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
+  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^(fl|rk|hl)\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
   if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
@@ -3251,6 +3250,11 @@ function paintAl(){
    · 후보(H2?) = 방금 마감한 봉 — 다음 봉이 이 봉을 넘으면 번호가 됨. 진입 신호 아님, 어느 쪽을 셀지는 맥락을 보고 직접 고름. 알림 없음 */
 S.cnt={side:'off',adv:'1',full:false,...(S.cnt||{})};
 const CNTC={H:'#26a69a',L:'#ef5350'},CNT_REF=20,CNT_MAX=4;
+// (12/17 형) H·L 번호를 끌어서 옮길 수 있게 하면서 이름표 설명도 붙임 — 번호만 보고는 왜 거기 붙었는지 알기 어려워서
+const cntEx=(t,mode,hm)=>{const u=hm?'직전 봉 고점을 넘은':'직전 봉 저점을 깬',v=hm?'이 봉의 고점을 넘으면':'이 봉의 저점을 깨면';
+  return mode==='cand'?t+' — 방금 마감한 봉이 후보 · 다음 봉이 '+v+' 번호가 됨 (아직 확정 아님)\n진입 신호 아님 — 신호봉과 맥락은 직접 확인'
+    :/중단/.test(t)?t+' — '+CNT_MAX+'번까지만 셈 · 여기부터는 번호를 붙이지 않음 (되돌림이 너무 길어짐)'
+    :t+' — 되돌림에서 '+t.slice(1)+'번째로 '+u+' 신호봉 (브룩스 9강)\n지금 진행 중인 되돌림 하나만 셈 · 번호는 진입 신호가 아님 — 신호봉과 맥락은 직접 확인';};
 function cntCalc(c){
   const n=c.length;if(n<CNT_REF+5)return null;
   let topBar=-1,topP=null,botBar=-1,botP=null,tHB=-1,tHN=0,tLB=-1,tLN=0;
@@ -4281,16 +4285,20 @@ function drawCnt(){
   for(const o of[S.cnt.side!=='dn'?R.H:null,S.cnt.side!=='up'?R.L:null]){if(!o)continue;
     const hm=o.hm,col=hm?CNTC.H:CNTC.L,nm=hm?'H':'L',dir=hm?1:-1;   // H는 봉 아래, L은 봉 위
     const at=(i,gap)=>pToY(hm?C[i].l:C[i].h)+dir*gap;
-    const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,17);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8;
-      if(mode==='txt'){ctx.fillStyle=col;ctx.fillText(t,x,y);return}
+    // (12/17 형) 번호가 캔들을 가려서 — 다른 이름표처럼 끌어서 옮길 수 있게. 옮기면 센 봉까지 지시선이 따라가고, 두 번 누르면 제자리
+    const tag=(i,t,mode)=>{const x=idxToX(i),y=at(i,17);ctx.font='bold 12px system-ui';const w=ctx.measureText(t).width+8,hh=18;
+      const key='hl|'+C[i].t+'|'+t.replace(/\s/g,''),ay=pToY(hm?C[i].l:C[i].h);let bx=x-w/2,by=y-9;
+      [bx,by]=lbMv(key,key,bx,by,w,hh,x,ay,col);const cx=bx+w/2,cy=by+9;
+      PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:cntEx(t,mode,hm),c:col});
+      if(mode==='txt'){ctx.fillStyle=col;ctx.fillText(t,cx,cy);return}
       // (12/15 형) 진행 중 H·L 상자 바탕을 반투명으로 — 밑의 캔들 꼬리가 보이게. 테두리로 상자 모양은 남기고, 글자는 그림자로 또렷하게
-      const bg=mode==='stop'?'#787b86':col;ctx.globalAlpha=mode==='cand'?0.3:0.42;ctx.fillStyle=bg;ctx.fillRect(x-w/2,y-9,w,18);
-      ctx.globalAlpha=mode==='cand'?0.7:0.9;ctx.strokeStyle=bg;ctx.lineWidth=1;ctx.strokeRect(x-w/2+.5,y-8.5,w-1,17);ctx.globalAlpha=1;
-      ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillText(t,x,y);ctx.shadowBlur=0;ctx.shadowColor='transparent'};
+      const bg=mode==='stop'?'#787b86':col;ctx.globalAlpha=mode==='cand'?0.3:0.42;ctx.fillStyle=bg;ctx.fillRect(bx,by,w,hh);
+      ctx.globalAlpha=mode==='cand'?0.7:0.9;ctx.strokeStyle=bg;ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,w-1,hh-1);ctx.globalAlpha=1;
+      ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillText(t,cx,cy);ctx.shadowBlur=0;ctx.shadowColor='transparent'};
     {const s=o.start,x=idxToX(s),y=pToY(hm?C[s].h:C[s].l)-dir*5;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}   // 세기 시작한 고점·저점
     const m=o.nums.length;o.nums.forEach((q,j)=>{const near=o.cand&&(Math.abs(q.i-o.cand.i)<=1||Math.abs(idxToX(q.i)-idxToX(o.cand.i))<44);   // 후보 상자와 화면에서 닿으면 글자만
       if(q.nu>CNT_MAX)tag(q.i,nm+q.nu+' 중단','stop');else tag(q.i,nm+q.nu,j===m-1&&!near?'box':'txt')});
-    if(o.cand){const i=o.cand.i,p=hm?C[i].h:C[i].l,y=pToY(p);tag(i,nm+o.cand.nu+'?','cand');
+    if(o.cand){const i=o.cand.i,p=hm?C[i].h:C[i].l,y=pToY(p);tag(i,nm+o.cand.nu+'?','cand');   // 점선은 센 봉 높이에 그대로 둠 (이름표만 옮겨짐)
       ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(idxToX(i),y);ctx.lineTo(idxToX(i+7),y);ctx.stroke();ctx.setLineDash([])}
   }
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';ctx.globalAlpha=1;
