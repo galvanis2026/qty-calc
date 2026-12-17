@@ -351,7 +351,7 @@ html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:
 body.rp .fig{border-color:#f5a623}body.rp #last{color:#ffc566}
 body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 #rpBtn.on{border-color:#f5a623;color:#ffc566}
-#cvb{position:absolute;top:30px;right:70px;z-index:9;width:280px;background:#11141af2;border:1px solid #f5a623;border-radius:9px;padding:8px 9px;font-size:12.5px;line-height:1.45;color:#e9ecf1}#cvb .ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}#cvb .ch b{flex:1}#cvb .ch{cursor:move;touch-action:none;user-select:none}#cvb.nar .ch{cursor:default}#cvb .cvg{color:#9598a1;font-size:13px;letter-spacing:-2px}#cvb.nar .cvg{display:none}#cvb.fold .ch{margin-bottom:0}#cvb button,#cvb select{height:28px;padding:0 8px;border-radius:6px;border:1px solid #5a4a1a;background:#1b1f27;color:#e9ecf1;font-size:12.5px;font-weight:700}#cvb .row{display:flex;gap:6px;margin:6px 0}#cvb .row button{flex:1}#cvb .go{background:#1d6f4a;border-color:#2fa36b}#cvb .no{background:#5a2328;border-color:#a8434c}#cvb .dim{color:#9598a1;font-size:11.5px}#cvb .res{background:#1b1f27;border-radius:6px;padding:5px 7px;margin:5px 0}#cvb.nar{position:static;width:auto;margin:0 0 6px}
+#cvb{position:absolute;top:30px;right:70px;z-index:9;width:280px;max-height:calc(100% - 40px);overflow-y:auto;background:#11141af2;border:1px solid #f5a623;border-radius:9px;padding:8px 9px;font-size:12.5px;line-height:1.45;color:#e9ecf1}#cvb .ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}#cvb .ch b{flex:1}#cvb .ch{cursor:move;touch-action:none;user-select:none}#cvb.nar .ch{cursor:default}#cvb .cvg{color:#9598a1;font-size:13px;letter-spacing:-2px}#cvb.nar .cvg{display:none}#cvb.fold .ch{margin-bottom:0}#cvb button,#cvb select{height:28px;padding:0 8px;border-radius:6px;border:1px solid #5a4a1a;background:#1b1f27;color:#e9ecf1;font-size:12.5px;font-weight:700}#cvb .row{display:flex;gap:6px;margin:6px 0}#cvb .row button{flex:1}#cvb .go{background:#1d6f4a;border-color:#2fa36b}#cvb .no{background:#5a2328;border-color:#a8434c}#cvb .dim{color:#9598a1;font-size:11.5px}#cvb .res{background:#1b1f27;border-radius:6px;padding:5px 7px;margin:5px 0}#cvb.nar{position:static;width:auto;margin:0 0 6px}
 #cvb .cps{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#cvb .cps button{height:24px;padding:0 7px;font-size:11.5px;font-weight:600;border-color:#3a3f4b}#cvb .cps button.p.on{background:#1d6f4a;border-color:#2fa36b}#cvb .cps button.m.on{background:#5a2328;border-color:#a8434c}#cvb input.nt{width:100%;box-sizing:border-box;height:26px;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:0 7px;font-size:12px}#cvb .row button.off{opacity:.4}
 .rpto{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
 .rpto[hidden]{display:none}
@@ -2654,10 +2654,10 @@ $('rpX').onclick=()=>{$('rpX').blur();rpEnd()};
    형 판단은 이 기기 브라우저 저장소(S.cv.d)에만. 들어감·안 들어감·전체 평균을 비교해 '형이 거른 자리에 우위가 있는지'를 봄. 진입 신호 아님 */
 let CV={d:null,load:null,cur:null,open:false,rs:[],nt:''};S.cv={f:'n',d:{},...(S.cv||{})};
 // (12/17 형: "종류별로 쭉 봐야 패턴이 머리에 남는다, 시간이 지나 기억이 희미해지면 섞어서 종합 판단 연습") → 종류별 연습(종류를 미리 보여 줌) + 섞어서 시험(고른 뒤에 공개). 판단 기록은 둘이 따로
-const CVF={n:['p','종류별 · 좁음 (H1·H2)'],m2:['p','종류별 · 보통 H2'],g20:['p','종류별 · 20 갭 바'],mo:['p','종류별 · 보통 H1·H3·H4'],w:['p','종류별 · 넓음'],card:['b','섞어서 시험 · 카드 자리'],all:['b','섞어서 시험 · 전체 (H1~H4)']},CVST={n:'좁음',m:'보통',w:'넓음',o:'기타'};
+const CVF={n:['p','종류별 · 좁음 (롱 H1·H2 / 숏 L1·L2)'],m2:['p','종류별 · 보통 H2·L2'],g20:['p','종류별 · 20 갭 바 (롱·숏)'],mo:['p','종류별 · 보통 H1·H3·H4 / L1·L3·L4'],w:['p','종류별 · 넓음 (롱·숏)'],card:['b','섞어서 시험 · 카드 자리'],all:['b','섞어서 시험 · 전체 (H1~H4·L1~L4)']},CVST={n:'좁음',m:'보통',w:'넓음',o:'기타'};
 if(!CVF[S.cv.f])S.cv.f='n';for(const k of Object.keys(S.cv.d))if(!k.includes('|')){S.cv.d['b|'+k]=S.cv.d[k];delete S.cv.d[k]}
 const cvG=()=>CVF[S.cv.f][0],cvKey=x=>cvG()+'|'+x.k,cvSt=x=>`${x.up?'H':'L'}${x.H} · ${CVST[x.st]}${x.g20?' · 20 갭 바':''}`;
-async function cvData(){if(CV.d)return CV.d;if(!CV.load)CV.load=fetch('bt/cand-trend-pb.json?v=2').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>CV.d=j.rows.map(r=>({t:r[0],up:!!r[1],H:r[2],st:r[3],g20:!!r[4],card:!!r[5],e:r[6],sp:r[7],r1:r[8],r2:r[9],rp:r[10],k:r[0]+'_'+r[1],x1:r[11]?{k:r[11],t:r[12],p:r[13]}:null,x2:r[14]?{k:r[14],t:r[15],p:r[16]}:null}))).catch(e=>{CV.load=null;throw e});return CV.load}
+async function cvData(){if(CV.d)return CV.d;if(!CV.load)CV.load=fetch('bt/cand-trend-pb.json?v=3').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>CV.d=j.rows.map(r=>({t:r[0],up:!!r[1],H:r[2],st:r[3],g20:!!r[4],card:!!r[5],e:r[6],sp:r[7],r1:r[8],r2:r[9],rp:r[10],k:r[0]+'_'+r[1],x1:r[11]?{k:r[11],t:r[12],p:r[13]}:null,x2:r[14]?{k:r[14],t:r[15],p:r[16]}:null,w:r[17]||null}))).catch(e=>{CV.load=null;throw e});return CV.load}
 const cvIn=x=>{const f=S.cv.f;return f==='all'||(f==='card'?x.card:f==='n'?x.st==='n':f==='m2'?x.st==='m'&&x.H===2:f==='g20'?x.st==='m'&&x.g20:f==='mo'?x.st==='m'&&x.H!==2:f==='w'?x.st==='w':false)};
 async function cvNext(){
   if(S.inst!=='BTC-USDT-SWAP'||S.bar!=='5m'){rpSay('후보는 BTC 5분봉 차트에서 열어요');return}
@@ -2670,6 +2670,19 @@ const CVRS=[['p','강한 추세'],['p','강한 신호봉'],['p','이평선 지�
 const cvWhy=()=>CV.rs.length>0||CV.nt.trim().length>0;
 // (12/17 12:00 형 "그래") 결과마다 어떻게 끝났는지 + 재생 때 차트에 끝난 자리 표시
 const CVK={t:'목표 도달',s:'손절',x:'시간 초과 종가',m:'4시간 보유 끝 종가'},cvEx=(x,q)=>{if(!q)return'';const d=new Date(q.t),nb=Math.round((q.t-x.t)/3e5);return ` <span class="dim">(${CVK[q.k]} · ${nb?`진입 ${nb}봉 뒤 `:'진입봉 '}${pad2(d.getHours())}:${pad2(d.getMinutes())})</span>`};
+// (12/17 14:35 형) 고른 뒤 '왜 이 자리가 후보인지' — 규칙의 조건과 이 자리의 실제 값
+function cvWhy2(x){const w=x.w;if(!w)return'';const [pb,dp,tch,emd,nab,cp,rab,leg]=w,u=x.up,HL=(u?'H':'L')+x.H,f=v=>(+v).toFixed(2).replace(/\.?0+$/,'');
+  const st=x.st==='n'?`좁음 — 되돌림 ${pb}봉(1~3봉) · 깊이 평소 봉 ${f(dp)}배(2배 미만) · EMA 안 닿음 → 손절은 레그 ${u?'저점 아래':'고점 위'}, 3봉 안에 안 가면 정리`
+    :x.st==='m'?`보통 — 되돌림 ${pb}봉 동안 EMA에 닿음 → 손절은 되돌림 ${u?'저점 아래':'고점 위'}, 10봉 안에 안 가면 정리${x.g20?` · 20 갭 바 = EMA에 닿기 전 20봉이 모두 EMA ${u?'위':'아래'}`:''}`
+    :x.st==='w'?`넓음 — 되돌림 ${pb}봉(8봉 이상) · 깊이 ${f(dp)}배(2.5배 이상) · 진입가가 레그의 ${u?'아래':'위'}쪽 절반 → 손절은 되돌림 ${u?'저점':'고점'}`
+    :`기타 — 되돌림 ${pb}봉 · 깊이 ${f(dp)}배 · EMA ${tch?'닿음':'안 닿음'} (좁음·보통·넓음 조건 밖)`;
+  return `<div class="dim" style="margin-top:4px;line-height:1.5"><b style="color:#e9ecf1">왜 후보였나</b><br>
+    ① ${u?'상승':'하락'} 추세 — EMA20이 10봉 전보다 ${emd>0?'+':''}${f(emd)} · 최근 20봉 중 ${nab}봉이 EMA ${u?'위':'아래'} 마감 (기준: 기울기 ${u?'위로':'아래로'} + 15봉 이상)<br>
+    ② 강한 신호봉 — ${u?'양봉':'음봉'}, 종가가 봉의 ${u?'위':'아래'}쪽 1/3 안 (${u?'아래':'위'}에서 ${Math.round(cp*100)}% 지점)<br>
+    ③ ${HL} — 레그(${leg}봉) 뒤 되돌림에서 ${x.H}번째로 전 봉 ${u?'고점을 넘음':'저점을 깸'} (레이더 H·L 카운팅과 같은 규칙)<br>
+    ④ ${st}<br>
+    · 손절폭 평소 봉 ${f(rab)}배 · 위험 ${x.rp.toFixed(2)}%<br>
+    <span style="opacity:.8">카드 2번을 숫자로 옮긴 규칙 — 숫자는 Claude가 정한 값 · 진입 신호 아님</span></div>`}
 const cvRes=(x,d)=>d.m==='s'?x.r1:d.m==='w'?x.r2:null;
 // (12/17 12:32 형: "밖에서 핸드폰으로도 할 수 있게 기기 간 통합") 연결 코드 하나로 기기끼리 판단 기록을 서버(/hm/cv)에서 합침 — 자리마다 나중에 고른 것
 const cvSrv=()=>(S.srv||'https://15-165-81-116.sslip.io').replace(/\/$/,'');CV.sy={t:0,err:'',busy:false,again:false};
@@ -2701,7 +2714,7 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
     h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (신호봉 ${x.up?'고점 위':'저점 아래'}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
     if(!dd){const w=cvWhy()?'':'class-dim';h+=`<div class="dim" id="cvH" style="margin-top:4px">① 이유 먼저 (칩이나 한 줄) → ② 고르기</div><div class="cps">${CVRS.map(([c,t],i)=>`<button class="${c}${CV.rs.includes(t)?' on':''}" data-i="${i}">${t}</button>`).join('')}</div><input class="nt" id="cvT" maxlength="120" placeholder="한 줄 이유 (선택)" value="${esc(CV.nt)}">
       <div class="row"><button class="go${w?' off':''}" id="cvS" title="1R 목표">스캘핑 (1R)</button><button class="go${w?' off':''}" id="cvW" title="2R 목표">스윙 (2R)</button><button class="no${w?' off':''}" id="cvN">안 들어감</button></div>`}
-    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span></div>`}
+    else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b>${fr(cvRes(x,dd))}</b>`:''}<br>${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span>${cvWhy2(x)}</div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
   {const sc=S.cv.sc,y=CV.sy,ag=y.t?Math.round((Date.now()-y.t)/1000):null;
    h+=`<div class="dim" style="margin-top:6px;border-top:1px solid #2a2e39;padding-top:5px">기기 합치기: ${sc?`코드 <b style="color:#e9ecf1;user-select:all">${sc}</b> · ${y.busy?'합치는 중…':y.err?`<span style="color:#ff8a80">안 됨 (${esc(y.err)})</span>`:ag!=null?`합침 (${ag<60?ag+'초':Math.round(ag/60)+'분'} 전)`:'아직'}`:'꺼짐 — 탭·폰 기록을 하나로 모으려면 한 기기에서 새 코드, 다른 기기에서 그 코드 넣기'}</div>
