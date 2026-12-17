@@ -2862,7 +2862,7 @@ function usActive(){return['reg','pre','post'].includes(usSession())}   // 거�
 /* ---------- 레이더 v2: BTC와 따로 움직이는 종목의 강한 돌파 → 플래그 진행을 관찰 ---------- */
 // 종목 범위: OKX 무기한 중 거래대금 기준 이상 전부 (+ 항상 볼 종목). BTC와 같이 움직이는 종목·제외 목록은 알림 없음
 const EXC_DEF=[];   // (12/10) 기본 제외 없음 — BTC와 같이 움직일 땐 상관 필터가 걸러 주고, 혼자 튈 때는 잡히게
-S.rad={minC:50,minS:1,corr:0.7,shr:0.5,rngX:2,topN:15,exc:EXC_DEF,...S.rad};
+S.rad={minC:50,minS:1,corr:0.7,shr:0.5,rngX:2,topN:5,exc:EXC_DEF,...S.rad};if(!S.rad.tn5){S.rad.topN=5;S.rad.tn5=1}   // (12/18 형) 변동률 상위 15위 → 5위 (저장된 15도 한 번 5로 바꿈);
 // 12/10 정리: 제외 종목(MSTR·COIN)이 항상 볼 종목에도 있던 겹침 제거 + DOGE는 거래 안 함 → 제외 (저장된 설정에 한 번만 적용)
 if(!S.rad.fix1210){
   const up=x=>String(x).toUpperCase().replace('-USDT-SWAP','');
@@ -2887,7 +2887,7 @@ async function refreshUni(){
     .filter(x=>x.turn>=(x.cat==='coin'?+S.rad.minC:+S.rad.minS)*1e6)
     .sort((a,b)=>b.turn-a.turn).slice(0,150);
   // (12/10) 항상 볼 종목이 아닌 종목은 24시간 변동률(절댓값) 상위 topN만 감시 — 서버와 같은 규칙
-  radTop=new Set([...radUni].sort((a,b)=>b.ch-a.ch).slice(0,+S.rad.topN||15).map(x=>x.id));
+  radTop=new Set([...radUni].sort((a,b)=>b.ch-a.ch).slice(0,+S.rad.topN||5).map(x=>x.id));
   radUni=radUni.map(x=>x.id);
   radUniAt=Date.now();
 }
