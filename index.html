@@ -340,7 +340,7 @@ body.side-hid .side,body.side-hid .split{display:none!important}
 .splm .lays button.on{background:#2962ff33;border-color:#2962ff;color:#fff}.splm .sh{color:#787b86;font-size:12px;margin:2px 0 6px}
 .splm label{display:flex;align-items:center;justify-content:space-between;padding:5px 0;cursor:pointer}.splm .nt{color:#787b86;font-size:11.5px;margin-top:6px;line-height:1.45}
 /* 분할 칸(iframe) 안: 차트만 */
-html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #indBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
+html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #indBtn,html.pane #lwBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
 html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:3px}html.pane .fig{border:0;border-radius:0}html.pane body{background:#0f0f0f}#sideBtn.on{border-color:var(--en);color:var(--en)}
 .rpb.fl .rpgr{display:flex;align-items:center;justify-content:center;width:18px;height:36px;color:#c98a1e;cursor:grab;touch-action:none;flex:none}
 .rpb.fl .rpt{font-size:14px;margin-right:6px;flex:0 0 auto}
@@ -351,6 +351,7 @@ html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:
 body.rp .fig{border-color:#f5a623}body.rp #last{color:#ffc566}
 body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 #rpBtn.on{border-color:#f5a623;color:#ffc566}
+#lwb{position:absolute;z-index:8;width:300px;max-width:calc(100% - 8px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:#11141af5;border:1px solid #3a4150;border-radius:9px;font-size:12.5px;line-height:1.5;color:#d6dbe4}#lwb[hidden]{display:none!important}#lwb.nar{position:relative;width:auto;max-width:none;max-height:190px;margin:2px 0 6px}#lwb.nar .lh{cursor:default}#lwb.nar .lg,#lwb.nar .lr{display:none}@media(max-width:599px){#lwBtn{display:none}}#lwb .lh{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 9px;border-bottom:1px solid #2a2e39;cursor:move;touch-action:none;user-select:none}#lwb .lh b{flex:1;color:#9598a1;font-size:12px}#lwb .lg{color:#9598a1;letter-spacing:-2px}#lwb button{height:24px;padding:0 7px;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;font-size:11.5px;font-weight:700}#lwb .lt{overflow-y:auto;padding:6px 10px 10px;min-height:0;flex:1}#lwb .lt div{margin-bottom:4px}#lwb .h{font-weight:800}#lwb .er{color:#f5c400}#lwb .dim{color:#787b86}#lwb .lr{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,#787b86 55% 62%,transparent 62% 74%,#787b86 74% 81%,transparent 81%);border-radius:0 0 9px 0}
 #cvb{position:absolute;top:30px;right:70px;z-index:9;width:280px;max-height:calc(100% - 40px);overflow-y:auto;background:#11141af2;border:1px solid #f5a623;border-radius:9px;padding:8px 9px;font-size:12.5px;line-height:1.45;color:#e9ecf1}#cvb .ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}#cvb .ch b{flex:1}#cvb .ch{cursor:move;touch-action:none;user-select:none}#cvb.nar .ch{cursor:default}#cvb .cvg{color:#9598a1;font-size:13px;letter-spacing:-2px}#cvb.nar .cvg{display:none}#cvb.fold .ch{margin-bottom:0}#cvb button,#cvb select{height:28px;padding:0 8px;border-radius:6px;border:1px solid #5a4a1a;background:#1b1f27;color:#e9ecf1;font-size:12.5px;font-weight:700}#cvb .row{display:flex;gap:6px;margin:6px 0}#cvb .row button{flex:1}#cvb .go{background:#1d6f4a;border-color:#2fa36b}#cvb .no{background:#5a2328;border-color:#a8434c}#cvb .dim{color:#9598a1;font-size:11.5px}#cvb .res{background:#1b1f27;border-radius:6px;padding:5px 7px;margin:5px 0}#cvb.nar{position:static;width:auto;margin:0 0 6px}
 #cvb .cps{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#cvb .cps button{height:24px;padding:0 7px;font-size:11.5px;font-weight:600;border-color:#3a3f4b}#cvb .cps button.p.on{background:#1d6f4a;border-color:#2fa36b}#cvb .cps button.m.on{background:#5a2328;border-color:#a8434c}#cvb input.nt{width:100%;box-sizing:border-box;height:26px;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:0 7px;font-size:12px}#cvb .row button.off{opacity:.4}
 .rpto{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
@@ -364,7 +365,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
-    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="rpb" id="rpb" hidden>
@@ -382,7 +383,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div>
+  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
   <div class="sideL">
@@ -767,12 +768,13 @@ function draw(){
   try{drawAuto()}catch(e){}
   try{drawCnt()}catch(e){}
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  PATLB=[];patTop=null;LBA.clear();try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}
   try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}
   try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}
+  lwMark();
   drawAlerts();
   drawRadMark();
   ctx.restore();
@@ -810,7 +812,7 @@ function draw(){
   if(rpMark&&Date.now()<rpMark.until&&C.length){const i=tToIdx(rpMark.t);if(i>=0&&C[i]&&C[i].t===rpMark.t){const x=Math.round(idxToX(i)+barW/2)+.5;   // (12/16) 방금 고른 시작 봉 — 2초 동안 주황 세로선 + '여기부터'
     ctx.save();ctx.globalAlpha=Math.min(1,(rpMark.until-Date.now())/600);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
       ctx.font='bold 12px system-ui';const lb='여기부터',w=ctx.measureText(lb).width+10,bx=Math.max(2,Math.min(pw-w-2,x-w/2));ctx.fillStyle='#f5a623';rr(bx,PT()+4,w,18,4);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx+w/2,PT()+13);ctx.restore()}}
-  $('goRT').hidden=off<2;$('aBtn').classList.toggle('on',autoY);
+  $('goRT').hidden=off<2;$('aBtn').classList.toggle('on',autoY);lwPaint();
 }
 /* ---------- 지표 — 사용자 트레이딩뷰 설정과 같게 (12/6 캡처) ----------
    거래량(위 창): USDT, 20 이평 #2962ff, 봉 색 = 양봉/음봉. 기준선(노랑)은 임시 — 나중에 수평선 작도로 바꿈
@@ -951,14 +953,14 @@ function flTags(T,Bt){const ev=flEvents();if(!ev.length)return;const pw=plotW(),
     const key='fl|'+v.ty+'|'+v.t1,pin=patPin.has(key),hov=patHov===key,fresh=E-v.t1-3e5<=FLP.fresh*6e4,cx=(x0+x1)/2,w=fresh?ctx.measureText(X.s).width+10:14,bx=Math.max(2,Math.min(pw-w-4,cx-w/2));
     let by=T+21;for(let z=0;z<3&&put.some(r=>r.y===by&&bx<r.x1+3&&bx+w>r.x0-3);z++)by+=fresh?17:9;
     if(by+(fresh?16:8)>Bt-1&&!pin&&!hov)continue;put.push({x0:bx,x1:bx+w,y:by});
-    if(pin||hov){const lines=X.f.split('\n').flatMap(q=>patWrap(q,Math.min(pw-24,430))),fw=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,fh=lines.length*14+4,fx=Math.max(2,Math.min(bx,pw-fw-4)),fy=Math.max(2,Math.min(by-2,H-BOT-fh-2));
+    if((pin||hov)&&!LWON()){const lines=X.f.split('\n').flatMap(q=>patWrap(q,Math.min(pw-24,430))),fw=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,fh=lines.length*14+4,fx=Math.max(2,Math.min(bx,pw-fw-4)),fy=Math.max(2,Math.min(by-2,H-BOT-fh-2));
       const dr=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(fx,fy,fw,fh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=X.c;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=X.c;lbTxt(lines,fx,fy);ctx.restore()};
       const prev=FLTOP;FLTOP=()=>{if(prev)prev();dr()};if(hov&&!pin)patTop=dr;
-      PATLB.push({x0:fx,y0:fy,x1:fx+fw,y1:fy+fh,key,t:X.f})}
+      PATLB.push({x0:fx,y0:fy,x1:fx+fw,y1:fy+fh,key,t:X.f,c:X.c})}
     else if(fresh){ctx.fillStyle='#0b0d11e6';rr(bx,by,w,16,4);ctx.fill();ctx.strokeStyle=X.c;ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle=X.c;ctx.fillText(X.s,bx+5,by+8.5);
-      PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+16,key,t:X.f})}
+      PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+16,key,t:X.f,c:X.c})}
     else{ctx.fillStyle=X.c;ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(bx+2,by);ctx.lineTo(bx+12,by);ctx.lineTo(bx+7,by+7);ctx.closePath();ctx.fill();ctx.globalAlpha=1;   // 지난 것은 작은 세모 — 마우스(폰은 십자선)를 대면 설명
-      PATLB.push({x0:bx-2,y0:by-4,x1:bx+w+2,y1:by+11,key,t:X.f})}}
+      PATLB.push({x0:bx-2,y0:by-4,x1:bx+w+2,y1:by+11,key,t:X.f,c:X.c})}}
   ctx.restore()}
 function flPane(pk,P,T,h,Bt,b,e,li,hid){
   flLoad();const pw=plotW(),E=RP?RP.T:Date.now(),M=FL.full?flRows(TFMS[S.bar]||3e5,E):null,bw=Math.max(1,barW*0.7),R=i=>M&&C[i]?M.get(C[i].t):null,pf=pk==='pf',r0=R(li);
@@ -1099,7 +1101,7 @@ function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
   const k=h.k;if(h.b==='help'){flHelp();return}
-  if(k==='pat'){const was=patPin.has(h.key);was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^fl\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
+  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^fl\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
   if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
@@ -1196,13 +1198,15 @@ function indMenu(){
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
-    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정, 한 번 더 누르면 풀림</div></div>'
+    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">이름표에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정 · 누른 채 끌면 옮기기, 두 번 누르면 제자리로</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 돌파·갭 (돌파 감시·갭·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
+    +'<label class="imr"><input type="checkbox" id="imLw" '+(LW.on?'checked':'')+'> 이름표 설명을 창에서 보기 (끄면 차트 위에 펼침)</label><button class="imb" id="imLh" style="margin:2px 0 4px">옮긴 이름표 모두 제자리로</button>'
     +'<button class="imb" id="indReset">창 배치 처음대로</button>';
   m.hidden=false;placeMenu(m,'indMenu');wireTabs(m);
   $('imFlHelp').onclick=()=>{m.hidden=true;flHelp()};
+  $('imLw').onchange=e=>{LW.on=e.target.checked?1:0;patPin.clear();patHov=null;lwSave();draw()};$('imLh').onclick=()=>{delete LBG[lbK()];lwSave();m.hidden=true;draw();msg('이 종목·시간봉의 이름표를 모두 제자리로 돌렸어요')};
   $('imAl').onchange=e=>{if(e.target.checked)S.hid.bAl=false;if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
   $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bRng=false;rngCache.k='';save();draw()};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
   $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bSs=false;ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
@@ -1915,7 +1919,7 @@ cv.addEventListener('pointerdown',e=>{
       if(!rpSel||onBox||(sx!=null&&Math.abs(e.offsetX-sx)<=28)){const fresh=!rpSel;if(fresh){const i=Math.max(0,Math.min(LI(),xToIdx(e.offsetX)));if(C[i])rpSel={t:C[i].t};rpPickTxt()}
         g={type:'rpline',x0:e.offsetX,y0:e.offsetY,moved:false,fresh};draw();return}}
     g=mkPan(e,{view:1,rp:1});draw();return}   // 누르는 순간 세로선이 보이게   // 리플레이 봉 고르기: 톡 = 그 봉부터(이름표·범례 위를 눌러도), 끌면 차트 이동
-  if(P.size===1&&!tlOn&&!pathOn){const lh=legHit(e.offsetX,e.offsetY);if(lh){g={type:'leg',h:lh};return}}   // 지표 범례·창 단추
+  if(P.size===1&&!tlOn&&!pathOn){const lh=legHit(e.offsetX,e.offsetY);if(lh){g={type:'leg',h:lh,x0:e.offsetX,y0:e.offsetY,moved:false,a:lh.k==='pat'?LBA.get(lh.key)||null:null};return}}   // 지표 범례·창 단추
   if(P.size===1&&e.offsetX<plotW()){const sp=sepHit(e.offsetY,isMouse(e)?4:9);if(sp){const L=LYc();g={type:'psep',a:sp.a,b:sp.b,y0:e.offsetY,ha:L[sp.a].h,hb:L[sp.b].h,wa:S.lay.w[sp.a]||.15,wb:S.lay.w[sp.b]||.15};return}}   // 창 경계선 끌기 = 창 크기
   // 가격 축 끌기 = 세로 늘이기/줄이기, 시간 축 끌기 = 가로 확대/축소 (TradingView와 같음)
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){g={type:'yaxis',y0:e.offsetY,lo0:lo,hi0:hi,moved:false};return}
@@ -1983,7 +1987,8 @@ cv.addEventListener('pointermove',e=>{
   if(g.type==='pmove'&&g.moved){const a=paths()[g.k],bm=BMS[S.bar]||3e5,di=Math.round((e.offsetX-g.x0)/barW),dp=(g.y0-e.offsetY)*g.rng/PH();
     if(a){a.p=g.orig.map(q=>({t:q.t+di*bm,p:rt(q.p+dp)}));draw()}return}
   if(g.type==='psep'){const tot=g.ha+g.hb,ha=Math.max(30,Math.min(tot-30,g.ha+e.offsetY-g.y0)),ws=g.wa+g.wb;S.lay.w[g.a]=ws*ha/tot;S.lay.w[g.b]=ws-S.lay.w[g.a];draw();return}
-  if(g.type==='leg')return;
+  if(g.type==='leg'){if(!g.a)return;const dx=e.offsetX-g.x0,dy=e.offsetY-g.y0;if(!g.moved&&Math.hypot(dx,dy)<=(isMouse(e)?4:9))return;   // (12/17 형) 이름표를 누른 채 끌면 자리 옮김
+    g.moved=true;cv.style.cursor='grabbing';const a=g.a,n=LBA.get(g.h.key)||a,x=Math.max(2,Math.min(plotW()-a.w-4,a.bx+dx)),y=Math.max(PT()+2,Math.min(PB()-a.hh-2,a.by+dy));lbGrp(1)[a.mk]=[Math.round(x-n.ax),Math.round(y-n.ay)];draw();return}
   if(g.type==='tone'){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(g.type==='tdraw'){tPrev={x:e.offsetX,y:e.offsetY};if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;draw();return}
   if(g.type==='tmove'||g.type==='tend'){cv.style.cursor=g.type==='tmove'?'pointer':'default';
@@ -2011,7 +2016,7 @@ function up(e){
   if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
   if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel'){rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),gx)}else draw();return}   // (12/16) 고른 봉을 2초 동안 표시 — 폰에서 눌렸는지 알 수 있게
   if(g.type==='psep'){g=null;save();draw();return}
-  if(g.type==='leg'){const h=g.h;g=null;legAct(h);return}
+  if(g.type==='leg'){const h=g.h,mvd=g.moved;g=null;if(mvd){lwSave();cv.style.cursor='pointer';draw();return}legAct(h);return}
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
   if(g.type==='xh'){if(!g.moved)xh=null;g=null;draw();return}
   if(g.type==='yaxis'&&!g.moved){const n=Date.now();if(n-(window._axTap||0)<350){autoY=true;window._axTap=0}else window._axTap=n}
@@ -2064,6 +2069,7 @@ cv.addEventListener('touchend',e=>{
 cv.addEventListener('pointerleave',e=>{if(isMouse(e)){splitCross(null)}if(isMouse(e)&&!g){hov=null;if(prev)prev=null;draw()}});
 cv.addEventListener('dblclick',e=>{  if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){autoY=true;draw();return}
   if(e.offsetX>plotW()){const pk=axPane(e.offsetY);if(pk){PSC[pk]=1;POF[pk]=0;draw();return}}   // 지표 칸 축 더블클릭 = 자동(배율·위치)
+  if(!tlOn&&!pathOn&&!rpPick){const k=patHit(e.offsetX,e.offsetY);if(k){lbHome(k);return}}   // 옮긴 이름표 더블클릭 = 제자리로
   if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){const f=e.deltaY<0?0.9:1.1,mid=(lo+hi)/2,half=(hi-lo)/2*f;autoY=false;mLo=mid-half;mHi=mid+half}
@@ -3325,15 +3331,16 @@ function drawTc(){if(S.alA.on!=='1'||S.alA.tc==='0'||hidK('bAl')||C.length<80)re
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   for(const t of[R.dn,R.up]){if(!t)continue;const col=t.up?ALC.up:ALC.dn,at=x=>t.lp+t.lm*(x-t.ls),xi=n+2,xo=idxToX(xi),yo=pToY(at(xi));if(xo<0||idxToX(t.ls)>pw)continue;
     ctx.globalAlpha=.85;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(t.ls),pToY(t.lp));ctx.lineTo(idxToX(n+7),pToY(at(n+7)));ctx.stroke();hitL([idxToX(t.ls),idxToX(n+7)],[pToY(t.lp),pToY(at(n+7))],PT(),PB(),'좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?'':' 후보'),col);   // 자동선이 겹침 정리로 안 그린 선일 수도 있어 여기서도 그음
-    ctx.globalAlpha=1;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t,full=patPin.has(key),hov=patHov===key,txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t,full=lbPin(key),hov=lbHov(key),txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?txt:short).split('\n').flatMap(q=>patWrap(q,pw-24)),w=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=t.up?yo+5:yo-hh-5;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
     if(!full&&!hov)for(let z=0;z<6;z++){const r=hit();if(!r)break;by=t.up?r.y1+3:r.y0-hh-3}
     by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
+    [bx,by]=lbMv(key,key,bx,by,w,hh,xo,yo,col);
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:txt})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:txt,c:col})}
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- (12/16) 선 닿음 경고 — 자동선에 닿는 순간, 형 실수가 나오기 쉬운 네 자리에서만 ----------
    형(12/16 0시): 넓은 채널 안 SR 플립·채널선 닿음 같은 자리의 주의점이 차트에 뜨면 체크리스트를 따로 안 봐도 되고, 포모로 들어가는 걸 막는 브레이크가 된다
@@ -3406,7 +3413,7 @@ function ltText(o){const{x,dn}=o,T=[],dw=dn?'내려와':'올라와',D=dn?'하락
 function drawLt(){if(hidK('bAl'))return;let o;try{o=ltCalc()}catch(e){console.log('선 닿음 경고 오류',e);return}if(!o)return;const pw=plotW(),col=CAC[o.lv],xo=idxToX(o.j),yo=pToY(o.v),up=o.x.sd<0;   // 저항에 닿음 = 선 위쪽에 표시
   if(xo<-20||xo>pw)return;ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(xo,yo,5,0,7);ctx.stroke();
-  const full=patPin.has(o.key),hov=patHov===o.key;ctx.font='bold 10.5px system-ui';
+  const full=lbPin(o.key),hov=lbHov(o.key);ctx.font='bold 10.5px system-ui';
   const lines=(full||hov?o.full:o.short).split('\n').flatMap(q=>patWrap(q,pw-24)),w=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,hh=lines.length*14+4;
   // (12/16) 닿은 봉 바로 밑(저항이면 위)에 두면 지금 봉 꼬리를 가림 → 왼쪽 옆(지난 봉 쪽) 먼저, 안 되면 마지막 봉 오른쪽, 그래도 안 되면 예전처럼 가운데. 봉 몸통·꼬리·다른 말풍선과 덜 겹치는 자리
   const hb=barW/2+4,by0=up?yo-hh-12:yo+12,xc=x=>Math.max(2,Math.min(pw-w-4,x)),yc=y=>hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y)):Math.max(PT()+2,Math.min(PB()-hh-2,y));
@@ -3418,11 +3425,12 @@ function drawLt(){if(hidK('bAl'))return;let o;try{o=ltCalc()}catch(e){console.lo
   for(const[x0,y0]of[[xo-hb-w,by0],[idxToX(C.length-1)+hb,by0],[xo-w/2,by0]]){const x=xc(x0);let y=yc(y0);
     if(!full&&!hov)for(let z=0;z<6;z++){const r=PATLB.find(r=>x<r.x1&&x+w>r.x0&&y<r.y1&&y+hh>r.y0);if(!r)break;y=yc(up?r.y0-hh-3:r.y1+3)}
     const s=ov(x,y);if(s<best){best=s;bx=x;by=y}if(!s)break}
+  [bx,by]=lbMv(o.key,o.key,bx,by,w,hh,xo,yo,null);
   {const px=Math.max(bx,Math.min(bx+w,xo)),py=Math.max(by,Math.min(by+hh,yo)),d=Math.hypot(px-xo,py-yo);   // 옆으로 비켜 놓았으면 동그라미 → 말풍선 사선
    if(d>14){ctx.globalAlpha=.85;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xo+(px-xo)*5/d,yo+(py-yo)*5/d);ctx.lineTo(px,py);ctx.stroke();ctx.globalAlpha=1}}
   const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
   if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-  PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:o.key,t:o.full});ctx.restore();ctx.textBaseline='middle'}
+  PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:o.key,t:o.full,c:col});ctx.restore();ctx.textBaseline='middle'}
 // 신호봉 강도: 3 강함(반전 방향 몸통·끝 근처 마감·반대쪽 꼬리 작음·직전 종가 너머) / 2 보통(반전 방향 몸통 + 중간 너머 마감) / 1 약함(최소 요건만 — 도지, 반대 몸통) / 0 미달
 function cntSig(X,r,buy){const{H,L,Cl,O}=X,rg=H[r]-L[r];if(!(rg>0)||r<1)return{g:0,why:'봉 높이 없음'};
   const body=Math.abs(Cl[r]-O[r]),same=buy?Cl[r]>O[r]:Cl[r]<O[r],cp=buy?(Cl[r]-L[r])/rg:(H[r]-Cl[r])/rg,tail=buy?(H[r]-Math.max(O[r],Cl[r]))/rg:(Math.min(O[r],Cl[r])-L[r])/rg,doji=body<CAP.doji*rg,bd=buy?'양봉':'음봉',ob=buy?'음봉':'양봉';
@@ -3503,15 +3511,16 @@ function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')retur
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   for(const o of[S.cnt.side!=='dn'?R.H:null,S.cnt.side!=='up'?R.L:null]){const a=o&&o.adv;if(!a||!a.show||a.i>=C.length)continue;
     const hm=o.hm,dn=hm,col=CAC[a.lv]||CAC.wait,x=idxToX(a.i);if(x<-30||x>pw+30)continue;
-    const key='cnt|'+(hm?'H':'L')+C[a.i].t+'|'+a.nu,full=S.cnt.full||patPin.has(key),hov=patHov===key;ctx.font='bold 10.5px system-ui';
+    const key='cnt|'+(hm?'H':'L')+C[a.i].t+'|'+a.nu,full=S.cnt.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?a.full:a.short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,x-w/2)),by=dn?pToY(C[a.i].l)+29:pToY(C[a.i].h)-29-hh;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
     if(!full&&!hov)for(let z=0;z<6;z++){const r=hit();if(!r)break;by=dn?r.y1+3:r.y0-hh-3}
     by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
+    [bx,by]=lbMv(key,key,bx,by,w,hh,x,pToY(dn?C[a.i].l:C[a.i].h),col);
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=a.lv==='no'?1.6:1;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:a.full})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:a.full,c:col})}
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- 브룩스 패턴 (12/15): 파인스크립트 '브룩스 구조'(패턴) 38번째 저장과 같은 규칙 ----------
    이중 천장·바닥(25강) + 시험 중 · MTR 후보(22강) · 웻지(24강) + 후보선 · 삼각형(26강) + 4점 후보 + 웻지 후보선·중첩(추가분, 아래 patWc)
@@ -3533,7 +3542,7 @@ function patCalc(cc){
   let ra=0;const rn=Math.min(50,n0);for(let k=n0-rn;k<n0;k++)ra+=h[k]-l[k];ra/=rn;if(!(ra>0))ra=1e-9;
   const tol=P.tolT*ra,out={L:[],B:[],N:[]},G=k=>b0+k;   // N = 넥라인·삼각형을 종가로 넘은 봉 (돌파 감시용, 12/16)   // 배열 위치 → 차트 봉 번호
   let PEND=[];const line=(i1,p1,i2,p2,col,o)=>{const q={i1:G(i1),p1,i2:G(i2),p2,col,...o};out.L.push(q);PEND.push(q)};   // (12/17 형) 이름표에 대면 그 이름표가 가리키는 선을 강조 — 이름표 앞에 그은 선들을 그 이름표에 묶음
-  const lab=(i,p,short,full,cat,col,sty,o)=>{const b={i:G(i),p,short,full,cat,col,sty,key:cat+'|'+G(i)+'|'+short,...o};out.B.push(b);if(cat!=='num'){for(const q of PEND)q.key=b.key;PEND=[]}else if(o&&o.sm&&/돌파/.test(short)&&PEND.length){const q=PEND[PEND.length-1];q.key2=b.key;b.lnk=q.nm||short}};   // '상단선 돌파' 같은 작은 이름표 = 바로 앞에 그은 선
+  const lab=(i,p,short,full,cat,col,sty,o)=>{const b={i:G(i),p,short,full,cat,col,sty,key:cat+'|'+tkey(cc,G(i))+'|'+short,...o};out.B.push(b);if(cat!=='num'){for(const q of PEND)q.key=b.key;PEND=[]}else if(o&&o.sm&&/돌파/.test(short)&&PEND.length){const q=PEND[PEND.length-1];q.key2=b.key;b.lnk=q.nm||short}};   // '상단선 돌파' 같은 작은 이름표 = 바로 앞에 그은 선
   const hsI=[],hsP=[],lsI=[],lsP=[],whI=[],whP=[],wlI=[],wlP=[],thI=[],thP=[],tlI=[],tlP=[],mhI=[],mhP=[],mlI=[],mlP=[];
   for(let i=P.pvN;i<=n0-2;i++){let isH=true,isL=true;
     for(let j=i-P.pvN;j<=Math.min(n0-1,i+P.pvN);j++){if(j===i)continue;if(j<i?h[j]>=h[i]:h[j]>h[i])isH=false;if(j<i?l[j]<=l[i]:l[j]<l[i])isL=false}
@@ -3775,8 +3784,8 @@ function patWc(cc,out){
         +'\n진입 신호 아님 — 반전 신호봉을 직접 확인';
       out.B.push({i:L+4,p:lineAt(s,L+4),short:st,full:st+'\n'+f,cat:'wc',col:colOf(s),sty:'right',key:'wc|live|'+s.d+(s.big?'L':'S'),nudge:true})}}
     if(shown(s)){const sl=(s.dY2-s.dY1)/(s.dX2-s.dX1);
-      if(Math.abs(sl)<=P.steepX*ra0){const e=Math.min(s.dEnd===null?s.dX2+P.doneLen:s.dEnd,L);out.L.push({kp:'wc|'+s.dX2+'|'+s.d+'|',i1:s.dX1,p1:s.dY1,i2:e,p2:s.dY2+sl*(e-s.dX2),col:WCC.done,a:.65,w:1,nm:`웻지 완성선 (${s.d>0?'천장':'바닥'} 쪽 3번)`})}}}
-  const dLab=(s,short,full)=>out.B.push({i:s.dX2,p:s.dPv+s.d*.3*ra0,short,full,cat:'wc',col:colOf(s),sty:s.d>0?'above':'below',key:'wc|'+s.dX2+'|'+s.d+'|'+short,nudge:true,mk:s.d12?{i:s.dX2,pv:s.dPv,...s.d12}:null});
+      if(Math.abs(sl)<=P.steepX*ra0){const e=Math.min(s.dEnd===null?s.dX2+P.doneLen:s.dEnd,L);out.L.push({kp:'wc|'+tkey(cc,s.dX2)+'|'+s.d+'|',i1:s.dX1,p1:s.dY1,i2:e,p2:s.dY2+sl*(e-s.dX2),col:WCC.done,a:.65,w:1,nm:`웻지 완성선 (${s.d>0?'천장':'바닥'} 쪽 3번)`})}}}
+  const dLab=(s,short,full)=>out.B.push({i:s.dX2,p:s.dPv+s.d*.3*ra0,short,full,cat:'wc',col:colOf(s),sty:s.d>0?'above':'below',key:'wc|'+tkey(cc,s.dX2)+'|'+s.d+'|'+short,nudge:true,mk:s.d12?{i:s.dX2,pv:s.dPv,...s.d12}:null});
   for(const[b,s]of[[tL,tS],[bL,bS]]){   // 넓게·좁게가 같은 봉에서 3번이면 이름표 하나로
     if(shown(b)&&shown(s)&&b.dX2===s.dX2)dLab(b,b.dTx+' (좁게: '+s.dTx+')',b.dTip+'\n── 좁게 잡은 웻지도 같은 자리에서 3번 ──\n'+s.dTip);
     else{if(shown(b))dLab(b,b.dTx,b.dTip);if(shown(s))dLab(s,s.dTx,s.dTip)}}}
@@ -3808,13 +3817,13 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
       ctx.restore()}
     ctx.globalAlpha=L.a||1;ctx.strokeStyle=L.col;ctx.lineWidth=L.w||1;ctx.setLineDash(L.dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();hitL(x1<=x2?[x1,x2]:[x2,x1],x1<=x2?[y1,y2]:[y2,y1],PT(),PB(),L.nm||'브룩스 패턴 선',L.col)}
   ctx.setLineDash([]);ctx.globalAlpha=1;ctx.textBaseline='middle';ctx.textAlign='left';
-  const big=[];
+  const big=[],used=new Set();
   for(const B of R.B){const x=idxToX(B.i),y=pToY(B.p);
     if(B.cat==='wc'&&x<-4)continue;   // 화면 왼쪽 밖으로 나간 지난 '3번' 이름표는 가장자리에 붙이지 않음
     if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=B.sty==='above'?y-14:y+4;
       ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';
-      if(B.lnk){PATLB.push({x0:x-w/2-2,y0:yy-2,x1:x+w/2+2,y1:yy+14,key:B.key,t:B.lnk});if(patHov===B.key||patPin.has(B.key)){ctx.strokeStyle=B.col;ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1.5,yy-1.5,w+3,15)}}continue}
-    const full=S.pat.full[B.cat]||patPin.has(B.key),hov=patHov===B.key;
+      if(B.lnk){PATLB.push({x0:x-w/2-2,y0:yy-2,x1:x+w/2+2,y1:yy+14,key:B.key,t:B.lnk,c:B.col});if(patHov===B.key||patPin.has(B.key)){ctx.strokeStyle=B.col;ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1.5,yy-1.5,w+3,15)}}continue}
+    const full=S.pat.full[B.cat]||lbPin(B.key),hov=lbHov(B.key);
     ctx.font=(B.tiny&&!full&&!hov?'bold 9.5px':'bold 10.5px')+' system-ui';const lines=(full||hov?B.full:B.short).split('\n').flatMap(t=>patWrap(t,pw-24));   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
     const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=B.sty==='right'?x+6:x-w/2,by=B.sty==='above'?y-hh-8:B.sty==='below'?y+8:y-hh/2;
@@ -3827,16 +3836,66 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
       const j0=Math.max(0,xToIdx(bx)-1),j1=Math.min(C.length-1,xToIdx(bx+w)+1);let hiY=Infinity,loY=-Infinity;for(let j=j0;j<=j1;j++){const k=C[j];if(!k)continue;hiY=Math.min(hiY,pToY(k.h));loY=Math.max(loY,pToY(k.l))}
       const top=PT()+2,bot=(hov&&!full?H-BOT:PB())-hh-2,dn=loY+10,up=hiY-hh-10,wantUp=B.sty==='above';
       if(isFinite(hiY)){if(wantUp?up>=top:dn<=bot)by=wantUp?up:dn;else if(wantUp?dn<=bot:up>=top)by=wantUp?dn:up}
-      const a0=LBR.get(B.key)||{x0:x-30,y0:y-10,x1:x+30,y1:y+10};PATLB.push({...a0,key:B.key,t:B.full})}   // 접혀 있던 이름표 자리도 계속 '댄 것'으로 (상자가 옮겨가도 깜빡이지 않게)
-    else LBR.set(B.key,{x0:bx,y0:by,x1:bx+w,y1:by+hh});
+      const a0=LBR.get(B.key)||{x0:x-30,y0:y-10,x1:x+30,y1:y+10};PATLB.push({...a0,key:B.key,t:B.full,c:B.col})}   // 접혀 있던 이름표 자리도 계속 '댄 것'으로 (상자가 옮겨가도 깜빡이지 않게)
     if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
-    if(B.mk&&(hov||patPin.has(B.key)))patMk(B.mk,B.col);
+    {const k0=/^wc\|live/.test(B.key)?B.key:B.cat+'|'+tkey(C,B.i)+'|'+B.sty;let mk=k0;for(let z=2;used.has(mk);z++)mk=k0+'#'+z;used.add(mk);[bx,by]=lbMv(mk,B.key,bx,by,w,hh,x,y,B.col)}
+    if(!ex)LBR.set(B.key,{x0:bx,y0:by,x1:bx+w,y1:by+hh});
+    if(B.mk&&(patHov===B.key||patPin.has(B.key)))patMk(B.mk,B.col);
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill&&!ex?B.col:lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(!ex){ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke()}
       ctx.fillStyle=B.fill&&!ex?(B.dark?'#111':'#fff'):B.col;lbTxt(lines,bx,by);ctx.globalAlpha=1};
     if(hov&&!full){big.push(draw1);patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);draw1();ctx.restore()}}else draw1();
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key,t:B.full})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:B.key,t:B.full,c:B.col})}
   big.forEach(f=>f());   // 마우스를 댄 안내문은 맨 위에
   ctx.restore();ctx.textBaseline='middle'}
+/* ---------- (12/17 형) 이름표 설명 창 + 이름표 옮기기 ----------
+   설명 창: 이름표(몸통 갭·3번 못 미침·MAG 등)에 대면 차트 위에서 펼쳐지지 않고 창(#lwb) 안에 글이 나옴. 이름표를 누르면 창이 열리고 그 설명으로 고정. 창은 끌어서 옮기고 모서리로 크기 조절
+   옮기기: 이름표를 누른 채 끌면 그 자리로 가고 원래 자리까지 사선이 이어짐. 원래 자리에서의 거리(px)로 기억 → 차트를 밀면 봉과 함께 움직임. 두 번 누르면 제자리로
+   저장: 설정(qtyCalc)과 따로 'qtyLb'에 — 분할 칸끼리 서로 덮어쓰지 않게 자기 종목·시간봉 것만 바꿔 씀 */
+const LBA=new Map();let LW={on:1,open:0},LBG={},lwCur=null,lwSig='';
+{let o={};try{o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{}}catch(e){}LW={...LW,...((o.w||{})[PANE]||{})};if(o.on===0)LW.on=0;LBG=o.g||{}}
+const LWON=()=>!!LW.on,lbPin=k=>!LW.on&&patPin.has(k),lbHov=k=>!LW.on&&patHov===k,tkey=(cc,i)=>cc[i]?cc[i].t:'+'+(i-cc.length);
+const lbK=()=>S.inst+'|'+S.bar;
+function lbGrp(mk){const k=lbK();return LBG[k]||(mk?LBG[k]={}:{})}
+function lwSave(){try{const o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{},k=lbK(),m=lbGrp();o.on=LW.on;o.w=o.w||{};const{on,...w}=LW;o.w[PANE]=w;o.g=o.g||{};delete o.g[k];
+  const ks=Object.keys(m);for(const q of ks.slice(0,Math.max(0,ks.length-80)))delete m[q];if(Object.keys(m).length)o.g[k]=m;   // 종목·시간봉마다 80개, 40묶음까지
+  const gs=Object.keys(o.g);for(const q of gs.slice(0,Math.max(0,gs.length-40)))delete o.g[q];localStorage.setItem('qtyLb',JSON.stringify(o))}catch(e){}}
+window.addEventListener('storage',e=>{if(e.key!=='qtyLb')return;try{const o=JSON.parse(e.newValue||'{}')||{};LBG=o.g||{};LW.on=o.on===0?0:1;draw()}catch(x){}});
+// 이름표 자리: 옮긴 적이 있으면 그 자리 + 원래 자리(ax,ay)까지 사선. cl = 상자에 붙는 이름표(화면 왼쪽 밖에서 시작한 상자도 보이는 끝에 붙음)
+function lbMv(mk,key,bx,by,w,hh,ax,ay,col,cl){const pw=plotW(),T=PT(),B=PB(),o=lbGrp()[mk];if(cl){ax=Math.max(0,Math.min(pw,ax));ay=Math.max(T,Math.min(B,ay))}
+  if(o){bx=ax+o[0];by=ay+o[1];if(ax>=0&&ax<=pw)bx=Math.max(2,Math.min(pw-w-4,bx));if(ay>=T&&ay<=B)by=Math.max(T+2,Math.min(B-hh-2,by));
+    const px=Math.max(bx,Math.min(bx+w,ax)),py=Math.max(by,Math.min(by+hh,ay));
+    if(col&&Math.hypot(px-ax,py-ay)>10){ctx.save();ctx.setLineDash([]);ctx.globalAlpha=.85;ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(px,py);ctx.stroke();ctx.beginPath();ctx.arc(ax,ay,2.5,0,7);ctx.fill();ctx.restore()}}
+  LBA.set(key,{mk,ax,ay,bx,by,w,hh});return[bx,by]}
+function lbHome(key){const a=LBA.get(key),m=lbGrp();if(!a||!m[a.mk])return;delete m[a.mk];lwSave();draw()}
+const lwKey=()=>patHov||[...patPin].pop()||(lwCur&&lwCur.key)||null;
+function lwMark(){if(!LW.on)return;const k=patHov||(LW.open?[...patPin].pop():null),r=k&&PATLB.find(q=>q.key===k);if(!r)return;ctx.save();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;rr(r.x0-1.5,r.y0-1.5,r.x1-r.x0+3,r.y1-r.y0+3,5);ctx.stroke();ctx.restore()}
+function lwPaint(){const b=$('lwb');if(!b)return;const show=!!(LW.on&&LW.open);$('lwBtn').classList.toggle('on',show);$('lwBtn').hidden=!LW.on;if(b.hidden===show){b.hidden=!show;if(show)lwPlace()}if(!show)return;
+  const gk=lbK();if(lwCur&&lwCur.gk!==gk)lwCur=null;
+  const k=lwKey(),e=k&&PATLB.find(q=>q.key===k);if(e)lwCur={key:k,t:e.t,c:e.c||'#d1d4dc',gk};
+  const c=lwCur,gone=!!(c&&!PATLB.some(q=>q.key===c.key)),a=c&&LBA.get(c.key),mvd=!!(a&&lbGrp()[a.mk]),sig=c?c.key+'\n'+c.t+'\n'+gone+mvd:'-';if(sig===lwSig)return;
+  const same=lwSig.split('\n')[0]===sig.split('\n')[0];lwSig=sig;const esc=t=>t.replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x])),body=$('lwT');
+  if(!c)body.innerHTML='<div class="dim">차트의 이름표에 마우스를 대면(폰은 누르면) 설명이 여기 나와요.<br>이름표를 누르면 그 설명으로 고정 · 누른 채 끌면 이름표 옮기기 · 두 번 누르면 제자리로</div>';
+  else body.innerHTML=(gone?'<div class="dim">지금 화면에 없는 이름표예요 (마지막으로 본 설명)</div>':'')+c.t.split('\n').map((t,i)=>`<div${i?/^형 실수/.test(t)?' class="er"':/^진입 신호 아님/.test(t)?' class="dim"':'':` class="h" style="color:${c.c}"`}>${esc(t)}</div>`).join('');
+  $('lwH').hidden=!mvd;if(!same)body.scrollTop=0}
+function lwPlace(){const b=$('lwb'),f=$('fig');if(b.hidden)return;
+  const nar=!PANE&&!isRow()&&f.clientWidth<600;b.classList.toggle('nar',nar);   // 폰처럼 좁은 화면: 차트를 가리지 않게 차트 바로 아래 줄로
+  if(nar){if(b.previousElementSibling!==$('split'))$('split').after(b);b.style.cssText='';return}if(b.parentNode!==f)f.appendChild(b);
+  if(LW.sw){b.style.width=Math.min(LW.sw,f.clientWidth-8)+'px';b.style.height=Math.min(LW.sh,f.clientHeight-8)+'px'}
+  const q=LW.pos||{x:1,y:0.06},mx=Math.max(0,f.clientWidth-(LW.pos?0:AX+8)-b.offsetWidth);b.style.left=q.x*mx+'px';b.style.top=q.y*Math.max(0,f.clientHeight-b.offsetHeight)+'px'}
+{const b=$('lwb'),hd=$('lwG');
+  hd.onpointerdown=e=>{if(e.target.closest('button')||b.classList.contains('nar'))return;e.preventDefault();const r=b.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;hd.setPointerCapture(e.pointerId);
+    const mv=v=>{const q=$('fig').getBoundingClientRect(),c=(x,n)=>Math.max(0,Math.min(1,x/Math.max(1,n)));LW.pos={x:c(v.clientX-q.left-dx,q.width-b.offsetWidth),y:c(v.clientY-q.top-dy,q.height-b.offsetHeight)};lwPlace()},
+      up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);lwSave()};
+    hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)};
+  hd.ondblclick=e=>{if(e.target.closest('button'))return;delete LW.pos;delete LW.sw;delete LW.sh;b.style.width=b.style.height='';lwSave();lwPlace()};
+  $('lwR').onpointerdown=e=>{e.preventDefault();const el=$('lwR'),w0=b.offsetWidth,h0=b.offsetHeight,x0=e.clientX,y0=e.clientY,l0=b.offsetLeft,t0=b.offsetTop;el.setPointerCapture(e.pointerId);
+    const mv=v=>{const f=$('fig');LW.sw=Math.max(170,Math.min(f.clientWidth-l0,w0+v.clientX-x0));LW.sh=Math.max(70,Math.min(f.clientHeight-t0,h0+v.clientY-y0));b.style.width=LW.sw+'px';b.style.height=LW.sh+'px';
+        LW.pos={x:Math.min(1,l0/Math.max(1,f.clientWidth-LW.sw)),y:Math.min(1,t0/Math.max(1,f.clientHeight-LW.sh))}},
+      up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);lwSave()};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)};
+  $('lwX').onclick=()=>{LW.open=0;patPin.clear();lwSave();draw()};$('lwH').onclick=()=>{if(lwCur)lbHome(lwCur.key)};
+  $('lwBtn').onclick=()=>{LW.open=LW.open?0:1;if(!LW.open)patPin.clear();lwSave();draw()};
+  new ResizeObserver(()=>lwPlace()).observe($('fig'))}
 function patWrap(t,mw){if(mw<80||ctx.measureText(t).width<=mw)return[t];const o=[];let cur='';for(const w of t.split(' ')){const nx=cur?cur+' '+w:w;if(cur&&ctx.measureText(nx).width>mw){o.push(cur);cur=w}else cur=nx}if(cur)o.push(cur);return o}
 let xhPat=false,patTop=null;   // patTop: 펼친 안내문을 십자선 위에 한 번 더 그림 (선이 글자를 가리지 않게)
 function patNear(x,y){let best=null,bd=1e9;for(const b of PATLB){const d=Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1));if(d<=18&&d<bd){bd=d;best=b.key}}return best}
@@ -3880,12 +3939,13 @@ const SSTIP={7:'7번 봉 — 6번 봉 마감 때 고점·저점 중 하나가 �
 function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=plotW(),top=PT(),bot=PB();
   ctx.save();ctx.beginPath();ctx.rect(0,top,pw-2,bot-top);ctx.clip();ctx.setLineDash([]);
   // 이름표: 평소에는 짧게, 마우스(폰은 십자선)를 대거나 눌러 고정하면 전체 안내. ax·ay = 기준점에서 어느 쪽으로 붙일지
-  const lb=(x,y,short,full,key,ax,ay,plain)=>{const open=S.ss.full||patPin.has(key)||patHov===key;ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+  const lb=(x,y,short,full,key,ax,ay,plain)=>{const open=S.ss.full||lbPin(key)||lbHov(key);ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
     const lines=(open?full:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=ax<0?x-w:ax>0?x:x-w/2,by=ay<0?y-hh:y;bx=Math.max(2,Math.min(pw-w-4,bx));by=Math.max(top+2,Math.min(bot-hh-2,by));
+    if(!plain)[bx,by]=lbMv(key,key,bx,by,w,hh,x,y,SSC);
     if(!plain||open){ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=SSC;ctx.lineWidth=1;ctx.stroke()}
     ctx.globalAlpha=plain&&!open?.85:1;ctx.fillStyle=SSC;lbTxt(lines,bx,by);ctx.globalAlpha=1;
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full})};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:SSC})};
   for(const s of R.S){const x0=idxToX(s.i0)-barW/2,x1=idxToX(s.i1)+barW/2;if(x1<0||x0>pw)continue;
     ctx.globalAlpha=.05;ctx.fillStyle=SSC;ctx.fillRect(x0,top,idxToX(s.iA)+barW/2-x0,bot-top);                                   // 첫 2시간
     if(s.iB>=0){ctx.fillStyle='#7e57c2';ctx.fillRect(idxToX(s.iB)-barW/2,top,x1-(idxToX(s.iB)-barW/2),bot-top)}                 // 마지막 2시간
@@ -3953,11 +4013,11 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
     ctx.globalAlpha=a*(b.done?.05:.09);ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=a*.8;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
     ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,(y0+y1)/2);ctx.lineTo(x1,(y0+y1)/2);ctx.stroke();ctx.setLineDash([]);
     {const rn=String(b.short||'거래범위').split('\n')[0],ym=(y0+y1)/2;for(const[ys,nm]of[[y0,rn+' · 위 끝 '+fp(rt(b.top))],[y1,rn+' · 아래 끝 '+fp(rt(b.bot))],[ym,rn+' · 가운데']])hitL([x0,x1],[ys,ys],PT(),PB(),nm,col);hitL([x0,x0+.01],[y0,y1],PT(),PB(),rn,col);hitL([x1,x1+.01],[y0,y1],PT(),PB(),rn,col)}
-    const key='rng|'+C[b.s].t,full=S.rng.full||patPin.has(key),hov=patHov===key,lines=(full||hov?b.full:b.short).split('\n');
+    const key='rng|'+C[b.s].t,full=S.rng.full||lbPin(key),hov=lbHov(key),lines=(full||hov?b.full:b.short).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
-    const bx=Math.max(2,Math.min(pw-w-4,x0)),by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y0-hh-3)):y0-hh-3;
+    let bx=Math.max(2,Math.min(pw-w-4,x0)),by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y0-hh-3)):y0-hh-3;[bx,by]=lbMv(key,key,bx,by,w,hh,x0,y0,col,1);
     const dr=()=>{ctx.globalAlpha=b.done?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1;};dr();if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.lineWidth=1;dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full,c:col})}
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- 브룩스 갭 (12/14): 파인스크립트 '브룩스 갭' 3판과 같은 규칙 ----------
    11강: 돌파 지점–되돌림 갭(몸통 갭 포함), 마이크로 갭, MAG(이동평균 갭 봉). 열린 갭만 상자로, 닫히면 지움
@@ -4119,17 +4179,17 @@ function gapCur(){if(S.gap.on!=='1'||C.length<62)return null;const z=C[C.length-
   if(gapCache.k!==k){let r=null;try{const cc=C.slice(0,-1);r=gapCalc(cc);if(r){r.B=[];if(bw)try{r.B=bwCalc(cc,{rng:sR||rngCalc(cc),al:sA,pat:sP?bwPatEv(cc):null,x:S.gap.bwx==='1'})}catch(e){console.log('돌파 감시 계산 오류',e)}}}catch(e){console.log('갭 계산 오류',e)}gapCache={k,r}}return gapCache.r}
 function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw=plotW(),UP='#26c6da',DN='#ec6fa0';
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
-  const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||patPin.has(key),hov=patHov===key;ctx.font='bold 10.5px system-ui';
+  const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?fullT:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
-    let bx=sty==='left'?x-w-4:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
+    let bx=sty==='left'?x-w-4:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));[bx,by]=lbMv(key,key,bx,by,w,hh,x,y,col,sty==='left');
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:fullT})};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:fullT,c:col})};
   for(const g of R.G){const col=g.dir>0?UP:DN,x0=idxToX(g.t0),x1=Math.min(pw,idxToX(C.length-1)+barW),y0=pToY(g.top),y1=pToY(g.bot);if(x1<0)continue;
     ctx.globalAlpha=g.kind===2?(g.st===1?.08:.18):.1;ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,Math.max(1,y1-y0));
     ctx.globalAlpha=g.kind===2?.7:.4;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(g.kind===0?[1,3]:g.st===1?[5,4]:[]);ctx.strokeRect(x0,y0,x1-x0,Math.max(1,y1-y0));ctx.setLineDash([]);ctx.globalAlpha=1;{const gn=(g.kind===0?'갭':g.st===1?'몸통 갭':'돌파 갭')+(g.dir>0?' (상승)':' (하락)');hitR(x0,y0,x1,Math.max(y0+1,y1),PT(),PB(),gn+' '+fp(rt(Math.min(g.top,g.bot)))+'~'+fp(rt(Math.max(g.top,g.bot))),col,1)}
     lab(x0,(y0+y1)/2,'left',g.short,g.full,'gap|'+C[g.t0].t+'|'+g.kind+g.dir,col)}
-  for(const m of R.M){const x=idxToX(m.i);if(x<-20||x>pw+20)continue;lab(x,pToY(m.p),m.dir>0?'below':'above','MAG',S.gap.magT==='0'?'MAG':m.full,'mag|'+C[m.i].t,'#ffa726')}   // (12/17 형) 설명 끄면 대도·눌러도 이름표만
+  for(const m of R.M){const x=idxToX(m.i);if(x<-20||x>pw+20)continue;lab(x,pToY(m.p),m.dir>0?'below':'above','MAG',S.gap.magT==='0'&&!LWON()?'MAG':m.full,'mag|'+C[m.i].t,'#ffa726')}   // (12/17 형) 설명 끄면 대도·눌러도 이름표만
   ctx.restore();ctx.textBaseline='middle'}
 // 돌파 감시 그리기 (12/16): 넘은 선(흰 파선) + 돌파봉 종가에 원 + 판정이 난 봉에 ✓·✕ + 말풍선(돌파봉의 출발 쪽 — 위로 돌파면 봉 아래, 다른 이름표와 겹치면 더 바깥으로 비킴)
 //   패턴 이름표까지 다 그린 뒤에 그림. 짧게 2줄, 마우스를 대면(폰은 십자선) 전체 안내, 누르면 고정
@@ -4139,15 +4199,16 @@ function drawBw(){if(hidK('bGap'))return;const R=gapCur();if(!R||!R.B||!R.B.leng
     ctx.globalAlpha=.9;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(idxToX(b.i1),pToY(b.p1));ctx.lineTo(Math.min(pw,idxToX(b.i2)),pToY(b.p2));ctx.stroke();ctx.setLineDash([]);hitL([idxToX(b.i1),Math.min(pw,idxToX(b.i2))],[pToY(b.p1),pToY(b.p2)],PT(),PB(),String(b.short||'돌파 감시선').split('\n')[0],col);
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(xo,pToY(b.c0),3.5,0,7);ctx.fill();ctx.strokeStyle='#0b0d11';ctx.lineWidth=1;ctx.stroke();
     if(b.vj>=0&&b.vj<C.length){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(b.st==='fail'?'✕':b.st==='neutral'?'–':'✓',idxToX(b.vj),pToY(b.dir>0?C[b.vj].h:C[b.vj].l)+(b.dir>0?-12:12));ctx.textAlign='left'}
-    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir,full=S.gap.full||patPin.has(key),hov=patHov===key,dn=b.dir>0;ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir,full=S.gap.full||lbPin(key),hov=lbHov(key),dn=b.dir>0;ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?b.full:b.short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=dn?pToY(C[b.i0].l)+30:pToY(C[b.i0].h)-30-hh;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
     if(!full&&!hov)for(let z=0;z<6;z++){const r=hit();if(!r)break;by=dn?r.y1+3:r.y0-hh-3}
     by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,by)):Math.max(PT()+2,Math.min(PB()-hh-2,by));
+    [bx,by]=lbMv(key,key,bx,by,w,hh,xo,pToY(b.c0),col);
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
     if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
-    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full})}
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:b.full,c:col})}
   ctx.restore();ctx.textBaseline='middle'}
 function drawCnt(){
   if(hidK('bCnt')||S.cnt.side==='off'||C.length<CNT_REF+5)return;
