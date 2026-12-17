@@ -2840,8 +2840,8 @@ async function start(){
 }
 
 /* ---------- 레이더 ---------- */
-const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','SOXL','SNDK','NVDA','MU','SOXS','ANTHROPIC','SPCX','SKHYNIX','KORU','XAU','QQQ']};
-S.rad={...RDEF,...(S.rad||{})};
+const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','SOXL','SNDK','NVDA','MU','SOXS','ANTHROPIC','SPCX','SKHYNIX','KORU','XAU','XAG','QQQ']};
+S.rad={...RDEF,...(S.rad||{})};if(!S.rad.xag1){if(Array.isArray(S.rad.fixed)&&!S.rad.fixed.includes('XAG'))S.rad.fixed.push('XAG');S.rad.xag1=1}   // (12/18 형) 은 추가 — OKX 7일 거래대금 10위 (저장된 목록에도 한 번 넣음)
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
 let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
