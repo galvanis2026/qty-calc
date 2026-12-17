@@ -25,7 +25,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .wrap{max-width:440px;margin:0 auto;padding:6px 6px 8px}
 .top{display:flex;gap:6px;align-items:center;margin-bottom:6px;position:relative}
 .rad{position:relative}.sndp{position:absolute;top:40px;right:8px;z-index:70;width:250px;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:12px;box-shadow:0 8px 24px #000a}.sndp[hidden]{display:none}.sndh{display:flex;align-items:center;gap:6px}.sndh b{flex:1}.sndx{background:none;border:0;color:#9598a1;font-size:15px;cursor:pointer;padding:0 2px}.sndr{display:flex;gap:6px;align-items:center}.sndr input[type=range]{flex:1;min-width:0;height:18px}.sndr b,.sndr i{min-width:34px;text-align:right;font-style:normal}.sndk span{min-width:66px;color:#9598a1}.sndt button{flex:1;padding:3px 0;font-size:11px}#sndBtn.on{color:#f5d10b}
-.imenu{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;min-width:200px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px}.imh{font-weight:700;margin-bottom:8px}.imenu>.imh:first-child{cursor:move;user-select:none;touch-action:none}.imenu>.imh:first-child::after{content:' ⋮⋮';color:#5d606b;font-weight:400;float:right}.imr{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.imb{margin-top:8px;width:100%}.iset .tr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}.iset input[type=number]{width:70px}.ibtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ibtn .ok{background:#2962ff;color:#fff}
+.imenu{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;min-width:200px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px}.imh{font-weight:700;margin-bottom:8px}.imenu{max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.imenu>.imh:first-child{cursor:move;user-select:none;touch-action:none;position:sticky;top:-10px;z-index:3;background:#1e222d;margin:-10px -12px 8px;padding:10px 12px 6px}.imh .imx{float:right;margin:-3px -4px 0 10px;border:0;background:none;color:#9598a1;font-size:17px;line-height:1;padding:3px 7px;cursor:pointer;border-radius:5px}.imh .imx:hover{background:#2a2e39;color:#e9ecf1}.imenu>.imh:first-child::after{content:' ⋮⋮';color:#5d606b;font-weight:400;float:right}.imr{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.imb{margin-top:8px;width:100%}.iset .tr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}.iset input[type=number]{width:70px}.ibtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ibtn .ok{background:#2962ff;color:#fff}
 .seg{display:flex;background:#11141a;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
@@ -1253,15 +1253,25 @@ function openBrk(k){
 }
 // 지표 메뉴·설정 창을 머리줄(⋮⋮)로 끌어서 옮기기 — 위치 기억(S.mPos), 머리줄 두 번 누르면 가운데로
 S.mPos=S.mPos||{};
-function placeMenu(m,key){const p=S.mPos[key];
-  if(p){const r=m.getBoundingClientRect();m.style.transform='none';m.style.left=Math.max(0,Math.min(innerWidth-Math.min(r.width,innerWidth),p.x))+'px';m.style.top=Math.max(0,Math.min(innerHeight-40,p.y))+'px'}
+// (12/18 형: 폰(탭)에서 지표 창이 화면보다 길어 아래 지표를 못 누름 · 닫는 ✕가 있었으면) 창 위쪽부터 화면 아래 끝까지만 보이고 안에서 스크롤, 머리줄에 ✕
+function fitMenu(m){if(!m||m.hidden)return;const t=m.getBoundingClientRect().top;m.style.maxHeight=Math.max(160,innerHeight-Math.max(0,t)-8)+'px'}
+addEventListener('resize',()=>{for(const id of['indMenu','indSet'])fitMenu($(id))});
+function placeMenu(m,key){const p=S.mPos[key];m.style.maxHeight='';
+  if(p){const r=m.getBoundingClientRect();m.style.transform='none';m.style.left=Math.max(0,Math.min(innerWidth-Math.min(r.width,innerWidth),p.x))+'px';m.style.top=Math.max(0,Math.min(innerHeight-120,p.y))+'px'}
   else{m.style.transform='';m.style.left='';m.style.top=''}
-  const hd=m.querySelector('.imh');if(!hd||hd._drag)return;hd._drag=1;hd.title='끌어서 옮기기 · 두 번 누르면 가운데로';
-  hd.addEventListener('pointerdown',e=>{e.preventDefault();const r=m.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;m.style.transform='none';m.style.left=r.left+'px';m.style.top=r.top+'px';try{hd.setPointerCapture(e.pointerId)}catch(_){}
-    const mv=ev=>{const x=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-dx)),y=Math.max(0,Math.min(innerHeight-40,ev.clientY-dy));m.style.left=x+'px';m.style.top=y+'px'};
+  m.scrollTop=0;fitMenu(m);
+  const hd=m.querySelector('.imh');if(!hd)return;
+  if(!hd.querySelector('.imx')){const x=document.createElement('button');x.className='imx';x.textContent='✕';const c=m.querySelector('#indCancel');x.title=c?'닫기 (취소와 같음 — 바꾼 것 되돌림)':'닫기';
+    // 폰에서 머리줄을 끈 바로 뒤에는 click이 가끔 안 생겨서(시험에서 확인) 손을 뗄 때 닫음. click은 키보드(Enter)용으로 남김
+    const close=()=>{if(m.hidden)return;const c=m.querySelector('#indCancel');if(c)c.click();else m.hidden=true};
+    x.addEventListener('pointerdown',e=>{e.stopPropagation();x._pd=1});x.addEventListener('pointerup',e=>{if(!x._pd)return;x._pd=0;e.stopPropagation();close()});x.addEventListener('pointercancel',()=>{x._pd=0});
+    x.addEventListener('click',e=>{e.stopPropagation();close()});hd.insertBefore(x,hd.firstChild)}
+  if(hd._drag)return;hd._drag=1;hd.title='끌어서 옮기기 · 두 번 누르면 가운데로';
+  hd.addEventListener('pointerdown',e=>{if(e.target.closest('.imx'))return;e.preventDefault();const r=m.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;m.style.transform='none';m.style.left=r.left+'px';m.style.top=r.top+'px';try{hd.setPointerCapture(e.pointerId)}catch(_){}
+    const mv=ev=>{const x=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-dx)),y=Math.max(0,Math.min(innerHeight-120,ev.clientY-dy));m.style.left=x+'px';m.style.top=y+'px';fitMenu(m)};
     const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);S.mPos[key]={x:parseFloat(m.style.left),y:parseFloat(m.style.top)};save()};
     hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)});
-  hd.addEventListener('dblclick',()=>{delete S.mPos[key];save();m.style.transform='';m.style.left='';m.style.top=''})}
+  hd.addEventListener('dblclick',e=>{if(e.target.closest('.imx'))return;delete S.mPos[key];save();m.style.transform='';m.style.left='';m.style.top='';fitMenu(m)})}
 function openInd(k){
   const m=$('indSet'),ip=S.ip,num=(lab,key,v)=>`<div class="tr"><span>${lab}</span><input type="number" min="1" step="1" data-ip="${key}" value="${v}"></div>`;let h='';
   if(k==='vol')h=num('이평 길이','vma',ip.vma)+`<div class="tr"><span>단위</span><select data-ip="vu"><option value="coin" ${ip.vu!=='usd'?'selected':''}>코인 개수 (${String(S.inst||'').split('-')[0]})</option><option value="usd" ${ip.vu==='usd'?'selected':''}>금액 (USDT)</option></select></div>`
