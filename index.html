@@ -2886,14 +2886,17 @@ function analyse(c,bm){
     if(flag<0&&(dir>0?x.l<p.l:x.h>p.h))flag=j;                               // 첫 되돌림 봉 = 플래그 시작
     if(flag<0)ext=dir>0?Math.max(ext,x.h):Math.min(ext,x.l);
   }
+  // (12/17 형) 이어진 뒤에도 계속 봄: 무효선 너머로 마감하면 '이어짐 뒤 돌파 실패'(gf = 그 봉 시각). 전에는 이어짐에서 판정을 멈춰 글자가 그대로 남았음
+  //   st는 'go' 그대로 — 알림·결과 집계는 안 바뀌고 글자만 달라짐
+  let gf=0;if(st==='go')for(let j=goAt+1;j<L;j++)if(dir>0?c[j].c<mid:c[j].c>mid){gf=c[j].t;break}
   if(!st)st=flag>=0?'flag':age>0?'run':'bk';
   if(age>MAXB&&st!=='fail')st='expire';
   const fb=flag>=0?(st==='go'?goAt:L)-flag:0;
   const corr=btcCorr(c,k,bm);
   const msg={bk:'돌파 — 관찰 시작, 플래그를 기다리세요',run:'되돌림 없이 진행 중 — 추격 금지',
-    flag:`플래그 ${fb}봉째 — 신호봉은 직접 확인`,go:'플래그 뒤 다시 돌파 — 이미 진행됨, 추격 금지',
+    flag:`플래그 ${fb}봉째 — 신호봉은 직접 확인`,go:gf?'이어짐 뒤 돌파 실패 — 무효선 너머로 마감, 돌파 근거 사라짐':'플래그 뒤 다시 돌파 — 이미 진행됨, 추격 금지',
     fail:'실패 — 돌파봉 절반 너머로 되돌아옴',expire:'만료 — 돌파 후 1시간 지남'}[st];
-  return{dir,age,st:st==='fail'||st==='expire'?'cold':st,why:st,msg,t:b.t,mid,bh:b.h,bl:b.l,lvl:bk.lvl,vr:bk.vr,rr:bk.rr,fb,corr,
+  return{dir,age,st:st==='fail'||st==='expire'?'cold':st,why:st,msg,t:b.t,mid,bh:b.h,bl:b.l,lvl:bk.lvl,vr:bk.vr,rr:bk.rr,fb,corr,gf,
     btc:false};
 }
 /* (12/10) 시장 따라간 움직임 판단 — 과거 상관이 아니라 '그 봉에서 기준(코인=BTC, 주식=QQQ)이 뭘 했나'로 봄
@@ -4354,7 +4357,7 @@ function paintRad(){
     const info=live?`<div class="lv">무효선 <b>${fp(r.mid)}</b> · 돌파봉 ${fp(r.bl)}–${fp(r.bh)}</div>`:'';
     return `<div class="ri${(stock&&!open)||r.btc?' dim':''}" data-id="${esc(x.id)}">
       <div class="r1"><b>${bellHtml(x.id)}<span class="sy">${esc(sym)}</span>${nm}${x.fixed?'<span class="tg">고정</span>':''}${stock?(()=>{const us=!(MKT_KR.has(sym)||MKT_JP.has(sym)||MKT_HK.has(sym)||MKT_24.has(sym)),ss=usSession();return us?(ss==='reg'?'':`<span class="tg">${US_SESS[ss]}</span>`):(!open?'<span class="tg">장외</span>':'')})():''}${r.btc?`<span class="tg">${r.bn||'BTC'} 따라감</span>`:''}${n>=2?`<span class="tg tgy">동시 ${n}</span>`:''}</b>
-        <span class="acts"><span class="st ${r.st}">${lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
+        <span class="acts"><span class="st ${r.st}">${r.st==='go'&&r.gf?'이어짐 뒤 실패':lab[r.st]}${r.st==='flag'?' '+r.fb:''}</span><button class="okx tv" data-tv="${esc(x.id)}">TV</button><button class="okx" data-okx="${esc(x.id)}">OKX</button></span></div>
       <div class="r2">${r.dir>0?'▲ 상향':'▼ 하향'} · ${r.st==='ew'?r.ago:r.age*5}분 전${r.st==='ew'?' · 1분봉':''}${live&&r.corr!=null&&!r.btc?` · BTC 상관 ${r.corr.toFixed(2)}`:''}</div>
       <div class="sub">${esc(r.msg)}</div>${info}</div>`};
   // (12/10) 종류별 보기 — 주식이 한꺼번에 떠도 코인을 바로 볼 수 있게
@@ -4527,17 +4530,17 @@ async function goAlert(x){
 function drawRadMark(){
   if(typeof radState==='undefined'||RP)return;const r=radState[S.inst];   // 지금 기준 표시라 리플레이에는 안 그림
   if(!r||!['bk','run','flag','go'].includes(r.st)||!C.length)return;
-  const pw=plotW(),x=idxToX(tToIdx(r.t)),col=r.dir>0?'#22b573':'#e5191f';
+  const pw=plotW(),x=idxToX(tToIdx(r.t)),col=r.gf?'#9598a1':r.dir>0?'#22b573':'#e5191f';   // 실패로 바뀌면 회색
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw-2,H-BOT);ctx.clip();
   const y1=pToY(r.bh),y2=pToY(r.bl),ym=pToY(r.mid);
   ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(x-barW*0.8,y1-3,barW*1.6,y2-y1+6);
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,Math.round(ym)+.5);ctx.lineTo(pw,Math.round(ym)+.5);ctx.stroke();ctx.setLineDash([]);
   ctx.font='bold 11px system-ui';ctx.textBaseline='bottom';ctx.textAlign='left';
-  const t=`무효선 ${fp(r.mid)} · ${r.st==='flag'?'플래그 '+r.fb+'봉째':r.st==='bk'?'돌파':r.st==='run'?'진행':'이어짐'}`,tw=ctx.measureText(t).width+6,tx=Math.min(pw-tw-4,x+barW+4);
+  const t=`무효선 ${fp(r.mid)} · ${r.st==='flag'?'플래그 '+r.fb+'봉째':r.st==='bk'?'돌파':r.st==='run'?'진행':r.gf?'이어짐 뒤 돌파 실패':'이어짐'}`,tw=ctx.measureText(t).width+6,tx=Math.min(pw-tw-4,x+barW+4);
   // (12/17 형) 무효선 글자도 이름표처럼 끌어서 옮기기 — 캔들 꼬리를 가려서. 옮기면 무효선까지 사선
   const key='rk|'+r.t,[bx,by]=lbMv(key,key,tx,ym-16,tw,15,tx,ym,col,1);
   ctx.fillStyle='#0b0d11cc';ctx.fillRect(bx,by,tw,15);ctx.fillStyle=col;ctx.fillText(t,bx+3,by+14);
-  PATLB.push({x0:bx,y0:by,x1:bx+tw,y1:by+15,key,c:col,t:t+`\n레이더가 잡은 ${r.dir>0?'상향':'하향'} 돌파 — 빨간·초록 상자가 돌파봉 (${fp(r.bl)}–${fp(r.bh)})\n무효선 = 돌파봉 고가와 저가의 딱 중간. 5분봉이 이 선 ${r.dir>0?'아래':'위'}에서 마감하면 돌파 실패로 봄\n손절 자리 참고용 · 진입 신호 아님`});
+  PATLB.push({x0:bx,y0:by,x1:bx+tw,y1:by+15,key,c:col,t:t+`\n레이더가 잡은 ${r.dir>0?'상향':'하향'} 돌파 — 세로 상자가 돌파봉 (${fp(r.bl)}–${fp(r.bh)})\n${r.gf?`되돌림 뒤 ${r.dir>0?'고점':'저점'}을 한 번 더 깼다가 ${hm(r.gf+3e5)}에 무효선 ${r.dir>0?'아래':'위'}로 마감 → 돌파 실패. 돌파 쪽 근거가 사라진 것이지 반대로 들어가라는 뜻은 아님\n`:r.st==='go'?`이어짐 = 되돌림 뒤 ${r.dir>0?'고점':'저점'}을 다시 깸. 첫 진입 자리는 지남 · 추격 금지\n`:''}무효선 = 돌파봉 고가와 저가의 딱 중간. 5분봉이 이 선 ${r.dir>0?'아래':'위'}에서 마감하면 돌파 실패로 봄\n손절 자리 참고용 · 진입 신호 아님`});
   ctx.restore();ctx.textBaseline='middle';
 }
 function drawAlerts(){
@@ -4634,6 +4637,7 @@ function radHelpHtml(){
    <dt>진행</dt><dd>돌파 뒤 되돌림 없이 계속 감. <em>추격 금지</em>.</dd>
    <dt>플래그 n봉째</dt><dd>돌파 뒤 첫 되돌림이 나옴 (상향이면 직전 봉 저가 아래로 내려온 봉). <em>여기서 신호봉을 찾아요</em>.</dd>
    <dt>이어짐</dt><dd>플래그 뒤 돌파 이후 고점(하향이면 저점)을 다시 넘음. 첫 진입 자리는 지났어요.</dd>
+   <dt>이어짐 뒤 실패</dt><dd>이어진 다음 5분봉이 무효선 너머로 되돌아와 마감. 돌파 근거가 사라진 거예요 (반대로 들어가라는 뜻은 아님).</dd>
    <dt>실패</dt><dd>5분봉이 무효선 반대쪽에서 마감. 접어요.</dd>
    <dt>만료</dt><dd>돌파 후 12봉(1시간) 안에 이어지지 않음.</dd></dl></details>
   <details><summary>무효선 · 돌파봉 가격</summary><dl>
