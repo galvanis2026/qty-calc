@@ -2496,14 +2496,20 @@ if(!PANE){
 }
 // 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
 function paintHid(){const any=HIDE.d||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
-  $('hidOn').title=any?'감추기 옵션 — 지금 숨김: '+[HIDE.d&&'드로잉',HIDE.i&&'인디케이터',HIDE.p&&'진입·손절선'].filter(Boolean).join('·'):'감추기 옵션 — 드로잉·인디케이터·진입·손절선'}
+  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.i&&'인디케이터',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+' — 누르면 다 보임':'누르면 인디케이터 숨기기')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 드로잉·진입·손절선 옵션'}
 function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.i&&HIDE.p;
   const it=(k,t,on)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span>${t}</button>`;
-  m.innerHTML='<div class="hh">감추기 옵션</div>'+it('d','드로잉 숨기기',HIDE.d)+it('i','인디케이터 숨기기',HIDE.i)+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all);
+  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 인디케이터만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('i','인디케이터 숨기기',HIDE.i)+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all);
   m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;if(k==='a'){const v=!(HIDE.d&&HIDE.i&&HIDE.p);HIDE.d=HIDE.i=HIDE.p=v}else HIDE[k]=!HIDE[k];paintHid();draw();m.hidden=true});
   m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
   let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
-$('hidOn').onclick=e=>{e.stopPropagation();openHid()};paintHid();
+// (12/18 형) 눈 단추: 그냥 누르면 바로 인디케이터 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
+let hidLP=null,hidLPd=false;
+$('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.i||HIDE.p)HIDE.d=HIDE.i=HIDE.p=false;else HIDE.i=true;paintHid();draw()};
+$('hidOn').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openHid()});
+$('hidOn').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(hidLP);hidLPd=false;hidLP=setTimeout(()=>{hidLPd=true;openHid()},500)});
+for(const ev of['pointerup','pointerleave','pointercancel'])$('hidOn').addEventListener(ev,()=>clearTimeout(hidLP));
+paintHid();
 document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
 if(!PANE&&'launchQueue' in window)try{launchQueue.setConsumer(p=>{const id=p&&p.targetURL?linkInst(p.targetURL):'';if(id&&id!==S.inst)pick(id)})}catch(e){}   // (12/16) 열린 앱으로 알림 링크가 들어올 때 (focus-existing)
 function splitBar(b){hmTfSync(b);if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
