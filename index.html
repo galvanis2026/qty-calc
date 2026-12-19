@@ -494,6 +494,8 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl">MACD 창</span><select id="sIMacd"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">VWAP</span><select id="sIVwap"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">EMA (5분 7 · 15분 20)</span><select id="sIEma"><option value="1">켜기</option><option value="0">끄기</option></select>
+      <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">기기 연동 (작도 · 즐겨찾기 · 지표 켜짐)</span>
+      <div id="syBox" style="grid-column:1/-1;font-size:12px;line-height:1.6"></div>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">수수료 (수량 계산에 포함)</span>
       <span class="lbl">수수료 포함</span><select id="sFee"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">진입 주문</span><select id="sFEn"><option value="tk">시장가 (테이커)</option><option value="mk">지정가 (메이커)</option></select>
@@ -522,10 +524,73 @@ function linkInst(u){try{const id=(new URL(u,location.href).searchParams.get('in
 if(!PANE){const id=linkInst(location.href);if(id){S.inst=id;S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 /* (12/15) 차트 분할: 2·3·4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe. 칸은 레이더·알림·계산기·리플레이 없이 차트만.
    칸이 저장하는 것은 자기 종목·시간봉(S.panes[N-1])과 그 종목의 작도뿐 — 나머지 설정은 첫 칸(본 창)이 주인 */
+/* ---------- (12/19) 기기 간 연동: 작도·즐겨찾기·지표 켜짐 (형: "트레이딩뷰는 다 연동되잖아") ----------
+   · 작도마다 id(고유 번호)·at(고친 시각)·z(보는 차례). 저장할 때마다 syScan이 지난번과 비교해 바뀐 것만 시각을 새로 찍음 → 작도 코드 쪽은 손댈 것 없음
+   · 지운 것은 S.tdel[id]=지운 시각. 지움은 무엇보다 우선 — 다른 기기·다른 창 때문에 되살아나지 않음
+   · 합치기는 syMerge 하나로: 같은 기기의 다른 창·칸(localStorage)과도, 서버와도 같은 규칙(선마다 나중에 고친 쪽)
+   · S.sy = {g 판 번호(연결·끊기·되돌리기마다 +1, 큰 쪽이 통째로 이김), c 연결 코드, off, e·r 서버 저장소 번호·받은 순번, s {id: 서버가 아는 시각}, o 시계 차이} */
+const syNow=()=>Math.round(Date.now()+((S.sy&&S.sy.o)||0));
+const syId=()=>{const r=crypto.getRandomValues(new Uint32Array(3));return'n'+[...r].map(v=>v.toString(36)).join('')};
+const syHash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(a>>>0).toString(36)+(b>>>0).toString(36)};
+const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 봉)·done(이어 그리기)은 기기마다 따로
+const syTxt=l=>JSON.stringify(syBody(l));
+const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH];
+const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
+const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
+let SH=new Map(),syRaw=null,syPend=false,syOn=false;   // SH: id → {h 내용, at}
+const syItems=(D,fn)=>{for(const k of['tls','paths'])for(const[inst,a]of Object.entries(D[k]||{}))if(Array.isArray(a))a.forEach((l,i)=>fn(l,k,inst,i,a))};
+const syBlank=(l,k)=>!l||typeof l!=='object'||(k==='paths'&&!(Array.isArray(l)?l.length:(l.p||[]).length));   // 아직 점이 없는 새 경로
+function syShadow(){SH=new Map();syItems(S,(l,k)=>{if(l&&l.id&&!syBlank(l,k))SH.set(l.id,{h:syTxt(l),at:l.at||1})})}
+// 처음 한 번: 옛 작도에 번호 붙이기. 내용으로 만든 번호라 같은 선이 두 기기에 있으면 하나로 합쳐짐
+function syConvert(D){const seen=new Set();for(const a of Object.values(D.paths||{}))if(Array.isArray(a))a.forEach((x,i)=>{if(Array.isArray(x))a[i]={p:x,c:'#e2c044',w:1.5,done:true}});
+  syItems(D,(l,k,inst,i)=>{if(syBlank(l,k)||l.id)return;const{z,...b}=syBody(l);let id='o'+syHash(k+inst+JSON.stringify(b)),n=1;const b0=id;while(seen.has(id))id=b0+'_'+(++n);seen.add(id);l.id=id;l.at=1;if(k==='tls')l.z=i})}
+function syScan(){if(!syOn)return;const T=syNow(),seen=new Set(),del=S.tdel=S.tdel||{};
+  syItems(S,(l,k,inst,i,a)=>{if(syBlank(l,k)||Array.isArray(l))return;
+    if(!l.id||seen.has(l.id)||del[l.id]){l.id=syId();l.at=T;if(k==='tls')l.z=i?(a[i-1].z||0)+1:0}
+    seen.add(l.id);const h=syTxt(l),o=SH.get(l.id);
+    if(!o)l.at=l.at||T;else if(o.h!==h)l.at=Math.max(T,o.at+1);else l.at=o.at;
+    if(!o||o.h!==h)SH.set(l.id,{h,at:l.at})});
+  for(const id of[...SH.keys()])if(!seen.has(id)){del[id]=T;SH.delete(id)}
+  if(PANE)return;
+  const F=S.syF=S.syF||{},fav=Array.isArray(S.fav)?S.fav:(S.fav=['BTC-USDT-SWAP']);
+  fav.forEach((id,i)=>{const o=F[id];if(!o||!o.on)F[id]={at:S.syV?Math.max(T+i,o?o.at+1:0):1+i,on:1}});for(const id in F)if(F[id].on&&!fav.includes(id))F[id]={at:Math.max(T,F[id].at+1),on:0};
+  const I=S.syI=S.syI||{};for(const k of SYK){const v=syGet(k),o=I[k];if(v===undefined)continue;if(!o)I[k]={at:1,v};else if(o.v!==v)I[k]={at:Math.max(T,o.at+1),v}}
+  S.syV=1}
+// A(이쪽)에 B(저쪽)를 합친 새 묶음. tie: 시각이 같고 내용이 다르면 저쪽(서버)으로
+function syMerge(A,B,tie){let ch=false;const O={tdel:{...(B.tdel||{}),...(A.tdel||{})},tls:{},paths:{}},at=new Map();
+  for(const k of['tls','paths'])for(const[inst,a]of Object.entries(A[k]||{}))O[k][inst]=Array.isArray(a)?a.filter(l=>{const x=l&&l.id&&O.tdel[l.id];if(x)ch=true;return!x}):a;
+  syItems(O,(l,k,inst,i)=>{if(l&&l.id)at.set(l.id,[k,inst,i])});const add=[],srt=new Set();
+  syItems(B,(l,k,inst)=>{if(syBlank(l,k)||!l.id||O.tdel[l.id])return;const w=at.get(l.id);if(!w){at.set(l.id,0);add.push([k,inst,l]);return}if(!w[1])return;
+    const o=O[w[0]][w[1]][w[2]];if((l.at||1)>(o.at||1)||tie&&(l.at||1)===(o.at||1)&&syTxt(l)!==syTxt(o)){const n={...l};if(o.alt!=null)n.alt=o.alt;else delete n.alt;if(k==='paths')n.done=o.done;O[w[0]][w[1]][w[2]]=n;if(k==='tls'&&n.z!==o.z)srt.add(inst);ch=true}});
+  for(const[k,inst,l]of add){const a=O[k][inst]=O[k][inst]||[];ch=true;if(k==='paths')a.unshift({...l,done:true});else{a.push({...l});srt.add(inst)}}   // 경로는 앞에 넣음 — 맨 끝은 '그리는 중인 선' 자리
+  for(const i of srt)O.tls[i].sort((p,q)=>(p.z||0)-(q.z||0)||(p.id<q.id?-1:p.id>q.id?1:0));
+  for(const k of['syF','syI']){O[k]={...(A[k]||{})};for(const[id,v]of Object.entries(B[k]||{})){const o=O[k][id];if(!o||v.at>o.at||tie&&v.at===o.at&&JSON.stringify(v)!==JSON.stringify(o)){O[k][id]=v;ch=true;if(k==='syI')O.ind=true;else O.fv=true}}}
+  return{O,ch}}
+const syBusy=()=>!!(g||pathOn||bCur||!$('tset').hidden||(!PANE&&!$('indSet').hidden));   // 손으로 만지는 중엔 화면 쪽 작도를 바꾸지 않음
+function syAdopt(O){   // 합친 것을 화면에. 고른 선은 번호로 따라감
+  const a=(S.tls||{})[S.inst]||[],b=(S.paths||{})[S.inst]||[],ti=tsel>=0&&a[tsel]?a[tsel].id:null,pi=sel>=0&&b[sel]?b[sel].id:null;
+  S.tls=O.tls;S.paths=O.paths;S.tdel=O.tdel;
+  if(ti)tsel=(S.tls[S.inst]||[]).findIndex(l=>l.id===ti);if(pi)sel=(S.paths[S.inst]||[]).findIndex(l=>l.id===pi);
+  if(!PANE){S.syF=O.syF;S.syI=O.syI;
+    if(O.fv){S.fav=Object.entries(S.syF).filter(([,v])=>v.on).sort((p,q)=>p[1].at-q[1].at||(p[0]<q[0]?-1:1)).map(([k])=>k);if($('picker').classList.contains('open'))chips()}
+    if(O.ind){let hit=false;for(const k of SYK){const v=S.syI[k];if(v&&syGet(k)!==v.v){sySet(k,v.v);hit=true}}
+      if(hit){IC={k:''};syncInd();brkRefresh();const m=$('indMenu');if(!m.hidden&&indTab==='ind'){m.hidden=true;indMenu()}if(RP)rpLoad(RP.T);else loadHT(true).then(()=>draw()).catch(()=>{})}}}
+  syShadow();tlUI();pathUI();draw()}
+const syWhole=B=>{for(const k of['tls','paths','tdel','syF','syI','fav'])S[k]=B[k]||(k==='fav'?S.fav:{});S.sy=B.sy;syAdopt({...S,fv:true,ind:true})};   // 다른 창에서 연결·끊기·되돌리기 → 통째로 따라감
+const syGen=o=>(o&&o.sy&&o.sy.g)||0;
+function syState(B){const a=S.sy||{},b=B.sy||{};if(syGen(S)!==syGen(B)||!b.e)return;if(a.e&&a.e!==b.e)return;
+  const s={...(b.s||{})};for(const[k,v]of Object.entries(a.s||{}))if(!s[k]||s[k]!=='x'&&(v==='x'||v>s[k]))s[k]=v;S.sy={...b,...a,e:b.e,r:Math.max(a.r||0,b.r||0),s}}
+// 저장돼 있는 것(다른 창·칸이 바꿨을 수 있음)과 먼저 합침. 만지는 중이면 저장할 것만 합치고 화면에는 손 뗀 뒤
+function syPull(raw){if(!raw||raw===syRaw)return null;let B;try{B=JSON.parse(raw)}catch(e){return null}
+  if(syGen(B)>syGen(S)){syWhole(B);return null}if(syGen(B)<syGen(S))return null;
+  if(!PANE)syState(B);const{O,ch}=syMerge(S,B);if(!ch){S.tdel=O.tdel;return null}
+  if(syBusy()){syPend=true;return O}syAdopt(O);return null}
 const save=()=>{try{
-  if(PANE){const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');B.panes=B.panes||[];B.panes[PANE-1]={...(B.panes[PANE-1]||{}),inst:S.inst,bar:S.bar};
-    for(const k of['tls','paths']){B[k]=B[k]||{};if(S[k]&&S[k][S.inst])B[k][S.inst]=S[k][S.inst]}localStorage.setItem('qtyCalc',JSON.stringify(B));return}
-  localStorage.setItem('qtyCalc',JSON.stringify(S))}catch(e){}};
+  let W=null;if(syOn){syScan();W=syPull(localStorage.getItem('qtyCalc'))}const D=W?{tls:W.tls,paths:W.paths,tdel:W.tdel}:{tls:S.tls,paths:S.paths,tdel:S.tdel};
+  let t;if(PANE){const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');B.panes=B.panes||[];B.panes[PANE-1]={...(B.panes[PANE-1]||{}),inst:S.inst,bar:S.bar};
+    if(syOn)for(const k in D)if(D[k])B[k]=D[k];t=JSON.stringify(B)}
+  else t=JSON.stringify(W?{...S,...D}:S);
+  localStorage.setItem('qtyCalc',t);syRaw=t;if(syOn&&!PANE)syKick()}catch(e){}};
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
@@ -1738,7 +1803,7 @@ function tPop(kind){
   $('tmore').hidden=true;p.style.left=Math.max(4,r.left-f.left)+'px';p.style.top=(r.bottom-f.top+4)+'px';p.hidden=false;
 }
 $('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=()=>tPop('tc');$('tbW').onclick=()=>tPop('w');$('tbD').onclick=()=>tPop('d');
-function cloneTL(shift){const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
+function cloneTL(shift){const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
 $('tbL').onclick=()=>{const l=tls()[tsel];if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
 $('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
@@ -1846,10 +1911,10 @@ function renderMore(){const p=$('tmore'),ls=tls(),l=ls[tsel];if(!l){p.hidden=tru
     +(mOpen.v?'<div class="msub">'+IVS.map(([k,n])=>`<label><input type="checkbox" data-iv="${k}" ${!(l.iv&&l.iv[k]===false)?'checked':''}>${n}</label>`).join('')+'</div>':'')
     +`<hr><button class="mi" data-a="clone">${ICO.clone}<span>클론</span><kbd>Ctrl + Drag</kbd></button><button class="mi" data-a="copy"><i></i><span>카피</span><kbd>Ctrl + C</kbd></button>`
     +`<hr><button class="mi" data-a="hide">${ICO.eyeoff}<span>감추기</span></button>`}
-function zMove(to){const ls=tls(),[l]=ls.splice(tsel,1);const i=to==='zf'?ls.length:to==='zb'?0:to==='zu'?Math.min(ls.length,tsel+1):Math.max(0,tsel-1);ls.splice(i,0,l);tsel=i;save();renderMore();draw()}
+function zMove(to){const ls=tls(),[l]=ls.splice(tsel,1);const i=to==='zf'?ls.length:to==='zb'?0:to==='zu'?Math.min(ls.length,tsel+1):Math.max(0,tsel-1);ls.splice(i,0,l);tsel=i;{const p=ls[i-1],n=ls[i+1],z=p&&n?(p.z+n.z)/2:p?p.z+1:n?n.z-1:0;if(p&&!(z>p.z)||n&&!(z<n.z))ls.forEach((q,j)=>q.z=j);else l.z=z}save();renderMore();draw()}
 function copyTL(){const l=tCur();if(!l)return;tClip=JSON.parse(JSON.stringify(l));msg('카피했어요 — Ctrl+V로 붙여넣기 (다른 종목에도 돼요)')}
 function pasteTL(){if(!tClip)return;const ls=tls(),bm=BMS[S.bar]||3e5,same=ls.some(x=>x.a.t===tClip.a.t&&x.a.p===tClip.a.p&&x.b.t===tClip.b.t);
-  const n=same?3:0,c=JSON.parse(JSON.stringify(tClip));c.a.t+=n*bm;c.b.t+=n*bm;if(c.pts)c.pts.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;ls.push(c);selTL(ls.length-1);save();msg('붙여넣었어요')}
+  const n=same?3:0,c=JSON.parse(JSON.stringify(tClip));delete c.id;delete c.at;delete c.z;c.a.t+=n*bm;c.b.t+=n*bm;if(c.pts)c.pts.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;ls.push(c);selTL(ls.length-1);save();msg('붙여넣었어요')}
 $('tbM').onclick=()=>{const p=$('tmore');if(!p.hidden){p.hidden=true;return}$('tpop').hidden=true;mOpen={};renderMore();
   const r=$('tbM').getBoundingClientRect(),f=$('fig').getBoundingClientRect();p.hidden=false;
   p.style.left=Math.max(4,Math.min(f.width-p.offsetWidth-4,r.right-f.left-p.offsetWidth))+'px';p.style.top=(r.bottom-f.top+4)+'px'};
@@ -2562,11 +2627,12 @@ function tplMenu(m){S.tpls=S.tpls||{};const L=Object.entries(S.tpls).sort((a,b)=
   m.querySelectorAll('.tplx').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(tplDel!==n){tplDel=n;tplMenu(m);return}tplDel=null;delete S.tpls[n];save();msg(`템플릿 「${n}」 지움`);tplMenu(m)})}
 function indTabs(){return `<div class="imtab"><button data-it="ind" class="${indTab==='ind'?'on':''}">지표</button><button data-it="tpl" class="${indTab==='tpl'?'on':''}">템플릿</button></div>`}
 function wireTabs(m){m.querySelectorAll('.imtab button').forEach(b=>b.onclick=e=>{e.stopPropagation();if(indTab===b.dataset.it)return;indTab=b.dataset.it;tplDel=null;m.hidden=true;indMenu()})}
+const SYD=['tls','paths','tdel','sy'];
 // 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
-  if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in B)S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];   // 묶음 설정은 합쳐서(기본값 유지)
+  if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);syPull(e.newValue);for(const k in B)if(!SYD.includes(k))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];   // 묶음 설정은 합쳐서(기본값 유지)
     S.inst=ki;S.bar=kb;S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
-  else{if(B.tls)S.tls=B.tls;if(B.paths)S.paths=B.paths;if(B.panes)S.panes=B.panes;draw()}});
+  else{syPull(e.newValue);if(B.panes)S.panes=B.panes;draw()}});
 if(!PANE&&S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
 /* ---------- 리플레이 (12/15) — 브룩스 지표 검증용 ----------
    · 고른 시각까지 마감된 봉만 C에 넣고 나머지는 화면·지표 어디에도 주지 않음. 지표 코드는 실시간과 같은 것을 그대로 씀
@@ -5034,6 +5100,65 @@ if(!PANE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.s
 loadCats();setTimeout(radScan,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!g&&!RP)loadCandles(true).then(paint).catch(()=>{})});
 setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
+/* ---------- (12/19) 기기 연동: 서버와 주고받기 (flag-radar hmrec.py /hm/dr) — 첫 칸만 ----------
+   바뀐 것만 보내고, 서버 순번(r) 뒤의 것만 받음. 서버가 꺼져 있으면 지금처럼 기기에만 저장되고, 살아나면 밀린 것을 보냄 */
+const SY={busy:false,again:false,t:0,err:'',tm:null,next:0,fail:0};
+const syCode=()=>S.sy&&S.sy.c||'';
+function syDirty(){const s=S.sy.s=S.sy.s||{},D={};
+  syItems(S,(l,k,inst)=>{if(!l||!l.id||syBlank(l,k)||s[l.id]===l.at)return;D[l.id]={at:l.at,k:k==='tls'?'t':'p',i:inst,v:syBody(l)}});
+  for(const[id,at]of Object.entries(S.tdel||{}))if(s[id]!=='x')D[id]={at,k:'x'};
+  for(const[id,v]of Object.entries(S.syF||{}))if(s['f:'+id]!==v.at)D['f:'+id]={at:v.at,k:'f',on:v.on};
+  for(const[id,v]of Object.entries(S.syI||{}))if(s['i:'+id]!==v.at)D['i:'+id]={at:v.at,k:'i',v:v.v};
+  return D}
+function syDoc(d){const B={tls:{},paths:{},tdel:{},syF:{},syI:{}};for(const[id,v]of Object.entries(d)){
+    if(v.k==='x')B.tdel[id]=v.at;else if(v.k==='f')B.syF[id.slice(2)]={at:v.at,on:v.on};else if(v.k==='i'){if(SYK.includes(id.slice(2)))B.syI[id.slice(2)]={at:v.at,v:v.v}}
+    else if(v.v&&v.i){const K=v.k==='t'?'tls':'paths';(B[K][v.i]=B[K][v.i]||[]).push({...v.v,id,at:v.at})}}return B}
+async function syGo(){if(PANE||!syCode())return;if(SY.busy){SY.again=true;return}if(g||bCur){SY.again=true;return}
+  SY.busy=true;SY.again=false;syUI();let more=false;
+  try{save();const G=syGen(S),all=syDirty(),d={};let n=0,nx=0;for(const id in all){const z=JSON.stringify(all[id]).length;if(n&&n+z>3e5){more=true;break}d[id]=all[id];n+=z;nx++}
+    const t0=Date.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);let r,j;
+    try{r=await fetch(cvSrv()+'/hm/dr',{method:'POST',body:JSON.stringify({c:S.sy.c,e:S.sy.e,r:S.sy.r||0,d}),cache:'no-store',signal:ac.signal});j=await r.json()}finally{clearTimeout(to)}   // 글자로 보내서 사전 확인(OPTIONS) 없이 한 번에
+    if(!r.ok)throw new Error(j&&j.error||r.status);
+    if(syGen(S)!==G){SY.busy=false;return}   // 그 사이 끊거나 코드를 바꿈
+    if(syBusy())SY.again=true;   // 그 사이 만지기 시작 → 받은 건 버리고 손 뗀 뒤 다시 (순번을 안 올렸으니 그대로 또 옴)
+    else{const t1=Date.now(),off=j.now-(t0+t1)/2;if(Math.abs(off-(S.sy.o||0))>1500)S.sy.o=Math.round(off);
+      const was=S.sy.e,s=S.sy.s;if(was!==j.e&&was){S.sy.s={};more=true}   // 서버 저장소가 새것 → 가진 것을 모두 다시 보냄
+      for(const id in d)S.sy.s[id]=d[id].k==='x'?'x':d[id].at;for(const id in j.d)S.sy.s[id]=j.d[id].k==='x'?'x':j.d[id].at;
+      const mv=S.sy.r!==j.r||was!==j.e||nx;S.sy.e=j.e;S.sy.r=j.r;
+      if(Object.keys(j.d).length){syScan();const{O,ch}=syMerge(S,syDoc(j.d),true);if(ch)syAdopt(O);else S.tdel=O.tdel}
+      const old=Date.now()-30*864e5;for(const id in S.tdel)if(S.tdel[id]<old&&S.sy.s[id]==='x'){delete S.tdel[id];delete S.sy.s[id]}
+      if(mv)save()}
+    SY.t=Date.now();SY.err='';SY.fail=0}
+  catch(e){SY.err=e.name==='AbortError'?'응답 없음':String(e.message||e);SY.fail++;more=false;SY.again=false}
+  SY.busy=false;SY.next=Date.now()+(SY.err?Math.min(60,5*2**Math.min(4,SY.fail-1))*1000:5000);syUI();if(more)syGo()}
+function syKick(){if(!syCode()||SY.busy&&(SY.again=true))return;if(SY.err)return;clearTimeout(SY.tm);SY.tm=setTimeout(()=>{if(Object.keys(syDirty()).length)syGo()},700)}
+function syStart(c,join){   // 연결: 먼저 이 기기 것을 백업하고, 이 기기와 서버의 선을 합침
+  save();const b=JSON.stringify({t:Date.now(),tls:S.tls||{},paths:S.paths||{},fav:S.fav,ind:Object.fromEntries(SYK.map(k=>[k,syGet(k)]))});
+  try{localStorage.setItem('qtyDrBk',b)}catch(e){S.sy={g:syGen(S)+1,off:1};save();syUI();alert('백업할 자리가 모자라 연동을 시작하지 않았어요');return false}
+  S.sy={g:syGen(S)+1,c,s:{},r:0,o:(S.sy&&S.sy.o)||0};if(join)for(const k in S.syI)S.syI[k]={...S.syI[k],at:1};   // 지표 켜짐은 먼저 연결한 기기를 따름
+  if(!S.cv.sc)S.cv.sc=c;SY.err='';SY.fail=0;save();syGo();return true}
+function syStop(){S.sy={g:syGen(S)+1,off:1,o:S.sy.o||0};save();syUI()}
+async function syJoin(v){v=v.trim().toLowerCase();if(!v)return;if(!/^[a-z0-9-]{8,40}$/.test(v)){alert('코드 모양이 달라요');return}
+  let r;try{r=await fetch(cvSrv()+'/hm/dr',{method:'POST',body:JSON.stringify({c:v,d:{},j:1}),cache:'no-store'})}catch(e){alert('서버에 닿지 않아요 — 잠시 뒤 다시 해 주세요');return}
+  if(r.status===404){const j=await r.json().catch(()=>({}));alert(j.error==='no code'?'그 코드로 저장된 게 없어요 — 글자를 다시 확인해 주세요':'서버가 아직 준비되지 않았어요');return}if(!r.ok){alert('서버 오류 '+r.status);return}
+  syStart(v,true)}
+function syRestore(){let b;try{b=JSON.parse(localStorage.getItem('qtyDrBk'))}catch(e){}if(!b)return;
+  if(!confirm(`이 기기의 작도·즐겨찾기를 ${new Date(b.t).toLocaleString('ko-KR')} 연동 전 상태로 되돌리고 연동을 끌까요?\n그 뒤에 이 기기에서 그린 선은 이 기기에서 사라져요. 다른 기기와 서버는 그대로예요.`))return;
+  for(const k of['tls','paths'])for(const a of Object.values(b[k]))a.forEach(l=>{delete l.id;delete l.at});
+  syConvert(b);syWhole({tls:b.tls,paths:b.paths,tdel:{},fav:b.fav,syF:Object.fromEntries((b.fav||[]).map((id,i)=>[id,{at:1+i,on:1}])),syI:Object.fromEntries(Object.entries(b.ind).filter(([,v])=>v!==undefined).map(([k,v])=>[k,{at:1,v}])),sy:{g:syGen(S)+1,off:1}});save();syUI();msg('연동 전 작도로 되돌렸어요')}
+function syFile(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem('qtyDrBk')||'{}'],{type:'application/json'}));a.download='radar-drawings-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function syUI(){const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?Math.round((Date.now()-SY.t)/1000):null;let bk=null;try{bk=JSON.parse(localStorage.getItem('qtyDrBk')||'null')}catch(e){}
+  const st=SY.err?`<span style="color:#ff8a80">안 됨 (${String(SY.err).replace(/[<>&]/g,'')}) — 이 기기에는 저장되고 있고, 이어지면 보내요</span>`:ag!=null?`<span style="color:#22b573">연동 중</span> · ${ag<60?ag+'초':Math.round(ag/60)+'분'} 전 확인`:'연결하는 중…';
+  const h=(c?`<span id="sySt"></span><br>코드 <b style="user-select:all;font-size:14px">${c}</b> <span style="opacity:.7">— 다른 기기에서 「코드 넣기」</span>`:'꺼짐 — 한 기기에서 「새 코드」, 다른 기기에서 그 코드를 넣으면 이어져요')
+    +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${c?'<button class="sm2" data-y="go">지금 맞추기</button><button class="sm2" data-y="off">이 기기 끄기</button>':'<button class="sm2" data-y="new">새 코드</button><button class="sm2" data-y="in">코드 넣기</button>'}${bk?'<button class="sm2" data-y="file">백업 파일 받기</button><button class="sm2" data-y="back">연동 전으로</button>':''}</div>`;
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}const e=$('sySt');if(e&&e.dataset.h!==st){e.dataset.h=st;e.innerHTML=st}
+  b.onclick=e=>{const k=e.target.dataset.y;if(k==='go'){SY.err='';syGo()}if(k==='off'&&confirm('이 기기의 연동을 끌까요? (그려 둔 작도는 그대로 남아요)'))syStop();if(k==='new')syStart(cvCode(),false);if(k==='in')syJoin(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'');if(k==='file')syFile();if(k==='back')syRestore()}}
+if(!S.syV)syConvert(S);syOn=true;syShadow();save();
+if(!PANE){setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'));save()}
+    if(!syCode()&&!(S.sy&&S.sy.off)&&S.cv.sc)syStart(S.cv.sc,true);   // 판단 기록용 코드를 넣은 기기는 그 코드를 그대로
+    if(syCode()&&!document.hidden&&!SY.busy&&!g&&!bCur&&(SY.again&&!syBusy()||Date.now()>=SY.next))syGo();syUI()},1000);
+  document.addEventListener('visibilitychange',()=>{if(!syCode())return;if(!document.hidden){SY.next=0;syGo()}else if(Object.keys(syDirty()).length)syGo()});addEventListener('online',()=>{SY.next=0});syUI()}
+else setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'))}},500);
 }
 </script>
 </body>
