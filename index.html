@@ -538,7 +538,7 @@ const syId=()=>{const r=crypto.getRandomValues(new Uint32Array(3));return'n'+[..
 const syHash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(a>>>0).toString(36)+(b>>>0).toString(36)};
 const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 봉)·done(이어 그리기)은 기기마다 따로
 const syTxt=l=>JSON.stringify(syBody(l));
-const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
+const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
   SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2];
@@ -1314,7 +1314,7 @@ function indMenu(){
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
-    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">이름표에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정 · 누른 채 끌면 옮기기, 두 번 누르면 제자리로</div></div>'
+    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">이름표에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정 · 누른 채 끌면 옮기기, 두 번 누르면 제자리로</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 돌파·갭 (돌파 감시·갭·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
@@ -1350,7 +1350,7 @@ function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('좁은 채널 후보 말풍선 <span style="color:#787b86">(급한 추세선 + 작은 되돌림)</span>',`<input type="checkbox" id="bsTc" ${S.alA.tc!=='0'?'checked':''}>`)+row('선 닿음 경고 말풍선 <span style="color:#787b86">(좁게 옴 · 돌파 리테스트 · 채널선 · 추세 쪽 선 · 범위 끝)</span>',sel('bsLt',[['1','모두'],['m','역추세 금지·채널선만'],['0','끔']],S.alA.lt||'1'))+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('배경색 (끄면 테두리와 가운데 점선만)',`<input type="checkbox" id="bsRngB" ${S.rng.bg!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
-  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
+  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 감시 (거래범위·채널선·삼각형·넥라인을 추세봉으로 넘으면 실패·유지 판정)',`<input type="checkbox" id="bsGbw" ${S.gap.bw==='1'?'checked':''}>`)+row('└ 추세선 이탈·수평 띠 돌파도 (잦음 — 강한 돌파봉만)',`<input type="checkbox" id="bsGbwx" ${S.gap.bwx==='1'?'checked':''}>`)+row('돌파 갭 (돌파 지점–되돌림, 몸통 갭·큰 돌파봉의 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('└ MAG 설명 펼침 (끄면 MAG 이름표만 — 설명이 늘 같아서)',`<input type="checkbox" id="bsGmagT" ${S.gap.magT!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">갭은 파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내<br>돌파 감시는 레이더에만 있음 — 자동선·패턴의 선은 그 지표가 켜져 있을 때만 봄(거래범위는 꺼져 있어도 봄). 판정 뒤 몇 봉(실패 4·유지 6·중립 2) 지나면 사라짐 · 알림 없음</div>';
   else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side))+row('맥락 판정 말풍선 (H1 자리 · H2 기다리기 · 찾지 말 것 + 신호봉 강도)',`<input type="checkbox" id="bsCntA" ${S.cnt.adv!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsCntF" ${S.cnt.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">번호는 파인스크립트 \'브룩스 카운팅\' 6판과 같은 규칙. 맥락 판정은 레이더에만 있음 — 신호봉 모양을 갖춘 후보(H1? 등)와, 기다릴 자리에서 번호가 발동했을 때만 뜸 · 진입 신호 아님 · 알림 없음</div>';
@@ -3666,7 +3666,7 @@ function drawTc(){if(S.alA.on!=='1'||S.alA.tc==='0'||hidK('bAl')||C.length<80)re
          조건 없이(앞 5봉만 봄) 띄우면 BTC 5분 16일에 하루 9.6번 → 이 조건으로 줄임. 닿은 뒤 20봉 안에 선에서 1.5배: 튕김 먼저 대 넘어감 먼저는 조건과 상관없이 약 65 대 35 — 맞히는 표시가 아니라 자리의 규칙을 띄우는 브레이크
        · '10봉에 한 번'을 안 씀 — 넘은 뒤 다시 선 안으로 마감하기 전까지, 닿을 때마다 그 봉 뒤 LTP.keep봉까지 다시 뜸 (두 번째 닿음에서 사라지던 것)
        · 바로 앞 저항·지지가 LTP.rtNear배 안이면 '위 저항 가까움', 거래범위 안에서 반대쪽 1/3이면 범위 경고를 같이 적음 */
-const LTP={tol:.25,keep:2,gap:10,pbMin:2,pbMax:20,strong:3,zone:1/3,rtW:20,rtPreN:20,rtPreK:18,rtBody:1.5,rtOut:1,rtNear:2};
+const LTP={tol:.25,keep:2,gap:10,pbMin:2,pbMax:20,strong:3,zone:1/3,rtW:20,rtPreN:20,rtPreK:18,rtBody:1.5,rtOut:1,rtNear:2,mdT:.1};
 function ltCalc(){if(S.alA.on!=='1'||S.alA.lt==='0'||C.length<80)return null;const R=alCur();if(!R)return null;const X=cntCtx(C),{N,H,L,Cl,O,E,nH,nL}=X,n=C.length,ra=R.ra,tol=LTP.tol*ra;
   let box=null;for(const b of X.rng)if(b.s<=N-1&&N-1<=b.end&&(!b.done||b.end>=N-1))box=b;
   const Ls=R.lines.filter(q=>{const f=S.alFb[alFbKey(q)];return!(f&&f.v<0)}).map(q=>({q,sd:q.sd,v:i=>alV(q,i),nm:q.nm,key:q.key,ch:!!q.ch,ok:q.ok,tn:q.tn,weak:q.weak}));
@@ -3707,10 +3707,14 @@ function ltCalc(){if(S.alA.on!=='1'||S.alA.lt==='0'||C.length<80)return null;con
     let rt5=null;if(cs===5){let near=null,bd=Infinity;   // 바로 앞(돌파 방향)의 다음 선
       for(const y of Ls){if(y===x)continue;const yv=y.v(n-1),dd=sd*(yv-v);if(dd>tol&&sd*(yv-C[n-1].c)>0&&dd<bd){bd=dd;near={nm:y.nm.replace(/^(지지|저항)/,sd>0?'저항':'지지'),v:yv,d:dd/ra}}}
       rt5={...r5,near:near&&near.d<LTP.rtNear?near:null,rz:!!(zone&&(sd>0?zone===3:zone===1))}}
-    out.push({cs,x,sd,j,t:C[r5&&cs===5?r5.j1:j].t,v,dn,tc:t,gap,leg,run,strong:run>=LTP.strong||leg>=CAP.legR,box,zone,pbB,pbD:pbD/ra,emaT,rt5,dist:Math.abs(C[n-1].c-x.v(n-1))})}
+    // (12/19 형) 추세 쪽 선(③·⑤)에서만: 마지막 마감봉과 그 앞 2봉 안의 봉이 같은 가격(평소 봉 0.1배 안)에서 선에 닿음 = 미세 이중 바닥·천장 (MDB #158). ① 좁게 옴 · ② 채널선 · ④ 범위 끝에서는 안 봄 — 하락 추세 안의 미세 이중 바닥은 계속 팔림 (MDB #155)
+    let md=null;if(cs===3||cs===5){const V=sd>0?L:H,b=N-1;for(const a of[b-1,b-2]){if(a<1||Math.abs(V[a]-V[b])>LTP.mdT*ra)continue;const pm=sd>0?Math.min(V[a],V[b]):Math.max(V[a],V[b]);
+        if(a===b-2&&sd*(V[b-1]-pm)<0)continue;if(Math.abs(pm-x.v(b))>2*tol||sd*(Cl[b]-O[b])<=0)continue;md={p:pm,n:b-a};break}}
+    out.push({cs,md,x,sd,j,t:C[r5&&cs===5?r5.j1:j].t,v,dn,tc:t,gap,leg,run,strong:run>=LTP.strong||leg>=CAP.legR,box,zone,pbB,pbD:pbD/ra,emaT,rt5,dist:Math.abs(C[n-1].c-x.v(n-1))})}
   const pr={1:0,5:1,2:2,4:3,3:4};out.sort((a,b)=>pr[a.cs]-pr[b.cs]||b.j-a.j||a.dist-b.dist);
   {const r=out.find(q=>q.cs===5);if(r&&out[0].cs!==5&&r.j>out[0].j){out.splice(out.indexOf(r),1);out.unshift(r)}}   // 리테스트 선에 더 나중에 닿았으면 그쪽을 보여 줌 (가격이 지금 있는 자리)
   return out.length?ltText(out[0]):null}
+const MDT=(m,dn)=>'미세 이중 '+(dn?'바닥':'천장')+' '+fp(rt(m.p))+' — 선 위에서 3봉 안의 두 봉 '+(dn?'저점':'고점')+'이 거의 같음 = 작은 시간봉의 이중 '+(dn?'바닥':'천장')+' (MDB #158). 혼자서는 반전 신호가 아니라 확인용 (25A-13) — 종가가 그 '+(dn?'아래':'위')+'로 마감하면 무효';
 function ltText(o){const{x,dn}=o,T=[],dw=dn?'내려와':'올라와',D=dn?'하락':'상승',act=dn?'매수':'매도',wit=dn?'매도':'매수';
   const hd=x.nm+' '+fp(rt(o.v))+(x.tn?' · 지난 반응 '+x.ok+'/'+x.tn:'')+(x.weak?' · 약한 선':'');let short,lv;
   if(o.cs===1){lv='no';short=act+' 금지 · 좁게 '+(dn?'내려옴':'올라옴');
@@ -3742,6 +3746,7 @@ function ltText(o){const{x,dn}=o,T=[],dw=dn?'내려와':'올라와',D=dn?'하락
     if(o.strong)T.push('강하게 되돌아옴 — '+(o.run>=LTP.strong?(dn?'음봉':'양봉')+' '+o.run+'개 연속':'10봉 안에 평균 봉의 '+o.leg.toFixed(1)+'배')+'. 첫 신호('+nm+'1)는 건너뛰고 두 번째 신호 (08D-22)');
     if(q.near)T.push('바로 '+ba+' '+q.near.nm+' '+fp(rt(q.near.v))+' — 이 선에서 평소 봉의 '+q.near.d.toFixed(1)+'배 거리. 목표까지가 손절폭보다 짧으면 패스');
     if(q.rz)T.push('거래범위 '+fp(rt(o.box.bot))+' ~ '+fp(rt(o.box.top))+'의 '+(dn?'위쪽':'아래쪽')+' 1/3 안 — 범위 안에서는 '+(dn?'위쪽에서 사지':'아래쪽에서 팔지')+' 말 것 (08D-4), 범위 돌파 시도의 80%는 실패 (18F-6)');
+    if(o.md){short+=' · 미세 이중 '+(dn?'바닥':'천장');T.push(MDT(o.md,dn))}
     T.push((dn?'매수세':'매도세')+'가 여기서 다시 안 '+(dn?'사':'팔')+'면 반대쪽 돌파로 이어짐 (15E-18) — 선 '+ab+'로 5분봉이 마감하면 근거 소멸, 들고 있으면 정리 (카드 1번)',
       '형 실수: '+nm+'2를 기다리기로 해 놓고 '+nm+'1에서 "놓친다"며 진입 (12/11) / 5분봉 마감 전 진입 / 리테스트 없이 가 버리면 추격')}
   else{lv='go';const nm=dn?'H':'L';short='추세 쪽 '+(x.sd>0?'지지':'저항')+' · '+nm+'2·신호봉 확인';
@@ -3749,6 +3754,7 @@ function ltText(o){const{x,dn}=o,T=[],dw=dn?'내려와':'올라와',D=dn?'하락
       '되돌림 '+o.pbB+'봉 · 깊이 평균 봉의 '+o.pbD.toFixed(1)+'배 · 20 EMA '+(o.emaT?'닿음':'안 닿음'),
       '보통 되돌림이면 '+nm+'2(두 번째 신호)를 기다림 (09A-21) — 카운팅 말풍선과 같이 볼 것. 신호봉은 '+(dn?'고점':'저점')+' 근처 마감 '+(dn?'양봉':'음봉')+' (08B-5), 그 '+(dn?'위':'아래')+' 스톱만');
     if(o.strong)T.push('강하게 내려옴(올라옴) — '+(o.run>=LTP.strong?(dn?'음봉':'양봉')+' '+o.run+'개 연속':'10봉 안에 평균 봉의 '+o.leg.toFixed(1)+'배')+'. 첫 신호('+nm+'1)는 건너뛰고 두 번째 신호 (08D-22)');
+    if(o.md){short+=' · 미세 이중 '+(dn?'바닥':'천장');T.push(MDT(o.md,dn))}
     if(o.pbB>10)T.push('되돌림이 10봉을 넘김 — 20봉을 넘으면 깃발이 아니라 거래범위로 봄 (18A-9)');
     T.push('형 실수: '+nm+'2를 기다리기로 해 놓고 '+nm+'1에서 "놓친다"며 진입 (12/11) / 1분봉을 보고 5분봉 마감 전 진입','MTR 부근·채널 중간이면 깃발 진입 금지 (형 규칙)')}
   T.push('진입 신호 아님 — 신호봉은 직접 확인');return{...o,lv,short,full:T.join('\n'),key:'lt|'+x.key+'|'+o.t}}
@@ -3876,7 +3882,7 @@ function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')retur
    이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
 const PATP={sdMin:5,sdMax:9,sdTol:.5,sdPB:1.5,sdLegN:20,sdLeg:4,sdLegB:10,sdRecent:20,lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,tstAge:3,recentN:60,trFlat:1,trFlatH:1/6,trTiltH:1/4,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
 const PATC={top:'#ec6fa0',bot:'#26c6da',tri:'#f0b90b'};
-S.pat={on:'0',dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',full:{},...(S.pat||{})};S.pat.full={db:false,sdt:false,mtr:false,wg:false,tri:false,wc:false,ff:false,...(S.pat.full||{})};
+S.pat={on:'0',dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1',full:{},...(S.pat||{})};S.pat.full={db:false,sdt:false,mtr:false,wg:false,tri:false,wc:false,ff:false,bf:false,...(S.pat.full||{})};
 let patCache={k:'',r:null},patHov=null,PATLB=[];const patPin=new Set();
 function patCalc(cc){
   const P=PATP,N=cc.length,n0=Math.min(P.lookN,N);if(n0<42)return null;
@@ -4104,6 +4110,7 @@ function patCalc(cc){
       for(const q of T)q.full+='\n아래쪽에는 이중 바닥도 있음'+tl;for(const q of D)q.full+='\n위쪽에는 이중 천장도 있음'+tl}}
   if(S.pat.wc==='1')patWc(cc,out);
   if(S.pat.ff==='1')try{patFf(cc,out)}catch(e){console.log('최종 깃발 계산 오류',e)}
+  if(S.pat.bf==='1')try{patBf(cc,out)}catch(e){console.log('돌파 뒤 깃발 계산 오류',e)}
   return out}
 /* 최종 깃발? (12/17 형 — 12/17 #1 숏 복기: 최종 깃발 안에서 돌파 실패를 안 기다리고 먼저 들어감). 레이더에만 있음
    23A-7 「추세가 극단적일수록」: 연속 클라이맥스 · 횡보하는 거래범위 · 저항 바로 아래 · 추세 후반(20봉 이상)
@@ -4114,6 +4121,67 @@ function patCalc(cc){
      자리 = 상자의 먼 쪽 끝이 추세의 절반 되돌림을 안 넘고, 극점이 상자 끝에서 상자 높이의 절반 안
    Claude가 정한 값: 100봉 · 3배 · 절반 되돌림 · 상자 높이의 절반. 강의의 '저항'(측정 움직임 목표·채널 상단)은 재지 않고 추세 극점으로 대신함. 연속 클라이맥스도 안 봄
    지나고 나서야 확정되는 이름이라 물음표. 진입 신호 아님 */
+/* ---------- 돌파 뒤 깃발 · 미세 이중 바닥 (12/19 형 리플레이 영상: 큰 돌파봉 뒤 상승 깃발에 표시가 없고, 지지 위 미세 이중 바닥과 깃발 선 돌파도 안 잡힘) ----------
+   레이더에만 있음. 슬라이드: 미세 이중 바닥 = 3봉 안의 두 봉 저점이 거의 같음, 미세 이중 천장 = 약 5봉 안 (셋업 사전 MDB #158 그림 확인) · 하락 추세 안의 미세 이중 바닥은 안 통하고 계속 팔림 (MDB #155)
+     · 미세(2~5봉)는 맥락이 받칠 때의 확인용 (25A-13) · 20봉 넘는 되돌림은 깃발이 아니라 거래범위 (09A) · 상승 깃발도 40%는 아래로 (09C-5) · 계단형 = 되돌림이 돌파 지점과 겹침 (14D-15)
+   규칙 (숫자는 모두 Claude가 정한 값 — BFP):
+     큰 돌파봉 = 직전 20봉 중 가장 긴 봉 + 직전 20봉 평균 길이의 2배 이상 + 몸통 절반 이상 + 종가 쪽 꼬리 1/3 이하 + 종가가 직전 20봉 밖
+     그 뒤 새 고점(저점)이 돌파봉에서 20봉 안에 나오는 동안을 '돌파 뒤 추세 구간'으로 보고, 새 고점을 못 넘는 봉이 2봉 이상 이어지면 깃발 (1번째·2번째…)
+     깃발 선 = 꼭대기 봉 고점에서 되돌림 봉들의 고점을 담는 선. 돌파 = 되돌림 2봉 뒤, 양봉 종가가 앞 봉까지의 선 위 (새 고점이 먼저 나와도 돌파)
+     돌파 뒤 꼬리가 깃발 저점을 넘으면 깃발이 이어지는 것으로(선 다시 그음), 종가가 깃발 저점 아래면 실패. 20봉을 넘기거나 종가가 돌파봉 시작 너머면 끝
+     미세 이중 바닥 = 깃발 안, 방금 마감한 양봉과 그 앞 2봉 안의 봉 저점 차이가 평소 봉 0.1배 안 + 깃발 아래쪽 절반 (양봉 조건이 없으면 깃발의 61%에 붙었음). 종가가 그 아래로 마감하면 지움
+     '지지 위' = 그 저점이 돌파 지점·돌파봉 절반·20 EMA에서 평소 봉 0.25배 안 (자동선·거래범위 끝은 선 닿음 말풍선 쪽에서 붙임)
+   한 봉씩 앞으로만 세므로 미래가 새지 않음. 진입 신호 아님, 알림 없음 */
+const BFP={win:150,boR:2,boN:20,body:.5,tail:1/3,start:20,max:20,minB:2,keep:10,mdT:.1,supT:.25,warn:3};
+function patBf(cc,out){const P=BFP,N=cc.length;if(N<P.boN+25)return;const J0=Math.max(P.boN+21,N-P.win),f=v=>typeof comma==='function'?comma(fx(v)):String(v);
+  const rg=j=>cc[j].h-cc[j].l,RA=j=>{let a=0;for(let q=j-P.boN;q<j;q++)a+=rg(q);return a/P.boN||1e-9};
+  const ema=new Array(N);{const st=Math.max(0,J0-120),a=2/21;let e=cc[st].c;for(let k=st;k<N;k++){e=cc[k].c*a+e*(1-a);ema[k]=e}}
+  const big=j=>{const x=cc[j],r=rg(j);if(!(r>0)||r<P.boR*RA(j))return 0;let mx=0,hi=-Infinity,lo=Infinity;for(let q=j-P.boN;q<j;q++){mx=Math.max(mx,rg(q));hi=Math.max(hi,cc[q].h);lo=Math.min(lo,cc[q].l)}
+    if(r<mx)return 0;const b=x.c-x.o;if(Math.abs(b)<P.body*r)return 0;
+    if(b>0&&x.h-x.c<=P.tail*r&&x.c>hi)return{g:1,bp:hi};if(b<0&&x.c-x.l<=P.tail*r&&x.c<lo)return{g:-1,bp:lo};return 0};
+  const F=[];let sg=null;
+  for(let j=J0;j<N;j++){const x=cc[j],bo=big(j);
+    if(bo){if(sg&&sg.cur){const u=sg.cur;if(sg.g===bo.g){if(u.brk<0){u.brk=j;u.byNew=true}}else u.fail=j;u.end=j}
+      if(sg&&sg.g===bo.g){sg.pv=sg.g>0?cc[sg.T].h:cc[sg.T].l;sg.B=j;sg.T=j;sg.cur=null}
+      else sg={g:bo.g,B:j,T:j,n:0,cur:null,bp:bo.bp,pv:bo.bp,mid:(x.h+x.l)/2,st:bo.g>0?x.l:x.h};
+      continue}
+    if(!sg)continue;const g=sg.g,V=q=>g>0?cc[q].h:cc[q].l,O=q=>g>0?cc[q].l:cc[q].h,u=sg.cur;
+    if(g*(x.c-sg.st)<0){if(u){u.fail=j;u.end=j}sg=null;continue}                       // 종가가 돌파봉 시작 너머 = 근거 소멸
+    if(g*(V(j)-V(sg.T))>0){if(u){if(u.brk<0){u.brk=j;u.byNew=true}u.end=j;sg.cur=null}   // 새 고점(저점) = 깃발 끝
+      sg.pv=V(sg.T);sg.T=j;if(j-sg.B>P.start)sg=null;continue}
+    const k=j-sg.T;if(k>P.max){if(u){u.end=j;u.rng=true}sg=null;continue}                // 20봉 넘는 되돌림 = 거래범위 (09A)
+    if(k<P.minB)continue;const T=sg.T,ra=RA(j);
+    let c=u;if(!c){c=sg.cur={g,T,B:sg.B,n:++sg.n,brk:-1,fail:-1,end:-1,md:null,re:0,bp:sg.pv,mid:sg.mid,first:sg.n===1};F.push(c)}
+    const hull=e=>{let m=-Infinity;for(let q=T+1;q<=e;q++)m=Math.max(m,g*(V(q)-V(T))/(q-T));return g*m};
+    let lo=O(T+1);for(let q=T+2;q<=j;q++)if(g*(O(q)-lo)<0)lo=O(q);c.lo=lo;
+    if(c.brk>=0){if(g*(x.c-c.loB)<-.25*ra){c.fail=j;c.end=j;sg=null;continue}            // 돌파 뒤 종가가 깃발 저점 아래 = 실패 (09C-5)
+      if(g*(O(j)-c.loB)<0){c.brk=-1;c.re++}}                                             // 꼬리만 넘음 = 깃발이 이어짐
+    if(c.brk<0){const m=hull(j-1);
+      if(k>P.minB&&g*(x.c-(V(T)+m*k))>0&&g*(x.c-x.o)>0){c.brk=j;c.lm=m;c.loB=lo}else c.lm=hull(j)}
+    if(c.md&&g*(x.c-c.md.p)<-.25*ra)c.md=null;                                           // 종가가 미세 이중 바닥 아래 = 무효
+    if((c.brk<0||c.brk===j)&&g*(x.c-x.o)>0)for(const a of[j-1,j-2]){if(a<T+1)continue;const pa=O(a),pb=O(j);if(Math.abs(pa-pb)>P.mdT*ra)continue;
+        const pm=g>0?Math.min(pa,pb):Math.max(pa,pb);if(a===j-2&&g*(O(j-1)-pm)<0)continue;
+        if(g*((V(T)+lo)/2-pm)<0)continue;                                                // 깃발 위쪽 절반의 것은 바닥이 아님
+        const S0=[[c.first?'돌파 지점':'직전 '+(g>0?'고점':'저점'),c.bp],['돌파봉 절반',c.mid],['20 EMA',ema[j]]].filter(q=>Math.abs(q[1]-pm)<=P.supT*ra).sort((p,q)=>Math.abs(p[1]-pm)-Math.abs(q[1]-pm))[0];
+        c.md={a,b:j,p:pm,sup:S0?S0[0]:'',sv:S0?S0[1]:0};break}}
+  const L=N-1;
+  for(const c of F){if(c.end>=0&&L-c.end>P.keep)continue;const g=c.g,up=g>0,col=up?PATC.bot:PATC.top,T=c.T,V=q=>up?cc[q].h:cc[q].l,key='bf|'+tkey(cc,T)+'|'+(up?'u':'d');
+    const nm=(up?'상승 깃발':'하락 깃발')+' '+c.n,D=up?'바닥':'천장',e=c.brk>=0&&!c.byNew?c.brk:c.end>=0?c.end:L,p2=V(T)+c.lm*(e-T),live=c.end<0;
+    if(c.lm!=null&&isFinite(c.lm))out.L.push({key,i1:T,p1:V(T),i2:e,p2,col,w:1.5,a:live?1:.6,nm:nm+' 선'});
+    if(c.md)out.L.push({key,i1:c.md.a,p1:c.md.p,i2:c.md.b,p2:c.md.p,col,w:2,a:live?1:.6,nm:'미세 이중 '+D+' '+f(c.md.p)});
+    const stS=c.fail>=0?' · 실패':c.rng?' · 20봉 넘음':c.brk>=0?' · 돌파 '+(up?'↑':'↓'):'',mdS=c.md?' · 미세 이중 '+D+(c.md.sup?' · '+(up?'지지 위':'저항 아래'):''):'',wn=c.n>=P.warn?' · 최종 깃발 주의':'';
+    const stair=up?c.lo<=c.bp:c.lo>=c.bp;
+    const full=[nm+' — 큰 '+(up?'상승':'하락')+' 돌파봉 뒤 '+c.n+'번째 되돌림 · '+(stair?'계단형(되돌림이 '+(c.first?'돌파 지점':'직전 '+(up?'고점':'저점'))+' '+f(c.bp)+'과 겹침 — 추세가 힘을 잃는 쪽, 14D-15)':'갭형(되돌림이 '+(c.first?'돌파 지점':'직전 '+(up?'고점':'저점'))+' '+f(c.bp)+' '+(up?'위':'아래')+'에 머묾 — 추세 쪽이 강함)'),
+      c.fail>=0?'깃발 실패 — 종가가 깃발 '+(up?'저점 아래':'고점 위')+'로. '+(up?'상승':'하락')+' 깃발도 40%는 반대로 깨짐 (09C-5) → 들고 있으면 정리, 반대쪽 추격은 아님'
+        :c.rng?'되돌림이 20봉을 넘김 — 깃발이 아니라 거래범위로 봄 (09A)'
+        :c.brk>=0?(c.byNew?'새 '+(up?'고점':'저점')+'으로 깃발이 끝남':'깃발 선을 '+(up?'양봉':'음봉')+' 종가로 넘음 — 깃발 '+(up?'저점 '+f(c.loB)+' 아래':'고점 '+f(c.loB)+' 위')+'로 마감하면 실패')+(c.re?' ('+(c.re+1)+'번째 시도)':'')
+        :'깃발 선(되돌림 '+(up?'고점':'저점')+'을 담는 선)을 '+(up?'양봉':'음봉')+' 종가가 넘는지 볼 것 — 20봉을 넘기면 깃발이 아니라 거래범위 (09A)'+(c.re?' · 한 번 넘었다가 다시 밀림 = 두 번째 시도':'')];
+    if(c.md)full.push('미세 이중 '+D+' '+f(c.md.p)+' — 3봉 안의 두 봉 '+(up?'저점':'고점')+'이 거의 같음 = 작은 시간봉의 이중 '+D+' (MDB #158)'+(c.md.sup?' · '+c.md.sup+' '+f(c.md.sv)+' 근처':'')+'. 혼자서는 반전 신호가 아니라, 맥락이 받칠 때의 확인 (25A-13) — 종가가 그 '+(up?'아래':'위')+'로 마감하면 무효');
+    if(c.n>=P.warn)full.push(c.n+'번째 깃발 — 연속 깃발이 3개를 넘는 건 드묾, 추세는 갈수록 약해짐 (H1 #6). 최종 깃발일 수 있으니 새 진입은 작게·스캘프');
+    full.push('진입은 지금처럼 신호봉('+(up?'고점 근처 마감 양봉':'저점 근처 마감 음봉')+') 너머 스톱 — 카운팅 말풍선('+(up?'H1·H2':'L1·L2')+')과 같이 볼 것. 손절은 깃발 '+(up?'저점':'고점')+'이나 돌파봉 시작 너머',
+      '형 실수: '+(up?'H2':'L2')+'를 기다리기로 해 놓고 '+(up?'H1':'L1')+'에서 "놓친다"며 진입 / 5분봉 마감 전 진입 / 큰 봉 종가 추격','진입 신호 아님 — 신호봉은 직접 확인');
+    const mi=Math.min(e,Math.round((T+e)/2)+1);
+    out.B.push({i:mi,p:V(T)+c.lm*(mi-T),short:live?nm+mdS+stS+wn:nm+stS,full:full.join('\n'),cat:'bf',col,sty:up?'above':'below',key,nudge:true,tiny:true,a:live?1:.7})}}
 const FFP={look:100,trend:20,pole:3,hold:.5,near:.5};
 function patFf(cc,out){const R=rngCalc(cc);if(!R||!R.length)return;const b=R[R.length-1];if(b.done)return;
   const P=FFP,L=cc.length-1,h0=b.top-b.bot;if(!(h0>0)||b.s<P.trend)return;const A=Math.max(0,b.s-P.look),E=Math.min(L,b.s+5),f=v=>typeof comma==='function'?comma(fx(v)):String(v);let hit=null,n=0;
@@ -4202,7 +4270,7 @@ function patWc(cc,out){
   for(const[b,s]of[[tL,tS],[bL,bS]]){   // 넓게·좁게가 같은 봉에서 3번이면 이름표 하나로
     if(shown(b)&&shown(s)&&b.dX2===s.dX2)dLab(b,b.dTx+' (좁게: '+s.dTx+')',b.dTip+'\n── 좁게 잡은 웻지도 같은 자리에서 3번 ──\n'+s.dTip);
     else{if(shown(b))dLab(b,b.dTx,b.dTip);if(shown(s))dLab(s,s.dTx,s.dTip)}}}
-function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri+S.pat.wc+S.pat.sdt+S.pat.ff;
+function patCur(){if(S.pat.on!=='1'||C.length<43)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length+'|'+S.pat.dt+S.pat.mtr+S.pat.wg+S.pat.tri+S.pat.wc+S.pat.sdt+S.pat.ff+S.pat.bf;
   if(patCache.k!==k){let r=null;try{r=patCalc(C.slice(0,-1))}catch(e){console.log('패턴 계산 오류',e)}patCache={k,r}}return patCache.r}
 // (12/17 14:00 형 영상) 펼친 설명(여러 줄)은 배경을 거의 투명하게 — 뒤 캔들·선이 보이게. 글자는 검은 테두리로 읽히게. 한 줄 이름표는 그대로
 const LBX='rgba(11,13,17,.18)',lbBg=L=>L&&L.length>1?LBX:'#0b0d11e6';
