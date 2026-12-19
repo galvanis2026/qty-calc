@@ -4169,20 +4169,22 @@ function patBf(cc,out){const P=BFP,N=cc.length;if(N<P.boN+25)return;const J0=Mat
   for(const c of F){if(c.end>=0&&L-c.end>P.keep)continue;const g=c.g,up=g>0,col=up?PATC.bot:PATC.top,T=c.T,V=q=>up?cc[q].h:cc[q].l,key='bf|'+tkey(cc,T)+'|'+(up?'u':'d');
     const nm=(up?'상승 깃발':'하락 깃발')+' '+c.n,D=up?'바닥':'천장',e=c.brk>=0&&!c.byNew?c.brk:c.end>=0?c.end:L,p2=V(T)+c.lm*(e-T),live=c.end<0;
     if(c.lm!=null&&isFinite(c.lm))out.L.push({key,i1:T,p1:V(T),i2:e,p2,col,w:1.5,a:live?1:.6,nm:nm+' 선'});
-    if(c.md)out.L.push({key,i1:c.md.a,p1:c.md.p,i2:c.md.b,p2:c.md.p,col,w:2,a:live?1:.6,nm:'미세 이중 '+D+' '+f(c.md.p)});
-    const stS=c.fail>=0?' · 실패':c.rng?' · 20봉 넘음':c.brk>=0?' · 돌파 '+(up?'↑':'↓'):'',mdS=c.md?' · 미세 이중 '+D+(c.md.sup?' · '+(up?'지지 위':'저항 아래'):''):'',wn=c.n>=P.warn?' · 최종 깃발 주의':'';
+    if(c.md)out.L.push({key:key+'|md',i1:c.md.a,p1:c.md.p,i2:c.md.b,p2:c.md.p,col,w:2.5,a:live?1:.5,nm:'미세 이중 '+D+' '+f(c.md.p)});
+    const stS=c.fail>=0?' · 실패':c.rng?' · 20봉 넘음':c.brk>=0?' · 돌파 '+(up?'↑':'↓'):'',wn=c.n>=P.warn?' · 최종 깃발 주의':'';
     const stair=up?c.lo<=c.bp:c.lo>=c.bp;
     const full=[nm+' — 큰 '+(up?'상승':'하락')+' 돌파봉 뒤 '+c.n+'번째 되돌림 · '+(stair?'계단형(되돌림이 '+(c.first?'돌파 지점':'직전 '+(up?'고점':'저점'))+' '+f(c.bp)+'과 겹침 — 추세가 힘을 잃는 쪽, 14D-15)':'갭형(되돌림이 '+(c.first?'돌파 지점':'직전 '+(up?'고점':'저점'))+' '+f(c.bp)+' '+(up?'위':'아래')+'에 머묾 — 추세 쪽이 강함)'),
       c.fail>=0?'깃발 실패 — 종가가 깃발 '+(up?'저점 아래':'고점 위')+'로. '+(up?'상승':'하락')+' 깃발도 40%는 반대로 깨짐 (09C-5) → 들고 있으면 정리, 반대쪽 추격은 아님'
         :c.rng?'되돌림이 20봉을 넘김 — 깃발이 아니라 거래범위로 봄 (09A)'
         :c.brk>=0?(c.byNew?'새 '+(up?'고점':'저점')+'으로 깃발이 끝남':'깃발 선을 '+(up?'양봉':'음봉')+' 종가로 넘음 — 깃발 '+(up?'저점 '+f(c.loB)+' 아래':'고점 '+f(c.loB)+' 위')+'로 마감하면 실패')+(c.re?' ('+(c.re+1)+'번째 시도)':'')
         :'깃발 선(되돌림 '+(up?'고점':'저점')+'을 담는 선)을 '+(up?'양봉':'음봉')+' 종가가 넘는지 볼 것 — 20봉을 넘기면 깃발이 아니라 거래범위 (09A)'+(c.re?' · 한 번 넘었다가 다시 밀림 = 두 번째 시도':'')];
-    if(c.md)full.push('미세 이중 '+D+' '+f(c.md.p)+' — 3봉 안의 두 봉 '+(up?'저점':'고점')+'이 거의 같음 = 작은 시간봉의 이중 '+D+' (MDB #158)'+(c.md.sup?' · '+c.md.sup+' '+f(c.md.sv)+' 근처':'')+'. 혼자서는 반전 신호가 아니라, 맥락이 받칠 때의 확인 (25A-13) — 종가가 그 '+(up?'아래':'위')+'로 마감하면 무효');
+    const mdF=c.md?'미세 이중 '+D+' '+f(c.md.p)+' — 3봉 안의 두 봉 '+(up?'저점':'고점')+'이 거의 같음 = 작은 시간봉의 이중 '+D+' (MDB #158)'+(c.md.sup?' · '+c.md.sup+' '+f(c.md.sv)+' 근처':'')+'. 혼자서는 반전 신호가 아니라, 맥락이 받칠 때의 확인 (25A-13) — 종가가 그 '+(up?'아래':'위')+'로 마감하면 무효':'';if(mdF)full.push(mdF);
     if(c.n>=P.warn)full.push(c.n+'번째 깃발 — 연속 깃발이 3개를 넘는 건 드묾, 추세는 갈수록 약해짐 (H1 #6). 최종 깃발일 수 있으니 새 진입은 작게·스캘프');
     full.push('진입은 지금처럼 신호봉('+(up?'고점 근처 마감 양봉':'저점 근처 마감 음봉')+') 너머 스톱 — 카운팅 말풍선('+(up?'H1·H2':'L1·L2')+')과 같이 볼 것. 손절은 깃발 '+(up?'저점':'고점')+'이나 돌파봉 시작 너머',
       '형 실수: '+(up?'H2':'L2')+'를 기다리기로 해 놓고 '+(up?'H1':'L1')+'에서 "놓친다"며 진입 / 5분봉 마감 전 진입 / 큰 봉 종가 추격','진입 신호 아님 — 신호봉은 직접 확인');
     const mi=Math.min(e,Math.round((T+e)/2)+1);
-    out.B.push({i:mi,p:V(T)+c.lm*(mi-T),short:live?nm+mdS+stS+wn:nm+stS,full:full.join('\n'),cat:'bf',col,sty:up?'above':'below',key,nudge:true,tiny:true,a:live?1:.7})}}
+    out.B.push({i:mi,p:V(T)+c.lm*(mi-T),short:live?nm+stS+wn:nm+stS,full:full.join('\n'),cat:'bf',col,sty:up?'above':'below',key,nudge:true,tiny:true,a:live?1:.7});
+    // (12/19 형 "미세 이중바닥이 안 떠") 깃발 이름표 안의 작은 글씨로는 안 보임 → 두 저점 바로 아래에 따로 이름표. 깃발이 살아 있는 동안만(끝나면 밑줄만 옅게)
+    if(c.md&&live)out.B.push({i:c.md.b,p:c.md.p,short:'미세 이중 '+D+(c.md.sup?' · '+(up?'지지 위':'저항 아래'):''),full:[mdF,nm+' 안 — '+(c.brk>=0?'깃발 선을 넘음':'깃발 선은 아직 못 넘음'),'진입은 신호봉('+(up?'고점 근처 마감 양봉':'저점 근처 마감 음봉')+') 너머 스톱. 이 표시만 보고 들어가지 말 것 — 60일 동안 이 표시가 붙은 깃발이 더 잘 가지는 않았음 (53% 대 55%)','진입 신호 아님 — 신호봉은 직접 확인'].join('\n'),cat:'bf',col,sty:up?'below':'above',key:key+'|md',nudge:true})}}
 const FFP={look:100,trend:20,pole:3,hold:.5,near:.5};
 function patFf(cc,out){const R=rngCalc(cc);if(!R||!R.length)return;const b=R[R.length-1];if(b.done)return;
   const P=FFP,L=cc.length-1,h0=b.top-b.bot;if(!(h0>0)||b.s<P.trend)return;const A=Math.max(0,b.s-P.look),E=Math.min(L,b.s+5),f=v=>typeof comma==='function'?comma(fx(v)):String(v);let hit=null,n=0;
