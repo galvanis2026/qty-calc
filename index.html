@@ -496,6 +496,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl">EMA (5분 7 · 15분 20)</span><select id="sIEma"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">기기 연동 (작도 · 즐겨찾기 · 지표 설정)</span>
       <div id="syBox" style="grid-column:1/-1;font-size:12px;line-height:1.6"></div>
+      <span class="lbl">멈춤·느려짐 기록</span><button class="sm2" id="dgBtn" style="height:34px">상태 기록 복사</button>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">수수료 (수량 계산에 포함)</span>
       <span class="lbl">수수료 포함</span><select id="sFee"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">진입 주문</span><select id="sFEn"><option value="tk">시장가 (테이커)</option><option value="mk">지정가 (메이커)</option></select>
@@ -679,6 +680,7 @@ async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBus
   catch(e){}finally{oldBusy=false}return added}
 // (12/19) 봉 묶음이 통째로 바뀌면 지표 계산을 모두 새로. 종목을 바꾼 순간 앞 종목 봉으로 계산해 둔 거래범위·패턴·장 시간이 봉 개수·시각이 같다는 이유로 최대 5분 남아 있었음
 function newBars(){IC={k:''};for(const c of[alCache,patCache,rngCache,gapCache,cntCache,ssCache])c.k='';bwPm={k:'',m:new Map()};FLE.k=''}
+let dataAt=Date.now(),staleOn=false;   // 시세를 마지막으로 받은 때
 let cOk='',cRun='',cPoll=false,cTry=0,mErr=false;   // cOk: 봉을 빠짐없이 받은 '종목|시간봉' — 다르면 2초 새로고침이 통째로 다시 받음
 const cKey=()=>S.inst+'|'+S.bar;
 async function loadCandles(full){
@@ -692,7 +694,7 @@ async function loadCandles(full){
     if(C.length&&arr.length&&arr[0].t>C[C.length-1].t)return loadCandles(true);
     mergeK(C,arr);
   }
-  if(mErr&&specOk()){mErr=false;msg('')}
+  dataAt=Date.now();if(mErr&&specOk()){mErr=false;msg('')}
   if(C.length>cMax)C=C.slice(-cMax);
   await loadHT(full);if(RP||cKey()!==key)return;
   {const p0=last;last=C.length?C[C.length-1].c:0;if(!full)try{hAlerts(p0,last)}catch(e){}}$('last').textContent=last?comma(last):'—';
@@ -921,6 +923,7 @@ function draw(){
     ctx.save();ctx.globalAlpha=Math.min(1,(rpMark.until-Date.now())/600);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
       ctx.font='bold 12px system-ui';const lb='여기부터',w=ctx.measureText(lb).width+10,bx=Math.max(2,Math.min(pw-w-2,x-w/2));ctx.fillStyle='#f5a623';rr(bx,PT()+4,w,18,4);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx+w/2,PT()+13);ctx.restore()}}
   $('goRT').hidden=off<2;$('aBtn').classList.toggle('on',autoY);lwPaint();
+  try{drawStale()}catch(e){}
 }
 /* ---------- 지표 — 사용자 트레이딩뷰 설정과 같게 (12/6 캡처) ----------
    거래량(위 창): USDT, 20 이평 #2962ff, 봉 색 = 양봉/음봉. 기준선(노랑)은 임시 — 나중에 수평선 작도로 바꿈
@@ -2178,6 +2181,15 @@ function up(e){
   g=null;draw();
 }
 cv.addEventListener('pointerup',up);
+/* (12/19 형: "레이더 가끔 멈췄잖아") 차트를 누른 채로 손 뗀 신호를 놓치면(캡처·녹화 프로그램이나 다른 창이 마우스를 가져갈 때) g가 남아서
+   시세 받기·그리기가 모두 멈췄음 — 시간봉을 바꿔도 안 풀리고 차트를 다시 눌러야 풀림. 아래 신호 중 하나라도 오면 바로 놓아줌 */
+let pAt=0;
+function gFree(why){if(!g&&!P.size)return;const t=g&&g.type,mv=g&&g.moved;P.clear();g=null;bCur=null;if(t)diag('press',why+' '+t);if(mv&&(t==='tmove'||t==='tend'||t==='pmove'||t==='pdrag'))save();draw()}
+for(const ev of['pointerdown','pointermove','pointerup'])cv.addEventListener(ev,e=>{pAt=Date.now();if(ev==='pointermove'&&e.pointerType==='mouse'&&e.buttons===0&&P.has(e.pointerId))gFree('버튼 안 눌림')},true);
+cv.addEventListener('lostpointercapture',e=>{setTimeout(()=>{if(P.has(e.pointerId)&&!cv.hasPointerCapture(e.pointerId))gFree('마우스 뺏김')},50)});
+addEventListener('blur',()=>{if(g&&[...P.keys()].length===1&&!COARSE)setTimeout(()=>{if(!document.hasFocus())gFree('다른 창')},0)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gFree('화면 숨김')});
+setInterval(()=>{if(g&&Date.now()-pAt>15000)gFree('15초 동안 움직임 없음')},1000);
 cv.addEventListener('touchend',e=>{
   const n=e.touches.length;
   setTimeout(()=>{
@@ -5127,14 +5139,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=M
 
 new ResizeObserver(resize).observe($('fig'));
 /* ---------- 실시간 체결 (OKX 웹소켓) — 체결마다 마지막 봉을 고쳐 부드럽게 움직임. 2초 REST는 그대로 두고 값 보정 ---------- */
-let rtWS=null,rtInst='',rtPend=false,rtLast=0,rtPx=0;
+let rtMsg=0,rtWS=null,rtInst='',rtPend=false,rtLast=0,rtPx=0;
 function rtOpen(){
   const old=rtWS;rtWS=null;try{old&&old.close()}catch(e){}
   rtInst=S.inst;let ws,ping;
   try{ws=new WebSocket('wss://ws.okx.com:8443/ws/v5/public')}catch(e){setTimeout(rtOpen,5000);return}
-  rtWS=ws;
+  rtWS=ws;rtMsg=Date.now();
   ws.onopen=()=>{ws.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:rtInst}]}));ping=setInterval(()=>{try{ws.send('ping')}catch(e){}},25000)};
-  ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+  ws.onmessage=e=>{if(rtWS===ws)rtMsg=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(!m.data||!m.arg||m.arg.instId!==S.inst)return;for(const r of m.data)rtTick(+r.px,+r.sz,+r.ts)};
   ws.onclose=()=>{clearInterval(ping);if(rtWS===ws)setTimeout(rtOpen,3000)};
   ws.onerror=()=>{try{ws.close()}catch(x){}};
@@ -5146,7 +5158,7 @@ function rtTick(px,sz,ts){
   const q=specOk()?(sz||0)*(spec.ctVal||0):0;
   if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
   else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
-  rtPx=px;rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
+  rtPx=px;dataAt=Date.now();rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
 }
 // (12/10) PC(마우스)에서는 매 화면(약 60fps)마다 그리고, 체결 사이 종가를 짧게 이어 움직임 — 폰은 발열 때문에 그대로 초당 16번
 const RT_DESK=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches;
@@ -5156,10 +5168,11 @@ function rtDraw(){
   rtDraw16();
 }
 function rtStep(){
+  const nw=performance.now();if(nw-rtLast<30){requestAnimationFrame(rtStep);return}rtLast=nw;   // (12/19) 초당 60번 → 30번: 창을 여러 개 띄워도 가볍게
   const L=C[C.length-1];let more=false;
   if(L&&L._tc!=null){const d=L._tc-L.c;
     if(Math.abs(d)<=Math.abs(L._tc)*1e-7||!isFinite(L.c)){L.c=L._tc;delete L._tc}
-    else{L.c+=d*0.35;more=true}}
+    else{L.c+=d*0.58;more=true}}
   if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}
   if(more)requestAnimationFrame(rtStep);else rtAnim=false;
 }
@@ -5169,7 +5182,8 @@ function rtDraw16(){   // 폰: 최대 초당 약 16번 다시 그림
     if(w>0){rtPend=true;setTimeout(()=>{rtPend=false;rtDraw16()},w);return}
     rtLast=now;if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}});
 }
-setInterval(()=>{if(rtInst!==S.inst||!rtWS)rtOpen()},1000);
+setInterval(()=>{if(rtInst!==S.inst||!rtWS)rtOpen();
+  else if(Date.now()-rtMsg>45000){if(!document.hidden)diag('ws','45초 동안 아무 신호 없음');rtOpen()}},1000);   // (12/19) 끊겼는데 끊긴 줄 모르는 연결(25초마다 보내는 ping에도 답 없음) → 새로 이음
 setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
 setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
@@ -5242,6 +5256,23 @@ if(!PANE){setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(
     if(syCode()&&!document.hidden&&!SY.busy&&!g&&!bCur&&(SY.again&&!syBusy()||Date.now()>=SY.next))syGo();syUI()},1000);
   document.addEventListener('visibilitychange',()=>{if(!syCode())return;if(!document.hidden){SY.next=0;syGo()}else if(Object.keys(syDirty()).length)syGo()});addEventListener('online',()=>{SY.next=0});syUI()}
 else setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'))}},500);
+/* ---------- (12/19) 멈춤·느려짐 기록 — 다음에 또 그러면 원인을 바로 찾으려고. 이 기기에만 남고(최근 200줄) 설정 → 「상태 기록 복사」로 꺼냄 ---------- */
+const DG0=Date.now();
+function dgLoad(){try{return JSON.parse(localStorage.getItem('qtyDiag'))||[]}catch(e){return[]}}
+function diag(k,d){try{const a=dgLoad();a.push([new Date().toLocaleString('sv-SE'),PANE,k,d]);localStorage.setItem('qtyDiag',JSON.stringify(a.slice(-200)))}catch(e){}}
+// 시세가 12초 넘게 안 들어오면 차트 위에 표시하고 연결을 새로 이음
+function drawStale(){const n=Math.round((Date.now()-dataAt)/1000);if(RP||!C.length||n<12){if(staleOn){staleOn=false;diag('stale','풀림')}return}
+  if(!staleOn){staleOn=true;diag('stale',`시작 · 막힘 ${RQ.hit} 대기 ${RQ.q.length} 웹소켓 ${rtWS?rtWS.readyState:'-'}`);rtOpen()}
+  const t=`시세가 ${n}초째 안 들어와요 — 다시 잇는 중`;ctx.save();ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(t).width+24,x=plotW()/2,y=PT()+(PB()-PT())*.4;
+  ctx.fillStyle='#b3261e';rr(x-w/2,y-14,w,28,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,x,y);ctx.restore()}
+// 화면이 실제로 초당 몇 번 그려지는지: 30초마다 잠깐 재서 10분에 한 번, 느리면(한 장에 0.12초 넘게) 바로 적음
+let dgN=0,dgSlow=0;
+setInterval(()=>{if(document.hidden)return;const t0=performance.now();draw();const dr=performance.now()-t0,f=[];let p=performance.now(),c=0;
+  requestAnimationFrame(function st(n){if(c++)f.push(n-p);p=n;if(c<12){requestAnimationFrame(st);return}f.sort((a,b)=>a-b);const fr=f[5],slow=fr>120||dr>120;
+    if(document.hidden||!(slow&&Date.now()-dgSlow>3e5)&&dgN++%20)return;if(slow)dgSlow=Date.now();const m=performance.memory;
+    diag(slow?'slow':'ok',`켠 지 ${((Date.now()-DG0)/36e5).toFixed(1)}시간 · 한 장 ${fr.toFixed(0)}ms · 그리기 ${dr.toFixed(0)}ms · 봉 ${C.length} · 메모리 ${m?Math.round(m.usedJSHeapSize/1e6):'?'}MB · 요소 ${document.getElementsByTagName('*').length} · 화면 ${W}x${H}x${dpr}`)})},30000);
+if(!PANE&&$('dgBtn'))$('dgBtn').onclick=async()=>{const L=dgLoad();await copyText(L.map(x=>x.join(' | ')).join('\n')||'기록 없음',$('dgBtn'),'');if(/^복사됨/.test($('msg').textContent))msg(`상태 기록 ${L.length}줄을 복사했어요 — Claude 대화에 붙여넣으면 돼요`)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dataAt=Math.max(dataAt,Date.now()-6000)},true);
 }
 </script>
 </body>
