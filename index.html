@@ -540,7 +540,7 @@ const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 
 const syTxt=l=>JSON.stringify(syBody(l));
 const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
-  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2];
 const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
 const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
@@ -1349,7 +1349,7 @@ function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';gapCache.k='';cnt
 function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('좁은 채널 후보 말풍선 <span style="color:#787b86">(급한 추세선 + 작은 되돌림)</span>',`<input type="checkbox" id="bsTc" ${S.alA.tc!=='0'?'checked':''}>`)+row('선 닿음 경고 말풍선 <span style="color:#787b86">(좁게 옴 · 돌파 리테스트 · 채널선 · 추세 쪽 선 · 범위 끝)</span>',sel('bsLt',[['1','모두'],['m','역추세 금지·채널선만'],['0','끔']],S.alA.lt||'1'))+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
-  else if(k==='bRng')h=row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
+  else if(k==='bRng')h=row('배경색 (끄면 테두리와 가운데 점선만)',`<input type="checkbox" id="bsRngB" ${S.rng.bg!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 감시 (거래범위·채널선·삼각형·넥라인을 추세봉으로 넘으면 실패·유지 판정)',`<input type="checkbox" id="bsGbw" ${S.gap.bw==='1'?'checked':''}>`)+row('└ 추세선 이탈·수평 띠 돌파도 (잦음 — 강한 돌파봉만)',`<input type="checkbox" id="bsGbwx" ${S.gap.bwx==='1'?'checked':''}>`)+row('돌파 갭 (돌파 지점–되돌림, 몸통 갭·큰 돌파봉의 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('└ MAG 설명 펼침 (끄면 MAG 이름표만 — 설명이 늘 같아서)',`<input type="checkbox" id="bsGmagT" ${S.gap.magT!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">갭은 파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내<br>돌파 감시는 레이더에만 있음 — 자동선·패턴의 선은 그 지표가 켜져 있을 때만 봄(거래범위는 꺼져 있어도 봄). 판정 뒤 몇 봉(실패 4·유지 6·중립 2) 지나면 사라짐 · 알림 없음</div>';
   else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
@@ -1358,7 +1358,7 @@ function openBrk(k){
   m.innerHTML=`<div class="imh">${BRK[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const v=id=>$(id)&&$(id).value;
   const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';{const hv=v('bsHtf');if(hv!==S.alA.htf){S.alA.htf=hv;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{alCache.k='';draw()})}}S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tc=$('bsTc').checked?'1':'0';S.alA.lt=v('bsLt');S.alA.tgt=v('bsTgt')}
-    else if(k==='bRng')S.rng.full=$('bsRngF').checked;
+    else if(k==='bRng'){S.rng.full=$('bsRngF').checked;S.rng.bg=$('bsRngB').checked?'1':'0'}
     else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
     else if(k==='bGap'){S.gap.bw=$('bsGbw').checked?'1':'0';S.gap.bwx=$('bsGbwx').checked?'1':'0';S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.magT=$('bsGmagT').checked?'1':'0';S.gap.full=$('bsGapF').checked}
     else if(k==='bSs')S.ss.full=$('bsSsF').checked;
@@ -4378,7 +4378,7 @@ function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=pl
    한 번 잡힌 상자는 위·아래 고정. 종가가 밖에서 연속 5봉이면 끝, 그 전에 돌아오면 '돌파 실패'. 한쪽 1/3 구역에 40봉 넘게 안 들어가면 그쪽을 당김(처음 높이의 절반까지)
    마감봉으로만 계산. 국면을 단정하지 않음 — 조건을 채운 상자만 그림 */
 const RNGP={minN:20,maxN:150,legsMin:3,rMin:3,driftMax:.33,tolT:.25,endN:5,shrinkN:40,shrinkLim:.5};
-S.rng={on:'0',full:false,...(S.rng||{})};
+S.rng={on:'0',full:false,bg:'1',...(S.rng||{})};   // bg: 상자 배경색 켬·끔 (12/19 형)
 let rngCache={k:'',r:null};
 function rngCalc(cc){
   const P=RNGP,N=cc.length;if(N<60)return null;const H=cc.map(x=>x.h),L=cc.map(x=>x.l),Cl=cc.map(x=>x.c),O=cc.map(x=>x.o);
@@ -4416,7 +4416,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   for(const b of R){const x0=idxToX(b.s)-barW/2,x1=b.done?idxToX(b.end)+barW/2:Math.min(pw,idxToX(C.length-1)+barW*3),y0=pToY(b.top),y1=pToY(b.bot);
     if(x1<0||x0>pw)continue;const a=b.done?.45:1;
-    ctx.globalAlpha=a*(b.done?.05:.09);ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=a*.8;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+    if(S.rng.bg!=='0'){ctx.globalAlpha=a*(b.done?.05:.09);ctx.fillStyle=col;ctx.fillRect(x0,y0,x1-x0,y1-y0)}ctx.globalAlpha=a*.8;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
     ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,(y0+y1)/2);ctx.lineTo(x1,(y0+y1)/2);ctx.stroke();ctx.setLineDash([]);
     {const rn=String(b.short||'거래범위').split('\n')[0],ym=(y0+y1)/2;for(const[ys,nm]of[[y0,rn+' · 위 끝 '+fp(rt(b.top))],[y1,rn+' · 아래 끝 '+fp(rt(b.bot))],[ym,rn+' · 가운데']])hitL([x0,x1],[ys,ys],PT(),PB(),nm,col);hitL([x0,x0+.01],[y0,y1],PT(),PB(),rn,col);hitL([x1,x1+.01],[y0,y1],PT(),PB(),rn,col)}
     const key='rng|'+C[b.s].t,full=S.rng.full||lbPin(key),hov=lbHov(key),lines=(full||hov?b.full:b.short).split('\n');
@@ -5319,7 +5319,7 @@ function syUI(){const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?M
   b.onclick=e=>{const k=e.target.dataset.y;if(k==='go'){SY.err='';syGo()}if(k==='off'&&confirm('이 기기의 연동을 끌까요? (그려 둔 작도는 그대로 남아요)'))syStop();if(k==='new')syStart(cvCode(),false);if(k==='in')syJoin(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'');if(k==='file')syFile();if(k==='back')syRestore()}}
 if(!S.syV)syConvert(S);syOn=true;syShadow();
 // (12/19) 연동 항목이 늘어난 판으로 처음 열 때: 새 항목(세부 설정)을 서버에서 처음부터 다시 받음 — 먼저 올린 기기의 값을 따름
-if(!PANE&&S.syKv!==2){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of SYD2)delete S.sy.s['i:'+k]}S.syKv=2}
+if(!PANE&&S.syKv!==3){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of S.syKv===2?['rng.bg']:SYD2)delete S.sy.s['i:'+k]}S.syKv=3}   // 3판: 거래범위 배경색(rng.bg)
 save();
 if(!PANE){setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'));save()}
     if(!syCode()&&!(S.sy&&S.sy.off)&&S.cv.sc)syStart(S.cv.sc,true);   // 판단 기록용 코드를 넣은 기기는 그 코드를 그대로
