@@ -3638,7 +3638,7 @@ function drawTc(){if(S.alA.on!=='1'||S.alA.tc==='0'||hidK('bAl')||C.length<80)re
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   for(const t of[R.dn,R.up]){if(!t)continue;const col=t.up?ALC.up:ALC.dn,at=x=>t.lp+t.lm*(x-t.ls),xi=n+2,xo=idxToX(xi),yo=pToY(at(xi));if(xo<0||idxToX(t.ls)>pw)continue;
     ctx.globalAlpha=.85;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(t.ls),pToY(t.lp));ctx.lineTo(idxToX(n+7),pToY(at(n+7)));ctx.stroke();hitL([idxToX(t.ls),idxToX(n+7)],[pToY(t.lp),pToY(at(n+7))],PT(),PB(),'좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?'':' 후보'),col);   // 자동선이 겹침 정리로 안 그린 선일 수도 있어 여기서도 그음
-    ctx.globalAlpha=1;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t,full=lbPin(key),hov=lbHov(key),txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t;if(lbOn(key))hiLine(idxToX(t.ls),pToY(t.lp),idxToX(n+7),pToY(at(n+7)),col);const full=lbPin(key),hov=lbHov(key),txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?txt:short).split('\n').flatMap(q=>patWrap(q,pw-24)),w=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=t.up?yo+5:yo-hh-5;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
@@ -4212,9 +4212,10 @@ function patMk(m,col){const mx=idxToX(m.i),ly=pToY(m.lv),py=pToY(m.pv),ax=idxToX
   ctx.font='bold 10px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
   for(const[x,y,t,c]of[[ax,ay,'1',WCC.cand],[bx,by,'2',WCC.cand],[mx,py,'3',col]]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.fillStyle='#111';ctx.fillText(t,x,y+.5)}
   ctx.textAlign='left';ctx.strokeStyle='#05070acc';ctx.lineWidth=3;ctx.fillStyle=WCC.cand;const t1='1·2번 선이 여기';ctx.strokeText(t1,mx+10,ly);ctx.fillText(t1,mx+10,ly);ctx.restore()}
-// (12/19 형) 거래범위·갭 이름표에 대거나 고정하면 그 상자 테두리를 밝게 — 이중 바닥 같은 패턴 선과 같은 모양(옅고 굵은 빛 + 진한 선)
+// (12/19 형) 거래범위·갭·장 시작 18봉·돌파 감시·좁은 채널 이름표에 대거나 고정하면 그 상자·선을 밝게 — 이중 바닥 같은 패턴 선과 같은 모양(옅고 굵은 빛 + 진한 선)
 const lbOn=k=>patHov===k||patPin.has(k);
 function hiBox(x,y,w,h,col,dash,fill){ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineJoin='round';if(fill){ctx.globalAlpha=fill;ctx.fillRect(x,y,w,h)}ctx.setLineDash([]);ctx.globalAlpha=.35;ctx.lineWidth=7;ctx.strokeRect(x,y,w,h);ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.setLineDash(dash||[]);ctx.strokeRect(x,y,w,h);ctx.restore()}
+function hiLine(x1,y1,x2,y2,col,dash){ctx.save();ctx.strokeStyle=col;ctx.lineCap='round';const go=()=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};ctx.setLineDash([]);ctx.globalAlpha=.35;ctx.lineWidth=7;go();ctx.lineCap='butt';ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.setLineDash(dash||[]);go();ctx.restore()}
 function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();
   const ACT=[patHov,...patPin].filter(Boolean),isOn=L=>ACT.length&&((L.key&&ACT.includes(L.key))||(L.key2&&ACT.includes(L.key2))||(L.kp&&ACT.some(k=>k.startsWith(L.kp))));
@@ -4361,7 +4362,7 @@ function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=pl
     ctx.globalAlpha=.45;ctx.strokeStyle=SSC;ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(idxToX(s.i0),top);ctx.lineTo(idxToX(s.i0),bot);ctx.stroke();   // 세션 시작
     const yH=pToY(s.orH),yL=pToY(s.orL),bxl=idxToX(s.i0),bxr=idxToX(s.i1);
     if(s.orI<0){ctx.globalAlpha=.08;ctx.fillStyle=SSC;ctx.fillRect(bxl,yH,bxr-bxl,yL-yH)}                                          // 장 시작 상자: 만들어지는 동안만 옅게 채움
-    ctx.globalAlpha=.55;ctx.setLineDash([]);ctx.strokeRect(bxl,yH,Math.max(1,bxr-bxl),yL-yH);
+    ctx.globalAlpha=.55;ctx.setLineDash([]);ctx.strokeRect(bxl,yH,Math.max(1,bxr-bxl),yL-yH);if(lbOn('ss|or|'+s.sT))hiBox(bxl,yH,Math.max(1,bxr-bxl),yL-yH,SSC);   // 「장 시작 18봉」에 대면 상자를 밝게
     ctx.globalAlpha=.75;ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(bxl,pToY(s.o));ctx.lineTo(bxr,pToY(s.o));ctx.stroke();ctx.setLineDash([]);   // 세션 시가
     for(const q of s.nums)lb(idxToX(q.i),pToY(C[q.i].l)+3,String(q.k),SSTIP[q.k],'ss|n|'+s.sT+'|'+q.k,0,1,true);
     if(s.orI>=0&&s.avg){const pc=(s.orH-s.orL)/s.avg*100,sh=`장 시작 ${SSP.orN}봉 · 평균의 ${Math.round(pc)}%`;
@@ -4628,7 +4629,7 @@ function drawBw(){if(hidK('bGap'))return;const R=gapCur();if(!R||!R.B||!R.B.leng
     ctx.globalAlpha=.9;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(idxToX(b.i1),pToY(b.p1));ctx.lineTo(Math.min(pw,idxToX(b.i2)),pToY(b.p2));ctx.stroke();ctx.setLineDash([]);hitL([idxToX(b.i1),Math.min(pw,idxToX(b.i2))],[pToY(b.p1),pToY(b.p2)],PT(),PB(),String(b.short||'돌파 감시선').split('\n')[0],col);
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(xo,pToY(b.c0),3.5,0,7);ctx.fill();ctx.strokeStyle='#0b0d11';ctx.lineWidth=1;ctx.stroke();
     if(b.vj>=0&&b.vj<C.length){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(b.st==='fail'?'✕':b.st==='neutral'?'–':'✓',idxToX(b.vj),pToY(b.dir>0?C[b.vj].h:C[b.vj].l)+(b.dir>0?-12:12));ctx.textAlign='left'}
-    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir,full=S.gap.full||lbPin(key),hov=lbHov(key),dn=b.dir>0;ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir;if(lbOn(key))hiLine(idxToX(b.i1),pToY(b.p1),Math.min(pw,idxToX(b.i2)),pToY(b.p2),col,[6,3]);const full=S.gap.full||lbPin(key),hov=lbHov(key),dn=b.dir>0;ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?b.full:b.short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=dn?pToY(C[b.i0].l)+30:pToY(C[b.i0].h)-30-hh;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
