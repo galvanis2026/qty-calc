@@ -488,6 +488,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
       <span class="lbl" id="sTvMsg" style="grid-column:1/-1;font-size:12px"></span>
+      <span class="lbl" id="sSmoL">폰·탭 차트 부드럽게</span><select id="sSmo"><option value="0">끄기</option><option value="1">켜기 (배터리 더 씀)</option></select>
       <span class="lbl">경로 점 번호</span><select id="sPNum"><option value="0">끄기</option><option value="1">켜기</option></select>
       <span class="lbl">거래량 창</span><select id="sIVol"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">RSI 창</span><select id="sIRsi"><option value="1">켜기</option><option value="0">끄기</option></select>
@@ -600,7 +601,7 @@ const save=()=>{try{
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
-  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip'])if(k in o)S[k]=o[k];
+  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o)S[k]=o[k];
   try{emaLink();IC={k:''};if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t};
@@ -685,19 +686,21 @@ let cOk='',cRun='',cPoll=false,cTry=0,mErr=false;   // cOk: 봉을 빠짐없이 
 const cKey=()=>S.inst+'|'+S.bar;
 async function loadCandles(full){
   if(RP){cOk='';return full?rpLoad(RP.T):rpPoll()}
-  const key=cKey(),id=S.inst,bar=S.bar;
+  const key=cKey(),id=S.inst,bar=S.bar;let rc=null,live=false;
   if(!full&&cOk!==key){if(cRun===key||Date.now()-cTry<5000)return;full=true}
   if(full){cRun=key;cTry=Date.now();try{const a=await getK(bar,3,0);if(RP||cKey()!==key)return;C=a;newBars();cMax=1000;cOk=a.part||!a.length?'':key;cTry=Date.now()}finally{if(cRun===key)cRun=''}}
   else{
-    if(cPoll)return;cPoll=true;let arr;try{arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=3`,0))}finally{cPoll=false}if(RP||cKey()!==key)return;
+    if(cPoll)return;cPoll=true;let arr;const sent=performance.now();try{arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=3`,0))}finally{cPoll=false}if(RP||cKey()!==key)return;
     // 빠진 봉이 있으면(창이 가려졌거나 PC가 잠들었던 동안) 전체를 다시 받아 빈틈을 메움
     if(C.length&&arr.length&&arr[0].t>C[C.length-1].t)return loadCandles(true);
-    mergeK(C,arr);
+    // (12/19) 요청 1초 전부터 지금 사이에 체결이 들어왔으면 실시간 연결이 살아 있는 것 → 종가는 체결 값 그대로 (2초마다 캔들이 잠깐 뒤로 튀던 것). 가격 알림용 last는 예전처럼 여기서 받은 값
+    const z=C[C.length-1];mergeK(C,arr);const n=C[C.length-1];
+    if(n){rc=n.c;if(z&&z!==n&&z.t===n.t&&rtAt>sent-1000){const c=z._tc!=null?z._tc:z.c;live=true;n.c=z.c;if(z._tc!=null)n._tc=z._tc;if(c>n.h)n.h=c;if(c<n.l)n.l=c}}
   }
   dataAt=Date.now();if(mErr&&specOk()){mErr=false;msg('')}
   if(C.length>cMax)C=C.slice(-cMax);
   await loadHT(full);if(RP||cKey()!==key)return;
-  {const p0=last;last=C.length?C[C.length-1].c:0;if(!full)try{hAlerts(p0,last)}catch(e){}}$('last').textContent=last?comma(last):'—';
+  {const p0=last;last=rc!=null?rc:C.length?C[C.length-1].c:0;if(!full)try{hAlerts(p0,last)}catch(e){}}$('last').textContent=last?comma(live&&rtPx>0?rtPx:last):'—';
 }
 
 /* ---------- 차트 ---------- */
@@ -2348,6 +2351,8 @@ for(const[id,k]of[['sFee','fee'],['sFEn','fEn'],['sFSl','fSl'],['sFTp','fTp'],['
 for(const[id,k]of[['sFTk','fTk'],['sFMk','fMk'],['sFRb','fRb']]){$(id).value=S[k]??DEF[k];$(id).oninput=()=>{const v=parseFloat($(id).value);if(isFinite(v)&&v>=0){S[k]=v;save();feeMsg();paint()}}}
 function feeMsg(){$('sFMsg').textContent=S.fee!=='1'?'수수료 없이 가격 차이만으로 수량을 계산해요':`실제 적용: 테이커 ${(feeRate('tk')*100).toFixed(4)}% · 메이커 ${(feeRate('mk')*100).toFixed(4)}% — 손절이 나면 수수료까지 합쳐 손절 금액이 되도록 수량을 줄여요`}
 feeMsg();
+$('sSmo').value=S.smo||'0';$('sSmo').onchange=()=>{S.smo=$('sSmo').value;save();draw()};
+if(matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches)$('sSmoL').hidden=$('sSmo').hidden=true;   // PC는 늘 부드럽게라 칸 없음
 $('sPNum').value=S.pNum||'0';$('sPNum').onchange=()=>{S.pNum=$('sPNum').value;save();draw()};
 
 /* ---------- 종목 ---------- */
@@ -5139,7 +5144,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=M
 
 new ResizeObserver(resize).observe($('fig'));
 /* ---------- 실시간 체결 (OKX 웹소켓) — 체결마다 마지막 봉을 고쳐 부드럽게 움직임. 2초 REST는 그대로 두고 값 보정 ---------- */
-let rtMsg=0,rtWS=null,rtInst='',rtPend=false,rtLast=0,rtPx=0;
+let rtMsg=0,rtWS=null,rtInst='',rtPend=false,rtLast=0,rtPx=0,rtAt=0;
 function rtOpen(){
   const old=rtWS;rtWS=null;try{old&&old.close()}catch(e){}
   rtInst=S.inst;let ws,ping;
@@ -5156,25 +5161,40 @@ function rtTick(px,sz,ts){
   const L=C[C.length-1],ms=TFMS[S.bar];
   if(ts<L.t)return;
   const q=specOk()?(sz||0)*(spec.ctVal||0):0;
-  if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
+  if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(rtEz())L._tc=px;else{delete L._tc;L.c=px}L.vb+=q;L.v+=q*px}
   else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
-  rtPx=px;dataAt=Date.now();rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
+  rtPx=px;rtAt=performance.now();dataAt=Date.now();rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
 }
-// (12/10) PC(마우스)에서는 매 화면(약 60fps)마다 그리고, 체결 사이 종가를 짧게 이어 움직임 — 폰은 발열 때문에 그대로 초당 16번
+// (12/10) PC(마우스)에서는 체결 사이 종가를 짧게 이어 움직임 — 폰·탭은 발열 때문에 초당 16번, 설정 「폰·탭 부드럽게」(S.smo)를 켜면 PC처럼
 const RT_DESK=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches;
-let rtAnim=false;
+const rtEz=()=>RT_DESK||S.smo==='1';
+/* (12/19 형) 마지막으로 만진 차트(창·칸)만 초당 60번, 나머지는 15번 — 창을 여러 개 띄워도 가볍고 보는 차트는 부드럽게
+   lead: true 내가 마지막으로 만진 차트 / false 다른 차트를 만짐 / null 아직 모름(30번). 같은 브라우저의 창·칸끼리 BroadcastChannel로 알림 */
+const LID=Math.random().toString(36).slice(2);let lead=null,leadBC=null;
+try{leadBC=new BroadcastChannel('qtyLive');leadBC.onmessage=e=>{const m=e.data||{};if(m.id===LID)return;
+  if(m.k==='me')lead=false;else if(m.k==='bye'){if(lead===false)lead=null}else if(m.k==='who'&&lead)leadBC.postMessage({k:'me',id:LID})};leadBC.postMessage({k:'who',id:LID})}catch(e){leadBC=null}
+function leadMe(){if(lead||!leadBC||document.hidden)return;lead=true;leadBC.postMessage({k:'me',id:LID})}
+function leadBye(){if(!lead||!leadBC)return;lead=null;leadBC.postMessage({k:'bye',id:LID})}   // 만지던 창을 닫거나 내리면 남은 창들은 30번으로
+for(const t of['pointerdown','pointermove','wheel','keydown','focus'])addEventListener(t,leadMe,{capture:true,passive:true});
+addEventListener('pagehide',leadBye);document.addEventListener('visibilitychange',()=>{if(document.hidden)leadBye();else if(document.hasFocus())leadMe()});
+if(!PANE&&document.hasFocus())leadMe();
+// 다음 장까지 쉴 시간(ms). 그리기가 무거우면(평균의 3배) 저절로 늦춤, 화면이 계속 밀리면 5분 동안 30번
+let rtAnim=false,rtCost=0,rtJam=0,rtSl=0,rtGo=false,rtJamLog=0;
+const rtGap=()=>Math.max(lead?13:lead===false?62:30,Math.min(100,rtCost*3),performance.now()<rtJam?30:0);
+function rtNext(){const w=rtGap()-(performance.now()-rtLast);if(w>25){rtGo=false;setTimeout(()=>requestAnimationFrame(rtStep),w-10)}else requestAnimationFrame(rtStep)}
 function rtDraw(){
-  if(RT_DESK){if(rtAnim)return;rtAnim=true;requestAnimationFrame(rtStep);return}
+  if(rtEz()){if(rtAnim)return;rtAnim=true;rtGo=false;requestAnimationFrame(rtStep);return}
   rtDraw16();
 }
-function rtStep(){
-  const nw=performance.now();if(nw-rtLast<30){requestAnimationFrame(rtStep);return}rtLast=nw;   // (12/19) 초당 60번 → 30번: 창을 여러 개 띄워도 가볍게
+function rtStep(n){
+  const gap=rtGap(),dt=n-rtLast;if(dt<gap){rtNext();return}rtLast=n;
+  if(rtGo&&gap<17){rtSl=dt>28?rtSl+1:Math.max(0,rtSl-1);if(rtSl>25){rtSl=0;rtJam=n+3e5;if(Date.now()-rtJamLog>36e5){rtJamLog=Date.now();diag('jam',`60번으로 그리면 화면이 밀려서 30번으로 낮춤 · 그리기 ${rtCost.toFixed(1)}ms`)}}}
   const L=C[C.length-1];let more=false;
-  if(L&&L._tc!=null){const d=L._tc-L.c;
-    if(Math.abs(d)<=Math.abs(L._tc)*1e-7||!isFinite(L.c)){L.c=L._tc;delete L._tc}
-    else{L.c+=d*0.58;more=true}}
-  if(!g&&!kin&&!document.hidden){draw();$('last').textContent=comma(rtPx)}
-  if(more)requestAnimationFrame(rtStep);else rtAnim=false;
+  if(L&&L._tc!=null){const d=L._tc-L.c,px=Math.abs(pToY(L._tc)-pToY(L.c));
+    if(!(px>=0.3)||!isFinite(L.c)){L.c=L._tc;delete L._tc}   // 남은 차이가 화면에서 안 보일 만큼이면 끝
+    else{L.c+=d*(1-Math.exp(-Math.min(dt,gap+8)/38));more=true}}   // 한 장 사이 시간에 맞춰 움직여 초당 몇 번이든 빠르기가 같음 (약 0.1초)
+  if(!g&&!kin&&!document.hidden){const t=performance.now();draw();rtCost+=(performance.now()-t-rtCost)*.1;$('last').textContent=comma(rtPx)}
+  if(more){rtGo=true;rtNext()}else rtAnim=false;
 }
 function rtDraw16(){   // 폰: 최대 초당 약 16번 다시 그림
   if(rtPend)return;rtPend=true;
