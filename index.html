@@ -677,13 +677,15 @@ async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBus
     const a=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${C[0].t}`));
     if(inst!==S.inst||bar!==S.bar||RP)return 0;const f=C[0].t,add=a.filter(x=>x.t<f);if(!add.length)break;C=add.concat(C);added+=add.length;cMax=Math.max(cMax,C.length+20)}}
   catch(e){}finally{oldBusy=false}return added}
+// (12/19) 봉 묶음이 통째로 바뀌면 지표 계산을 모두 새로. 종목을 바꾼 순간 앞 종목 봉으로 계산해 둔 거래범위·패턴·장 시간이 봉 개수·시각이 같다는 이유로 최대 5분 남아 있었음
+function newBars(){IC={k:''};for(const c of[alCache,patCache,rngCache,gapCache,cntCache,ssCache])c.k='';bwPm={k:'',m:new Map()};FLE.k=''}
 let cOk='',cRun='',cPoll=false,cTry=0,mErr=false;   // cOk: 봉을 빠짐없이 받은 '종목|시간봉' — 다르면 2초 새로고침이 통째로 다시 받음
 const cKey=()=>S.inst+'|'+S.bar;
 async function loadCandles(full){
   if(RP){cOk='';return full?rpLoad(RP.T):rpPoll()}
   const key=cKey(),id=S.inst,bar=S.bar;
   if(!full&&cOk!==key){if(cRun===key||Date.now()-cTry<5000)return;full=true}
-  if(full){cRun=key;cTry=Date.now();try{const a=await getK(bar,3,0);if(RP||cKey()!==key)return;C=a;cMax=1000;cOk=a.part||!a.length?'':key;cTry=Date.now()}finally{if(cRun===key)cRun=''}}
+  if(full){cRun=key;cTry=Date.now();try{const a=await getK(bar,3,0);if(RP||cKey()!==key)return;C=a;newBars();cMax=1000;cOk=a.part||!a.length?'':key;cTry=Date.now()}finally{if(cRun===key)cRun=''}}
   else{
     if(cPoll)return;cPoll=true;let arr;try{arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=3`,0))}finally{cPoll=false}if(RP||cKey()!==key)return;
     // 빠진 봉이 있으면(창이 가려졌거나 PC가 잠들었던 동안) 전체를 다시 받아 빈틈을 메움
@@ -2704,7 +2706,7 @@ async function rpLoad(T,x){
   if(!RP){   // 실시간 상태를 따로 보관 — 옛 가격으로 수량을 계산하거나 주문하지 않게 계산기를 닫고 진입·손절선을 숨김
     rpSaved={C,inst:id,bar,entry,stop,calc:calcOpen};if(calcOpen)$('calcT').onclick();entry=stop=null;armed=null}
   else if(RP.id!==id)last=0;
-  RP={T,A,i,H,id,bar,st:A[0].t>from+2*bm,play:false};rpPick=false;xh=null;autoY=true;off=x!=null?rpOffAt(x):had&&off<2?clampOff(off):rpOffAt(plotW()*.66);rpShow();rpUI();
+  newBars();RP={T,A,i,H,id,bar,st:A[0].t>from+2*bm,play:false};rpPick=false;xh=null;autoY=true;off=x!=null?rpOffAt(x):had&&off<2?clampOff(off):rpOffAt(plotW()*.66);rpShow();rpUI();
 }
 // 세로 자동 맞춤이 꺼져 있을 때(차트를 위아래로 끌면 꺼짐) 마지막 봉이 화면 밖으로 흘러나가지 않게 따라감 — 눈금 간격은 형이 잡은 그대로, 가운데 30%(35~65%)를 벗어난 만큼만 옮김
 function rpFollow(){
