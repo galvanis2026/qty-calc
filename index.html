@@ -494,7 +494,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl">MACD 창</span><select id="sIMacd"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">VWAP</span><select id="sIVwap"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">EMA (5분 7 · 15분 20)</span><select id="sIEma"><option value="1">켜기</option><option value="0">끄기</option></select>
-      <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">기기 연동 (작도 · 즐겨찾기 · 지표 켜짐)</span>
+      <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">기기 연동 (작도 · 즐겨찾기 · 지표 설정)</span>
       <div id="syBox" style="grid-column:1/-1;font-size:12px;line-height:1.6"></div>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">수수료 (수량 계산에 포함)</span>
       <span class="lbl">수수료 포함</span><select id="sFee"><option value="1">켜기</option><option value="0">끄기</option></select>
@@ -534,9 +534,14 @@ const syId=()=>{const r=crypto.getRandomValues(new Uint32Array(3));return'n'+[..
 const syHash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(a>>>0).toString(36)+(b>>>0).toString(36)};
 const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 봉)·done(이어 그리기)은 기기마다 따로
 const syTxt=l=>JSON.stringify(syBody(l));
-const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH];
-const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
-const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
+const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
+  // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
+  SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2];
+const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
+const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
+// 설정 묶음이 통째로 바뀌어도 EMAS(화면이 쓰는 배열)가 S.ip.ema와 같은 것을 가리키게
+function emaLink(){const a=S.ip&&S.ip.ema;if(a===EMAS)return;EMAS.length=0;if(Array.isArray(a))EMAS.push(...a);S.ip.ema=EMAS}
 let SH=new Map(),syRaw=null,syPend=false,syOn=false;   // SH: id → {h 내용, at}
 const syItems=(D,fn)=>{for(const k of['tls','paths'])for(const[inst,a]of Object.entries(D[k]||{}))if(Array.isArray(a))a.forEach((l,i)=>fn(l,k,inst,i,a))};
 const syBlank=(l,k)=>!l||typeof l!=='object'||(k==='paths'&&!(Array.isArray(l)?l.length:(l.p||[]).length));   // 아직 점이 없는 새 경로
@@ -574,7 +579,7 @@ function syAdopt(O){   // 합친 것을 화면에. 고른 선은 번호로 따�
   if(!PANE){S.syF=O.syF;S.syI=O.syI;
     if(O.fv){S.fav=Object.entries(S.syF).filter(([,v])=>v.on).sort((p,q)=>p[1].at-q[1].at||(p[0]<q[0]?-1:1)).map(([k])=>k);if($('picker').classList.contains('open'))chips()}
     if(O.ind){let hit=false;for(const k of SYK){const v=S.syI[k];if(v&&syGet(k)!==v.v){sySet(k,v.v);hit=true}}
-      if(hit){IC={k:''};syncInd();brkRefresh();const m=$('indMenu');if(!m.hidden&&indTab==='ind'){m.hidden=true;indMenu()}if(RP)rpLoad(RP.T);else loadHT(true).then(()=>draw()).catch(()=>{})}}}
+      if(hit){IC={k:''};FLE.k='';syncInd();brkRefresh();const m=$('indMenu');if(!m.hidden&&indTab==='ind'){m.hidden=true;indMenu()}if(RP)rpLoad(RP.T);else loadHT(false).then(()=>draw()).catch(()=>{})}}}
   syShadow();tlUI();pathUI();draw()}
 const syWhole=B=>{for(const k of['tls','paths','tdel','syF','syI','fav'])S[k]=B[k]||(k==='fav'?S.fav:{});S.sy=B.sy;syAdopt({...S,fv:true,ind:true})};   // 다른 창에서 연결·끊기·되돌리기 → 통째로 따라감
 const syGen=o=>(o&&o.sy&&o.sy.g)||0;
@@ -595,11 +600,11 @@ const save=()=>{try{
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
   for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip'])if(k in o)S[k]=o[k];
-  try{if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
+  try{emaLink();IC={k:''};if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t};
 
-let spec={tick:0.1,tickS:'0.1',lot:0.01,min:0.01,ctVal:0.01,ccy:'BTC'};
+let spec={inst:'',tick:0.1,tickS:'0.1',lot:0.01,min:0.01,ctVal:0.01,ccy:'BTC'};
 let C=[];            // 캔들 (과거→최신): {t,o,h,l,c}
 // 리플레이 상태 (null = 실시간). 리플레이 중 C = 그 시각까지 마감된 봉 + 방금 열린 빈 봉 하나(ph) — 실시간에서 새 봉이 막 열린 순간과 같음
 let RP=null,rpPick=false,rpMark=null,rpSel=null,rpSelBox=null;   // rpSel: 폰에서 골라 둔 시작 봉(세로선) — 끌어 옮기고, 선을 한 번 더 누르면 시작   // rpMark: 방금 고른 시작 봉 (잠깐 세로선으로 표시)
@@ -610,33 +615,61 @@ const AX=62, BOT=24;
 
 const dec=s=>String(s).includes('.')?String(s).split('.')[1].length:0;
 const fx=v=>v==null?'—':Number(v).toFixed(dec(spec.tickS));
-const rt=p=>Math.round(p/spec.tick)*spec.tick;
+const rt=p=>specOk()?Math.round(p/spec.tick)*spec.tick:+Number(p).toPrecision(8);   // 호가 단위를 받기 전엔 다른 종목 단위로 깎지 않음
 const comma=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:dec(spec.tickS)});
 
-async function get(p){const r=await fetch(API+p);const j=await r.json();if(j.code!=='0')throw new Error(j.msg||j.code);return j.data}
+/* (12/19) OKX 요청 줄 세우기 — OKX는 같은 인터넷 주소(폰·탭·PC 합쳐서)에서 짧은 시간에 보낼 수 있는 요청 수를 제한함("Too Many Requests").
+   한꺼번에 보내지 않고 2초에 몇 개씩 차례로, 급한 것부터: pr 0 보고 있는 차트·종목 정보 → 1 상위 시간봉·지난 봉·리플레이 → 2 거래량 기준선·순위 → 3 레이더 감시.
+   막히면 이 창 전체가 잠깐 쉬었다가 그 요청을 다시 보냄 (예전에는 그냥 버려서 봉이 빠졌음) */
+const RQ={q:[],at:[],run:0,stop:0,hit:0,n:0,tm:null},RQCAP=[20,16,14,12];
+function get(p,pr=1){return new Promise((ok,no)=>{RQ.q.push({p,pr,ok,no,k:0,n:RQ.n++});rqRun()})}
+function rqRun(){clearTimeout(RQ.tm);RQ.tm=null;
+  for(;;){if(!RQ.q.length)return;const now=Date.now();if(now<RQ.stop){RQ.tm=setTimeout(rqRun,RQ.stop-now+5);return}if(RQ.run>=8)return;
+    while(RQ.at.length&&now-RQ.at[0]>=2000)RQ.at.shift();
+    let b=0;for(let i=1;i<RQ.q.length;i++){const x=RQ.q[i],y=RQ.q[b];if(x.pr<y.pr||x.pr===y.pr&&x.n<y.n)b=i}
+    if(RQ.at.length>=RQCAP[RQ.q[b].pr]){RQ.tm=setTimeout(rqRun,Math.max(20,RQ.at[RQ.at.length-RQCAP[RQ.q[b].pr]]+2005-now));return}
+    const x=RQ.q.splice(b,1)[0];RQ.at.push(now);RQ.run++;rqSend(x)}}
+async function rqSend(x){let busy=false,net=false,er=null,d=null;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+  try{const r=await fetch(API+x.p,{signal:ac.signal});if(r.status===429)busy=true;else{const j=await r.json();if(j.code==='0')d=j.data;else if(j.code==='50011'||j.code==='50013')busy=true;else er=new Error(j.msg||j.code)}}
+  catch(e){net=true;er=e}
+  clearTimeout(to);RQ.run--;
+  if(d)RQ.hit=0;
+  if(busy){if(Date.now()>=RQ.stop)RQ.hit++;RQ.stop=Math.max(RQ.stop,Date.now()+Math.min(4000,500*2**Math.min(3,RQ.hit-1))+Math.random()*500)}   // 기기들이 똑같이 다시 몰리지 않게 조금씩 어긋나게
+  if(d)x.ok(d);
+  else if((busy&&x.k<7)||(net&&x.k<2)){x.k++;if(net)setTimeout(()=>{RQ.q.push(x);rqRun()},600*x.k);else RQ.q.push(x)}
+  else{const e=busy?new Error('요청이 몰려서 OKX가 잠깐 막았어요'):net?new Error('인터넷 연결이 안 돼요'):er;e.soft=busy||net;x.no(e)}
+  rqRun()}
 async function loadSpec(){
-  const d=(await get('/api/v5/public/instruments?instType=SWAP&instId='+encodeURIComponent(S.inst)))[0];
-  if(!d)throw new Error('종목을 찾지 못했어요');
-  spec={tick:+d.tickSz,tickS:d.tickSz,lot:+d.lotSz,min:+d.minSz,ctVal:+d.ctVal*(+d.ctMult||1),ccy:d.ctValCcy||'BTC'};
+  const id=S.inst;if(spec.inst===id)return;const d=(await get('/api/v5/public/instruments?instType=SWAP&instId='+encodeURIComponent(id),0))[0];
+  if(!d)throw new Error('종목을 찾지 못했어요');if(S.inst!==id)return;
+  spec={inst:id,tick:+d.tickSz,tickS:d.tickSz,lot:+d.lotSz,min:+d.minSz,ctVal:+d.ctVal*(+d.ctMult||1),ccy:d.ctValCcy||'BTC'};
 }
+// (12/19) 지금 종목의 계약 크기·호가 단위를 받았는지 — 못 받았으면 계산기는 숫자를 안 냄 (예전에는 앞 종목이나 BTC 값으로 계산될 수 있었음)
+const specOk=()=>spec.inst===S.inst;
 const mapK=d=>d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],vb:+b[6]||0,v:+b[7]||0})).reverse();
 // 최근 봉 + 앞쪽으로 2쪽 더 (최대 약 900봉) — VWAP 세션 시작, EMA 예열용
-async function getK(bar,pages){
-  let a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${bar}&limit=300`));
-  for(let k=1;k<pages&&a.length;k++){try{const m=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${bar}&limit=300&after=${a[0].t}`));if(!m.length)break;a=m.concat(a)}catch(e){break}}
+async function getK(bar,pages,pr){const id=S.inst,u=`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=300`;
+  let a=mapK(await get(u,pr));
+  for(let k=1;k<pages&&a.length;k++){if(S.inst!==id)break;try{const m=mapK(await get(u+`&after=${a[0].t}`,pr));if(!m.length)break;a=m.concat(a)}catch(e){a.part=true;break}}   // part = 앞쪽을 덜 받음 → 다시 받음
   return a}
 function mergeK(A,arr){for(const b of arr){const i=A.length&&b.t>=A[Math.max(0,A.length-5)].t?A.findIndex(x=>x.t===b.t):-1;if(i>=0)A[i]=b;else if(!A.length||b.t>A[A.length-1].t)A.push(b)}return A}
 const HT={};let htKey='';   // 상위·하위 시간봉 캔들 (Multi EMA용) {bar:[...]}
 // 자동선의 상위 시간봉 선에 필요한 시간봉 (12/15)
 const alHtfNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.htf!=='off'?['4H','1H'].filter(tf=>(S.alA.htf==='both'||S.alA.htf===tf)&&TFMS[tf]>TFMS[S.bar]):[];
+// (12/19) 상위 시간봉은 10초에 한 번만 새로 받고, 그 사이에는 진행 중인 봉의 종가를 지금 차트 가격으로 맞춤 (예전에는 2초마다 시간봉 수만큼 요청)
+let htAt={},htRun={};
 async function loadHT(full){
   const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed()])],key=S.inst;
-  if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;full=true}
-  for(const tf of need){try{
-    if(full||!HT[tf]){const a=await getK(tf,3);if(RP)return;HT[tf]=a}
-    else{const a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${tf}&limit=2`));if(RP)return;mergeK(HT[tf],a);if(HT[tf].length>1000)HT[tf]=HT[tf].slice(-1000)}
-  }catch(e){}}
-}
+  if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;htAt={};full=true}
+  await Promise.all(need.map(async tf=>{const rk=key+tf;if(htRun[rk])return;const A=HT[tf],now=Date.now();
+    if(!full&&A&&A.length&&now-(htAt[tf]||0)<10000){const L=A[A.length-1],z=C[C.length-1];
+      if(now<barEndOf(L.t,tf)){if(z&&cOk===S.inst+'|'+S.bar&&z.t+(TFMS[S.bar]||3e5)>L.t){const c=z._tc!=null?z._tc:z.c;L.c=c;if(c>L.h)L.h=c;if(c<L.l)L.l=c}return}}
+    htRun[rk]=1;try{
+      if(full||!A||A.part&&now-(htAt[tf]||0)>30000){const a=await getK(tf,3,1);if(RP||htKey!==key||S.inst!==key)return;HT[tf]=a;htAt[tf]=Date.now()}
+      else{const a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(key)}&bar=${tf}&limit=2`,1));if(RP||htKey!==key||S.inst!==key||!HT[tf])return;
+        if(a.length&&HT[tf].length&&a[0].t>HT[tf][HT[tf].length-1].t){delete HT[tf];return}   // 사이가 비었으면(오래 잠들었다 깸) 다음 번에 통째로
+        mergeK(HT[tf],a);htAt[tf]=Date.now();if(HT[tf].length>1000)HT[tf]=HT[tf].slice(-1000)}
+    }catch(e){}finally{delete htRun[rk]}}))}
 // (12/15) 지난 봉 더 불러오기 — '가기'로 먼 날짜에 가거나 차트를 왼쪽 끝까지 끌면. 최대 2만 봉, 2초 새로고침이 앞쪽을 잘라내지 않게 cMax를 늘림
 let cMax=1000,oldBusy=false;
 async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBusy=true;const inst=S.inst,bar=S.bar;let added=0;
@@ -644,17 +677,22 @@ async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBus
     const a=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${C[0].t}`));
     if(inst!==S.inst||bar!==S.bar||RP)return 0;const f=C[0].t,add=a.filter(x=>x.t<f);if(!add.length)break;C=add.concat(C);added+=add.length;cMax=Math.max(cMax,C.length+20)}}
   catch(e){}finally{oldBusy=false}return added}
+let cOk='',cRun='',cPoll=false,cTry=0,mErr=false;   // cOk: 봉을 빠짐없이 받은 '종목|시간봉' — 다르면 2초 새로고침이 통째로 다시 받음
+const cKey=()=>S.inst+'|'+S.bar;
 async function loadCandles(full){
-  if(RP)return full?rpLoad(RP.T):rpPoll();
-  if(full){const a=await getK(S.bar,3);if(RP)return;C=a;cMax=1000}
+  if(RP){cOk='';return full?rpLoad(RP.T):rpPoll()}
+  const key=cKey(),id=S.inst,bar=S.bar;
+  if(!full&&cOk!==key){if(cRun===key||Date.now()-cTry<5000)return;full=true}
+  if(full){cRun=key;cTry=Date.now();try{const a=await getK(bar,3,0);if(RP||cKey()!==key)return;C=a;cMax=1000;cOk=a.part||!a.length?'':key;cTry=Date.now()}finally{if(cRun===key)cRun=''}}
   else{
-    const arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(S.inst)}&bar=${S.bar}&limit=3`));if(RP)return;
+    if(cPoll)return;cPoll=true;let arr;try{arr=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${bar}&limit=3`,0))}finally{cPoll=false}if(RP||cKey()!==key)return;
     // 빠진 봉이 있으면(창이 가려졌거나 PC가 잠들었던 동안) 전체를 다시 받아 빈틈을 메움
     if(C.length&&arr.length&&arr[0].t>C[C.length-1].t)return loadCandles(true);
     mergeK(C,arr);
   }
+  if(mErr&&specOk()){mErr=false;msg('')}
   if(C.length>cMax)C=C.slice(-cMax);
-  await loadHT(full);if(RP)return;
+  await loadHT(full);if(RP||cKey()!==key)return;
   {const p0=last;last=C.length?C[C.length-1].c:0;if(!full)try{hAlerts(p0,last)}catch(e){}}$('last').textContent=last?comma(last):'—';
 }
 
@@ -916,7 +954,7 @@ const ARF0={'BTC-USDT-SWAP':{f5:134,f15:268}};
 const arFix=()=>({...(ARF0[S.inst]||{}),...((S.arf||{})[S.inst]||{})});
 let ARD={};   // 봉마다 {k,inst,n,usd,coin,busy,err}
 async function arLoad(k,inst,bar,end){const o=ARD[bar]=ARD[bar]||{};o.busy=1;const bm=TFMS[bar],st=end-7*864e5;let a=[],after=end;
-  try{for(let n=0;n<12;n++){const m=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${after}`));if(!m.length)break;a=m.concat(a);after=m[0].t;if(after<=st)break}
+  try{for(let n=0;n<12;n++){const m=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${after}`,2));if(!m.length)break;a=m.concat(a);after=m[0].t;if(after<=st)break}
     a=a.filter(x=>x.t>=st&&x.t+bm<=end);const ok=a.length>=.5*7*864e5/bm;
     ARD[bar]={k,inst,n:ok?a.length:0,usd:a.map(x=>x.v).sort((p,q)=>p-q),coin:a.map(x=>x.vb).sort((p,q)=>p-q),busy:0}}
   catch(e){ARD[bar]={...o,busy:0,err:Date.now()}}
@@ -2160,7 +2198,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
 function feeRaw(k){const p=(k==='mk'?+(S.fMk??DEF.fMk):+(S.fTk??DEF.fTk))||0;return p/100*((S.fRbOn??DEF.fRbOn)==='1'?Math.max(0,1-(+(S.fRb??DEF.fRb)||0)/100):1)}   // (12/18) 수수료 설정을 꺼 둬도 경고는 실제 요율로 계산
 function feeRate(k){if(S.fee!=='1')return 0;const p=(k==='mk'?+S.fMk:+S.fTk)||0;return p/100*(S.fRbOn==='1'?Math.max(0,1-(+S.fRb||0)/100):1)}
 function calc(){
-  if(entry==null||stop==null||entry===stop)return null;
+  if(entry==null||stop==null||entry===stop||!specOk())return null;
   const long=entry>stop,dist=Math.abs(entry-stop),R=+S.R||0;
   const rEn=feeRate(S.fEn),rSl=feeRate(S.fSl),rTp=feeRate(S.fTp);
   const lossPer=dist+entry*rEn+stop*rSl;            // 손절 시 1단위당 손실 = 가격 차이 + 진입·손절 수수료
@@ -2177,7 +2215,7 @@ function paint(){
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
   $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'';
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
-  const r=calc(),W2=[];
+  const r=calc(),W2=[];if(!specOk()&&entry!=null&&stop!=null)W2.push('종목 정보(계약 크기·호가 단위)를 받는 중이에요 — 받으면 수량이 나와요');
   if(!r){['qN','gD','gC','gR','gN','gF','gP','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
   else{
     $('dir').textContent=r.long?'롱':'숏';$('dir').style.background=r.long?'var(--up)':'var(--dn)';
@@ -2242,7 +2280,7 @@ document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();setTp
 function setTp(k){S.tpSel=k;save();$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
 setTp(S.tpSel==null?'t1':S.tpSel);$('tpSel').onchange=()=>setTp($('tpSel').value);
 function sendOkx(){
-  if(rpNo())return;const r=calc();if(!r){msg('진입가·손절가를 먼저 찍으세요');return}
+  if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}
   if(r.ct<spec.min){msg(`수량이 최소 수량(${spec.min}계약)보다 작아요 — 손절 금액이나 손절폭을 바꾸세요`);return}
   if(!/-SWAP$/.test(S.inst||'')){msg('선물(무기한) 종목만 채울 수 있어요');openOKX(S.inst);return}
   if(!document.documentElement.dataset.qcExt){openOKX(S.inst);msg('확장 프로그램이 없어서 OKX 화면만 열었어요 — PC 크롬에 설치하면 값까지 채워져요');return}
@@ -2260,7 +2298,7 @@ if(S.propFee==null){S.propFee=0.04;save()}   // (12/15) Breakout 수수료 — �
 $('propFee').value=S.propFee;$('propFee').onchange=()=>{const v=+$('propFee').value;S.propFee=v>=0&&v<=0.5?v:0.04;$('propFee').value=S.propFee;save()};
 propRows();$('propSetBtn').onclick=()=>{const p=$('propSet');p.hidden=!p.hidden;$('propSetBtn').classList.toggle('on',!p.hidden)};
 function sendProp(){
-  if(rpNo())return;const r=calc();if(!r){msg('진입가·손절가를 먼저 찍으세요');return}
+  if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}
   if(!document.documentElement.dataset.qcExt||document.documentElement.dataset.qcExt<'1.1'){openProp();msg('확장 프로그램(1.1 이상)이 없어서 프랍 화면만 열었어요 — PC 크롬에서 확장 프로그램을 새로 고치면 값까지 채워져요');return}
   if(!Object.values(S.propAcc).some(a=>a.on!==false)){msg('프랍 계좌가 모두 꺼져 있어요 — ⚙에서 켜세요');return}
   const base=(S.inst||'').split('-')[0].toLowerCase(),k=S.tpSel||'';
@@ -2325,7 +2363,7 @@ function chips(){
 // keep: 종목 고르기 칸에서 바꾸면 리플레이 시각을 유지, 레이더·알림에서 누르면 리플레이를 끝내고 실시간으로
 async function pick(id,keep){
   if(!id)return;if((RP||rpPick)&&!keep)rpEnd(true);const prev=S.inst;S.inst=id;$('pMsg').textContent='불러오는 중…';
-  try{await loadSpec()}catch(e){S.inst=prev;$('pMsg').textContent=`${short(id)} 무기한 선물을 OKX에서 찾지 못했어요`;return}
+  try{await loadSpec()}catch(e){S.inst=prev;$('pMsg').textContent=e.soft?`${short(id)} 정보를 못 받았어요 (${e.message}) — 잠시 뒤 다시 누르세요`:`${short(id)} 무기한 선물을 OKX에서 찾지 못했어요`;return}
   S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);save();
   entry=stop=null;active='en';off=-3;tsel=-1;tlOn=false;tA=null;tlUI();autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   await start();
@@ -2632,7 +2670,7 @@ const SYD=['tls','paths','tdel','sy'];
 // 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
   if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);syPull(e.newValue);for(const k in B)if(!SYD.includes(k))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];   // 묶음 설정은 합쳐서(기본값 유지)
-    S.inst=ki;S.bar=kb;S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
+    S.inst=ki;S.bar=kb;emaLink();IC={k:''};FLE.k='';S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
   else{syPull(e.newValue);if(B.panes)S.panes=B.panes;draw()}});
 if(!PANE&&S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
 /* ---------- 리플레이 (12/15) — 브룩스 지표 검증용 ----------
@@ -2725,7 +2763,7 @@ async function rpEnd(noLoad){
     return}
   rpUI();draw()}
 // 리플레이 중에도 실제 가격은 계속 확인 (수평선 알림용) — 화면에는 안 씀
-async function rpPoll(){const id=S.inst,a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${S.bar}&limit=1`));
+async function rpPoll(){const id=S.inst,a=mapK(await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=${S.bar}&limit=1`,0));
   if(!a.length||id!==S.inst||!RP)return;const p0=last;last=a[0].c;try{hAlerts(p0,last,a[0].t)}catch(e){}}
 function rpSay(t){msg(t);const b=$('rpTo');b.textContent=t;b.hidden=false;clearTimeout(rpToT);rpToT=setTimeout(()=>{b.hidden=true},2600)}
 // 막대 자리: PC는 차트 안에 떠 있음 (옮긴 자리는 S.rpPos에 비율로 기억), 폰은 차트 위 한 줄
@@ -3019,7 +3057,8 @@ $('rpI').addEventListener('keydown',e=>{if(e.key==='Enter')$('rpG').onclick()});
 /* ---------- 시작 ---------- */
 async function start(){
   $('instL').textContent=short(S.inst)+' ▾';
-  try{await loadSpec();await loadCandles(true);msg('')}catch(e){msg('시세를 불러오지 못했어요: '+e.message)}
+  const id=S.inst,[a,b]=await Promise.allSettled([loadSpec(),loadCandles(true)]),er=a.reason||b.reason;if(S.inst!==id)return;
+  if(er){mErr=true;msg('시세를 아직 다 못 받았어요: '+er.message+' — 자동으로 다시 받아요')}else{mErr=false;msg('')}
   paint();
 }
 
@@ -3076,8 +3115,8 @@ if(!S.rad.fix1210d){S.rad.exc=[];S.rad.fix1210d=1;save();}
 let radLastAl={};   // 종목별 마지막 돌파 알림 (같은 방향 30분 안에는 다시 안 울림)
 let radUni=[],radUniAt=0,radTop=new Set();
 async function refreshUni(){
-  if(!Object.keys(CAT).length){try{const d=await get('/api/v5/public/instruments?instType=SWAP');for(const x of d)CAT[x.instId]=x.instCategory==='3'?'stock':x.instCategory==='4'?'cmdty':'coin'}catch(e){}}
-  const t=await get('/api/v5/market/tickers?instType=SWAP');
+  if(!Object.keys(CAT).length){try{const d=await get('/api/v5/public/instruments?instType=SWAP',2);for(const x of d)CAT[x.instId]=x.instCategory==='3'?'stock':x.instCategory==='4'?'cmdty':'coin'}catch(e){}}
+  const t=await get('/api/v5/market/tickers?instType=SWAP',2);
   const exc=new Set((S.rad.exc||[]).map(norm));exc.add('BTC-USDT-SWAP');
   radUni=t.filter(x=>x.instId.endsWith('-USDT-SWAP')&&!exc.has(x.instId))
     .map(x=>({id:x.instId,turn:(+x.volCcy24h)*(+x.last),cat:catOf(x.instId),ch:Math.abs((+x.last)/(+x.open24h)-1)||0}))
@@ -4374,7 +4413,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
        꼬리 갭이 열려 있는 가장 바깥 돌파 지점을 보여 줌. 꼬리가 다 겹치면 가장 바깥 돌파 지점의 몸통 갭
      · 꼬리 갭이 최소 갭 크기(0.1배)보다 좁으면 상자는 몸통 갭 범위로 그림(1~2px 상자는 안 보여서) — 돌파 지점 봉·되돌림 봉의 꼬리가 평소 봉 길이보다 길면 그대로 둠(몸통이 너무 멀어 상자가 엉뚱해짐)
      · 큰 돌파봉(20봉 중 가장 큰 봉 + 평소 봉의 GAPP.boR배 이상)의 앞 봉·뒤 봉이 안 겹치면 '마이크로 갭'을 꺼 둬도 '돌파봉 갭'으로 보임 — 그 봉이 돌파 갭을 이미 만들었으면 겹쳐 그리지 않음 */
-S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',bw:'1',bwx:'0',...(S.gap||{})};
+S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',bw:'1',bwx:'0',magT:'1',...(S.gap||{})};
 const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,maxMic:4,keepN:200,keepB:100,maxE:3,boR:2,boN:20};   // (12/17 형) maxMic·keepB는 Claude가 정한 값: 마이크로 갭은 따로 4칸, 돌파·몸통 갭은 생긴 지 100봉 안의 것만
 let gapCache={k:'',r:null};
 function gapCalc(cc){
@@ -4631,13 +4670,13 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
     radWatch=[...fixed.map(id=>({id,fixed:true})),...radUni.filter(id=>!fixed.includes(id)&&radTop.has(id)).map(id=>({id,fixed:false}))];
     const lim=Math.max(100,+S.rad.rng+70);
     let bm=new Map();const BM5={};
-    try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4]);BM5.BTC=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
-    try{const d=await get(`/api/v5/market/candles?instId=QQQ-USDT-SWAP&bar=5m&limit=${lim}`);BM5.QQQ=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
+    try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`,3);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4]);BM5.BTC=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
+    try{const d=await get(`/api/v5/market/candles?instId=QQQ-USDT-SWAP&bar=5m&limit=${lim}`,3);BM5.QQQ=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
     const fresh=[];let qi=0;
     const work=async()=>{
       while(qi<radWatch.length){const w=radWatch[qi++];
         try{
-          const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${w.fixed&&S.alA.on==='1'&&S.alA.tgt!=='off'?300:lim}`);
+          const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=5m&limit=${w.fixed&&S.alA.on==='1'&&S.alA.tgt!=='off'?300:lim}`,3);
           const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
           {const N=+S.rad.rng,pr=c.slice(-N);if(pr.length>=N)radRange[w.id]={hi:Math.max(...pr.map(b=>b.h)),lo:Math.min(...pr.map(b=>b.l))}}
           const r=c.length>+S.rad.rng+2?analyse(c,bm):null;const old=radState[w.id];
@@ -4667,10 +4706,10 @@ async function ewScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
   const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
   const BM1={};   // (12/10) 기준 종목 1분봉 — 그 1분에 시장(BTC·QQQ)이 뭘 했는지 비교
-  for(const[k,id]of[['BTC','BTC-USDT-SWAP'],['QQQ','QQQ-USDT-SWAP']]){try{BM1[k]=toBMap(await get(`/api/v5/market/candles?instId=${id}&bar=1m&limit=130`))}catch(e){}}
+  for(const[k,id]of[['BTC','BTC-USDT-SWAP'],['QQQ','QQQ-USDT-SWAP']]){try{BM1[k]=toBMap(await get(`/api/v5/market/candles?instId=${id}&bar=1m&limit=130`,3))}catch(e){}}
   for(const w of ewList){
     try{
-      const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=130`);
+      const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(w.id)}&bar=1m&limit=130`,3);
       const all=d.map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7],done:b[8]==='1'})).reverse();
       const cl=all.filter(b=>b.done);if(cl.length<20)continue;
       const k=cl[cl.length-1],live=all[all.length-1],p=cl.slice(-31,-1);
@@ -4703,7 +4742,7 @@ function bellHtml(id){
 }
 /* ---------- 종목 구분 (OKX 분류: 1 코인 · 3 주식 · 4 상품) ---------- */
 let CAT={};
-async function loadCats(){try{const d=await get('/api/v5/public/instruments?instType=SWAP');for(const x of d)CAT[x.instId]=x.instCategory==='3'?'stock':x.instCategory==='4'?'cmdty':'coin';paintRad()}catch(e){}}
+async function loadCats(){try{const d=await get('/api/v5/public/instruments?instType=SWAP',2);for(const x of d)CAT[x.instId]=x.instCategory==='3'?'stock':x.instCategory==='4'?'cmdty':'coin';paintRad()}catch(e){}}
 const catOf=id=>CAT[id]||(STOCKS.has(short(id))?'stock':'coin');
 const CNAME={XAU:'금',XAG:'은',CL:'WTI 원유',BZ:'브렌트유',NG:'천연가스',XCU:'구리',XPT:'백금',XPD:'팔라듐',H100:'H100 GPU'};
 const GROUPS=[['coin','코인'],['stock','주식'],['cmdty','상품']];
@@ -4851,11 +4890,11 @@ async function backfill(){
     if(Date.now()-radUniAt>6e5||!radUni.length)await refreshUni();
     const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30),ids=[...fixed,...radUni.filter(id=>!fixed.includes(id)&&radTop.has(id))];
     const bm=new Map();
-    {const d=await get('/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=300');for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}
+    {const d=await get('/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=300',3);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}
     const add=[];let qi=0,done=0;
     const work=async()=>{while(qi<ids.length){const id=ids[qi++];
       try{
-        const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=5m&limit=300`);
+        const d=await get(`/api/v5/market/candles?instId=${encodeURIComponent(id)}&bar=5m&limit=300`,3);
         const c=d.filter(b=>b[8]==='1').map(b=>({t:+b[0],o:+b[1],h:+b[2],l:+b[3],c:+b[4],v:+b[7]})).reverse();
         let old=null,last=null;
         for(let i=+S.rad.rng+2;i<c.length;i++){
@@ -5102,7 +5141,7 @@ function rtTick(px,sz,ts){
   if(RP||!C.length||!(px>0))return;
   const L=C[C.length-1],ms=TFMS[S.bar];
   if(ts<L.t)return;
-  const q=(sz||0)*(spec.ctVal||0);
+  const q=specOk()?(sz||0)*(spec.ctVal||0):0;
   if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(RT_DESK)L._tc=px;else L.c=px;L.vb+=q;L.v+=q*px}
   else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
   rtPx=px;rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
@@ -5137,7 +5176,8 @@ $('reBtn').onclick=async()=>{$('reBtn').textContent='…';try{save()}catch(_){}t
 if(!PANE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadCats();setTimeout(radScan,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!g&&!RP)loadCandles(true).then(paint).catch(()=>{})});
-setInterval(async()=>{if(g)return;try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
+let spRun=false;
+setInterval(async()=>{if(g)return;if(!specOk()&&!spRun){spRun=true;loadSpec().then(()=>paint()).catch(()=>{}).finally(()=>{spRun=false})}try{await loadCandles(false);if(!document.activeElement||document.activeElement.tagName!=='INPUT')paint();else draw()}catch(e){}},2000);
 /* ---------- (12/19) 기기 연동: 서버와 주고받기 (flag-radar hmrec.py /hm/dr) — 첫 칸만 ----------
    바뀐 것만 보내고, 서버 순번(r) 뒤의 것만 받음. 서버가 꺼져 있으면 지금처럼 기기에만 저장되고, 살아나면 밀린 것을 보냄 */
 const SY={busy:false,again:false,t:0,err:'',tm:null,next:0,fail:0};
@@ -5191,7 +5231,10 @@ function syUI(){const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?M
     +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${c?'<button class="sm2" data-y="go">지금 맞추기</button><button class="sm2" data-y="off">이 기기 끄기</button>':'<button class="sm2" data-y="new">새 코드</button><button class="sm2" data-y="in">코드 넣기</button>'}${bk?'<button class="sm2" data-y="file">백업 파일 받기</button><button class="sm2" data-y="back">연동 전으로</button>':''}</div>`;
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}const e=$('sySt');if(e&&e.dataset.h!==st){e.dataset.h=st;e.innerHTML=st}
   b.onclick=e=>{const k=e.target.dataset.y;if(k==='go'){SY.err='';syGo()}if(k==='off'&&confirm('이 기기의 연동을 끌까요? (그려 둔 작도는 그대로 남아요)'))syStop();if(k==='new')syStart(cvCode(),false);if(k==='in')syJoin(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'');if(k==='file')syFile();if(k==='back')syRestore()}}
-if(!S.syV)syConvert(S);syOn=true;syShadow();save();
+if(!S.syV)syConvert(S);syOn=true;syShadow();
+// (12/19) 연동 항목이 늘어난 판으로 처음 열 때: 새 항목(세부 설정)을 서버에서 처음부터 다시 받음 — 먼저 올린 기기의 값을 따름
+if(!PANE&&S.syKv!==2){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of SYD2)delete S.sy.s['i:'+k]}S.syKv=2}
+save();
 if(!PANE){setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'));save()}
     if(!syCode()&&!(S.sy&&S.sy.off)&&S.cv.sc)syStart(S.cv.sc,true);   // 판단 기록용 코드를 넣은 기기는 그 코드를 그대로
     if(syCode()&&!document.hidden&&!SY.busy&&!g&&!bCur&&(SY.again&&!syBusy()||Date.now()>=SY.next))syGo();syUI()},1000);
