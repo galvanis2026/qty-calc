@@ -4054,11 +4054,15 @@ function patCalc(cc){
     const zn=zT.length;let triDrawn=false;const tcol=PATC.tri;
     const triBrk=(iS,jMax,hx1,hy1,hSl,lx1,ly1,lSl)=>{let bT=-1,bD=0,rT=-1;for(let j=iS;j<=jMax;j++){const hv=hy1+hSl*(j-hx1),lv=ly1+lSl*(j-lx1),cj=c[j];
       if(bT<0){if(hv>lv){if(cj>hv+tol){bT=j;bD=1}else if(cj<lv-tol){bT=j;bD=-1}}}else if(rT<0){if(bD>0?cj<hv-tol:cj>lv+tol)rT=j}}return[bT,bD,rT]};
+    const early=(a,e,hx1,hy1,hSl,lx1,ly1,lSl)=>{const q=a+P.trMin;if(hy1+hSl*(q-hx1)<=ly1+lSl*(q-lx1))return true;const b=triBrk(e+1,Math.min(n0-1,q-1),hx1,hy1,hSl,lx1,ly1,lSl)[0];return b>=0};
+    // (12/19) 이미 넘은 삼각형은 짧은 이름표에도 적음 — 돌파 뒤에 처음 뜬 것이 아직 안 깨진 것처럼 보이지 않게
+    const stSh=(d,back)=>back>=0?' · '+(d>0?'위로':'아래로')+' 돌파 실패':d!==0?' · '+(d>0?'위로':'아래로')+' 돌파함':'';
     const stTxt=(d,back)=>back>=0?(d>0?'위로':'아래로')+' 돌파 뒤 종가가 안으로 복귀 — 돌파 실패':d!==0?(d>0?'위로':'아래로')+' 돌파(종가) — 5~10봉 안에 실패하기 쉬움, 안으로 돌아오는지 볼 것':'';
     for(let ofs=0;ofs<=4&&!triDrawn;ofs++){const tentHere=tent&&ofs===0;
       if(zn-ofs>=5){const k0=zn-5-ofs,[i1,i2,i3,i4,i5]=zI.slice(k0,k0+5),[p1,p2,p3,p4,p5]=zP.slice(k0,k0+5),tA=zT[k0],ft=P.trFlat*ra,g13=i3-i1,g35=i5-i3;
         const spOk=i3-i1>=P.wgGap&&i5-i3>=P.wgGap&&g13<P.spR*g35&&g35<P.spR*g13;
-        if(n0-1-i5<=P.trExt&&i5-i1<=P.wgSpan&&i5-i1>=P.trMin&&spOk){const dA=p5-p1,dB=p4-p2,sA=dA>ft?1:dA<-ft?-1:0,sB=dB>ft?1:dB<-ft?-1:0;
+        if(n0-1-i5<=P.trExt&&i5-i1<=P.wgSpan&&n0-1-i1>=P.trMin&&spOk){   // (12/19 형 "수렴이 너무 늦게 떠") 20봉을 1→5번이 아니라 1번→지금 봉으로 셈 — 점 다섯 개가 다 있는데도 1→5번이 17봉이라 돌파 뒤에야 뜨던 것(12/16 새벽)
+          const dA=p5-p1,dB=p4-p2,sA=dA>ft?1:dA<-ft?-1:0,sB=dB>ft?1:dB<-ft?-1:0;
           const monoOk=sA===0?(Math.abs(p3-p1)<=ft&&Math.abs(p5-p3)<=ft):((p3-p1)*sA>=-ft&&(p5-p3)*sA>=-ft),hiS=tA>0?sA:sB,loS=tA>0?sB:sA;   // 레이더 ①
           // (12/18 형 "레이더 삼각형 수평 고쳐야지") 이름을 '그려지는 선'으로 정함 — 전에는 점끼리(1↔5, 2↔4) 평소 봉 1배 안이면 수평이라 했는데, 선은 3→5·2→4로 긋고 오른쪽으로 늘여서 '수평'인데 선은 기운 일이 잦았음
           //   ① 수평 쪽(1·3·5번이 평소 봉 1배 안)은 1→5로 그음 (26A-6 'mostly horizontal line', 1번에서 5번으로) · 기운 쪽은 전처럼 3→5
@@ -4071,25 +4075,28 @@ function patCalc(cc){
           const kind=hiS>0&&loS<0?'확장형':hiS>0||loS<0||cH>gW||cL<-gW?'':fH&&fL?(cv>=gF?'수렴형':cv<=-gF||(cH*cL>0&&Math.min(Math.abs(cH),Math.abs(cL))>gF/2)?'':'수평'):cv<gF?'':cH<-gF&&cL>gF?'수렴형':cL>gF?'상승형':cH<-gF?'하락형':'';
           const isET=kind==='확장형';let skip=kind===''||!monoOk;
           if(isET&&!skip){const e2=Math.abs(p3-p1),e3=Math.abs(p5-p3),ev=e3/barsBeyond(i4,i5,p3,tA>0)/ra;if(e3>=P.boM*ra&&(e3>=P.boX*e2||(e3>=P.boR*e2&&ev>=P.boV)))skip=true;if(wEnd[tA>0?0:1]===i5)skip=true}
-          if(!skip){triDrawn=true;const ax=a15?i1:i3,ay=a15?p1:p3,hx1=tA>0?ax:i2,hx2=tA>0?i5:i4,hy1=tA>0?ay:p2,hy2=tA>0?p5:p4,lx1=tA>0?i2:ax,lx2=tA>0?i4:i5,ly1=tA>0?p2:ay,ly2=tA>0?p4:p5;
-            const xE=i5+P.trExt,hSl=(hy2-hy1)/(hx2-hx1),lSl=(ly2-ly1)/(lx2-lx1);
+          const ax=a15?i1:i3,ay=a15?p1:p3,hx1=tA>0?ax:i2,hx2=tA>0?i5:i4,hy1=tA>0?ay:p2,hy2=tA>0?p5:p4,lx1=tA>0?i2:ax,lx2=tA>0?i4:i5,ly1=tA>0?p2:ay,ly2=tA>0?p4:p5,
+            xE=i5+P.trExt,hSl=(hy2-hy1)/(hx2-hx1),lSl=(ly2-ly1)/(lx2-lx1);
+          if(!skip&&i5-i1<P.trMin&&!isET&&early(i1,i5,hx1,hy1,hSl,lx1,ly1,lSl))skip=true;   // 작은 삼각형: 20봉을 채우기 전에 이미 깨졌으면 안 띄움
+          if(!skip){triDrawn=true;
             line(hx1,hy1,xE,hy1+hSl*(xE-hx1),tcol,{w:2});line(lx1,ly1,xE,ly1+lSl*(xE-lx1),tcol,{w:2});const triL=out.L.slice(-2);
             for(let q=0;q<5;q++)lab(zI[k0+q],zP[k0+q],String(q+1),'','num',tcol,zT[k0+q]>0?'above':'below',{sm:true});
-            let nmT,stT='';if(isET)nmT=tA>0?'확장 삼각형 천장':'확장 삼각형 바닥';
-            else{nmT='삼각형('+kind+')';const[bt,bd,bk]=triBrk(i5+1,Math.min(n0-1,xE),hx1,hy1,hSl,lx1,ly1,lSl);stT=stTxt(bd,bk);
+            let nmT,stT='',stS='';if(isET)nmT=tA>0?'확장 삼각형 천장':'확장 삼각형 바닥';
+            else{nmT='삼각형('+kind+')';const[bt,bd,bk]=triBrk(i5+1,Math.min(n0-1,xE),hx1,hy1,hSl,lx1,ly1,lSl);stT=stTxt(bd,bk);stS=stSh(bd,bk);
               if(bt>=0)out.N.push({k:'tri',i0:G(bt),dir:bd,x:G(bd>0?hx1:lx1),y:bd>0?hy1:ly1,sl:bd>0?hSl:lSl,nm:nmT})}
             triL[0].nm=nmT+' 윗변';triL[1].nm=nmT+' 아랫변';
             const xL=Math.min(xE,n0-1+P.trExt),yE=((hy1+hSl*(xL-hx1))+(ly1+lSl*(xL-lx1)))/2;
-            lab(xL,yE,nmT+(tentHere?'?':''),nmT+(tentHere?' (미확정)':'')+(isET?' · 반전 후보':' · 50:50')+(stT?'\n'+stT:''),'tri',tcol,'right',{fill:true,dark:true})}}}
+            lab(xL,yE,nmT+(tentHere?'?':'')+stS,nmT+(tentHere?' (미확정)':'')+(isET?' · 반전 후보':' · 50:50')+(stT?'\n'+stT:''),'tri',tcol,'right',{fill:true,dark:true,key:'tri|'+tkey(cc,G(xL))+'|'+nmT+(tentHere?'?':'')})}}}
       if(!triDrawn&&zn-ofs>=4){const c0=zn-4-ofs,[j1,j2,j3,j4]=zI.slice(c0,c0+4),[r1,r2,r3,r4]=zP.slice(c0,c0+4),tC=zT[c0];
         const ux1=tC>0?j1:j2,ux2=tC>0?j3:j4,uy1=tC>0?r1:r2,uy2=tC>0?r3:r4,vx1=tC>0?j2:j1,vx2=tC>0?j4:j3,vy1=tC>0?r2:r1,vy2=tC>0?r4:r3;
         const conv=uy2<uy1&&vy2>vy1&&(uy1-uy2)+(vy2-vy1)>=P.trFlat*ra;
         const open4=ux2>ux1&&vx2>vx1&&uy1+(uy2-uy1)/(ux2-ux1)*(n0-1-ux1)>vy1+(vy2-vy1)/(vx2-vx1)*(n0-1-vx1);   // 레이더 ②: 두 선이 아직 안 만남
-        if(conv&&open4&&n0-1-j4<=P.trExt&&j4-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap){const xF=j4+P.trExt,uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
+        const uSl=(uy2-uy1)/(ux2-ux1),vSl=(vy2-vy1)/(vx2-vx1);
+        if(conv&&open4&&n0-1-j4<=P.trExt&&n0-1-j1>=P.trMin&&j4-j1<=P.wgSpan&&ux2-ux1>=P.wgGap&&vx2-vx1>=P.wgGap&&!(j4-j1<P.trMin&&early(j1,j4,ux1,uy1,uSl,vx1,vy1,vSl))){const xF=j4+P.trExt;
           line(ux1,uy1,xF,uy1+uSl*(xF-ux1),tcol,{w:2,dash:[6,4],nm:'삼각형 후보 (4점) 한 변'});line(vx1,vy1,xF,vy1+vSl*(xF-vx1),tcol,{w:2,dash:[6,4],nm:'삼각형 후보 (4점) 한 변'});
           const[d1,d2,d3]=triBrk(j4+1,Math.min(n0-1,xF),ux1,uy1,uSl,vx1,vy1,vSl),stC=stTxt(d2,d3),yE=((uy1+uSl*(xF-ux1))+(vy1+vSl*(xF-vx1)))/2;triDrawn=true;
           if(d1>=0)out.N.push({k:'tri',i0:G(d1),dir:d2,x:G(d2>0?ux1:vx1),y:d2>0?uy1:vy1,sl:d2>0?uSl:vSl,nm:'삼각형 후보'});
-          lab(xF,yE,'삼각형 후보'+(tentHere?'?':''),'삼각형 후보(4점)'+(tentHere?' (미확정)':'')+' · 50:50'+(stC?'\n'+stC:''),'tri',tcol,'right',{fill:true,dark:true})}}}}
+          lab(xF,yE,'삼각형 후보'+(tentHere?'?':'')+stSh(d2,d3),'삼각형 후보(4점)'+(tentHere?' (미확정)':'')+' · 50:50'+(stC?'\n'+stC:''),'tri',tcol,'right',{fill:true,dark:true,key:'tri|'+tkey(cc,G(xF))+'|삼각형 후보'+(tentHere?'?':'')})}}}}
   // (12/17 형) 이중 천장과 이중 바닥이 같이 떠 있으면 = 거래범위의 위·아래 끝 (25B-14 'DB and DT so TR … Do not enter BO until clear', 25B-7 '거래범위에는 늘 좋은 매수·매도 셋업')
   //   위·아래를 따로 계산해 따로 띄우다 보니 서로 반대 신호처럼 보였음 → 양쪽 설명에 한 줄. 이름표 글자와 선은 그대로. 작은 이중 천장·바닥(sdt)은 세지 않음
   {const T=out.B.filter(q=>q.cat==='db'&&q.tp>0),D=out.B.filter(q=>q.cat==='db'&&q.tp<0);
