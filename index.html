@@ -805,6 +805,7 @@ function serHit(x,y){if(!C.length||x>=plotW())return false;
   if(best)return hitNm(best,x);
   if(y>=PT()&&y<=PB()){const i0=xToIdx(x),hw=Math.max(barW*0.4,2)+1;for(let j=i0-1;j<=i0+1;j++){const k=C[j];if(!k||k.ph)continue;const cx=idxToX(j);if(Math.abs(x-cx)<=hw&&y>=pToY(k.h)-2&&y<=pToY(k.l)+2)return{nm:null}}}   // 캔들은 선 다음 (선 이름이 먼저)
   return zone?hitNm({nm:zone[4],c:zone[5]},x):false}
+var DGM=null;function dgm(k){if(DGM){const n=performance.now();DGM.a.push([k,n-DGM.t]);DGM.t=n}}
 function draw(){
   LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
@@ -850,8 +851,8 @@ function draw(){
   for(let i=b;i<=e;i++){const k=C[i];if(k.ph)continue;const x=idxToX(i),up=k.c>=k.o;ctx.strokeStyle=ctx.fillStyle=up?'#22b573':'#e5484d';
     ctx.beginPath();ctx.moveTo(Math.round(x)+.5,pToY(k.h));ctx.lineTo(Math.round(x)+.5,pToY(k.l));ctx.stroke();
     const y1=pToY(Math.max(k.o,k.c)),y2=pToY(Math.min(k.o,k.c));ctx.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
-  ctx.restore();
-  drawOverlays();
+  ctx.restore();dgm('캔들');
+  drawOverlays();dgm('지표');
   // 시간 축
   ctx.fillStyle=BG;ctx.fillRect(0,H-BOT,W,BOT);ctx.strokeStyle=BORDER;ctx.beginPath();ctx.moveTo(0,H-BOT+.5);ctx.lineTo(W,H-BOT+.5);ctx.stroke();
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
@@ -876,18 +877,18 @@ function draw(){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
   if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
   if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');}
-  if(!HIDE.d){drawPaths();drawTLs()}
-  try{drawAuto()}catch(e){}
+  dgm('축');if(!HIDE.d){drawPaths();drawTLs()}dgm('작도');
+  try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;LBA.clear();try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
-  try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}
-  try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}
-  try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}
-  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}
-  try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}
-  drawAlerts();
+  PATLB=[];patTop=null;LBA.clear();try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}dgm('패턴');
+  try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
+  try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
+  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');
+  try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}dgm('판정');
+  drawAlerts();dgm('알림표시');
   drawRadMark();
-  lwMark();
+  lwMark();dgm('레이더표시');
   ctx.restore();
   if(window._mark)axisMarks(window._mark);
   {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
@@ -928,7 +929,7 @@ function draw(){
     ctx.save();ctx.globalAlpha=Math.min(1,(rpMark.until-Date.now())/600);ctx.strokeStyle='#f5a623';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
       ctx.font='bold 12px system-ui';const lb='여기부터',w=ctx.measureText(lb).width+10,bx=Math.max(2,Math.min(pw-w-2,x-w/2));ctx.fillStyle='#f5a623';rr(bx,PT()+4,w,18,4);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx+w/2,PT()+13);ctx.restore()}}
   $('goRT').hidden=off<2;$('aBtn').classList.toggle('on',autoY);lwPaint();
-  try{drawStale()}catch(e){}
+  try{drawStale()}catch(e){}dgm('나머지');
 }
 /* ---------- 지표 — 사용자 트레이딩뷰 설정과 같게 (12/6 캡처) ----------
    거래량(위 창): USDT, 20 이평 #2962ff, 봉 색 = 양봉/음봉. 기준선(노랑)은 임시 — 나중에 수평선 작도로 바꿈
@@ -4918,7 +4919,7 @@ let titleT=null;const T0=document.title;
 function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:T0;if(!document.hidden){clearInterval(titleT);document.title=T0}},1000)}
 /* ---------- 알림 내역: 울린 알림을 저장해 두고, 누르면 그 종목 차트의 그 시각·가격으로 이동 ---------- */
 S.alog=S.alog||[];S.alMk=S.alMk||'1';
-var alF='all',alSel=null;
+var alF='all',alSel=null,alN=300;
 var ALAB={bk:'돌파',pb:'되돌림',ew:'주목',st:'계단',flag:'플래그',mood:'분위기',ln:'자동선'},ACOL={bk:'#e5191f',pb:'#22b573',ew:'#f5c400',st:'#ff9800',flag:'#2962ff',mood:'#9598a1',ln:'#00bcd4'};
 /* ---------- 서버 레이더 기록: 24시간 도는 서버(AWS)의 기록을 받아 알림 내역·차트에 함께 표시 ---------- */
 S.srv=S.srv||'https://15-165-81-116.sslip.io';
@@ -4944,10 +4945,14 @@ async function svFetch(){if(PANE)return;   // 분할 칸은 감시·알림 없�
   svBusy=false;if(!$('alogBox').hidden)paintLog();draw();
 }
 // 앱 기록 + 서버 기록 (같은 알림이 겹치면 앱 기록을 남김 — 1시간 결과가 붙어 있어서)
+// (12/19 형 상태 기록) 차트를 그릴 때마다 서버 4,000건 × 앱 1,500건을 다시 맞춰 보던 것 → 바뀔 때만 한 번 (그리기 한 번에 약 7ms 줄어듦)
+var alMemo={};
 function allLog(){
   if(!SV.length)return S.alog;
-  const loc=S.alog,dup=x=>loc.some(a=>a.id===x.id&&a.st===x.st&&Math.abs(a.at-x.at)<(x.st==='ew'?3*6e4:6e5));
-  return[...loc,...SV.filter(x=>!dup(x))].sort((a,b)=>b.at-a.at);
+  const loc=S.alog,m=alMemo;if(m.a===loc&&m.n===loc.length&&m.f===(loc[0]&&loc[0].at)&&m.l===(loc.length&&loc[loc.length-1].at)&&m.s===SV&&m.sn===SV.length)return m.r;
+  const by=new Map();for(const a of loc){const k=a.id+'|'+a.st,v=by.get(k);if(v)v.push(a.at);else by.set(k,[a.at])}
+  const dup=x=>{const v=by.get(x.id+'|'+x.st);if(!v)return false;const w=x.st==='ew'?3*6e4:6e5;for(const t of v)if(Math.abs(t-x.at)<w)return true;return false};
+  alMemo={a:loc,n:loc.length,f:loc[0]&&loc[0].at,l:loc.length&&loc[loc.length-1].at,s:SV,sn:SV.length,r:[...loc,...SV.filter(x=>!dup(x))].sort((a,b)=>b.at-a.at)};return alMemo.r;
 }
 setInterval(()=>{if(!document.hidden)svFetch()},6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)svFetch()});
@@ -4961,17 +4966,19 @@ function logAlert(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function paintLog(){
   const L=allLog().filter(x=>alF==='all'||(alF==='cur'?x.id===S.inst:alF==='miss'?x.miss:x.st===alF));
-  let day='',h='';
-  L.forEach(x=>{const d=new Date(x.at),dk=`${d.getMonth()+1}월 ${d.getDate()}일`;
+  let day='',h='';const more=L.length-alN;   // (12/19) 한 번에 300개만 — 일주일 치 5,000건을 다 그리면 화면 요소가 3만 6천 개
+  L.slice(0,alN).forEach(x=>{const d=new Date(x.at),dk=`${d.getMonth()+1}월 ${d.getDate()}일`;
     if(dk!==day){day=dk;h+=`<div class="ad">${dk}</div>`}
     const on=alSel&&alSel.at===x.at&&alSel.id===x.id;
     h+=`<div class="ae${on?' on':''}" data-at="${x.at}" data-id="${esc(x.id)}"><span class="tm">${hm(x.at)}</span>
       <span class="nm">${esc(short(x.id))} ${x.dir>0?'▲':'▼'}<span class="k" style="background:${ACOL[x.st]||'#999'}">${ALAB[x.st]||x.st}</span></span>
       <span class="px">${x.px==null?'':fp(x.px)}</span><span class="ms">${x.srv?'<b class="ms-srv">서버</b> ':''}${x.miss?'<b class="ms-miss">놓침</b> ':''}${x.res?`<b class="rs rs-${RCLS[x.res]||'n'}">${x.res}</b> `:''}${esc(x.msg)}</span></div>`});
+  if(more>0)h+=`<button class="sm2" id="aLogMore" style="width:100%;margin:6px 0">더 보기 (남은 ${more}건)</button>`;
   $('aLogList').innerHTML=h||'<div class="empty">아직 알림이 없어요</div>';
   $('aLogBf').textContent=bfBusy?'다시 찾는 중…':'지난 24시간 다시 찾기';$('aLogBfSt').textContent=bfMsg;
   $('aLogSv').textContent=svErr?'⚠ '+svErr:svAt?`서버 기록 ${hm(svAt)} 받음 · ${SV.length}건`:'서버 기록 받는 중…';$('aLogSv').style.color=svErr?'#f23645':'#22b573';
-  $('aLogList').querySelectorAll('.ae').forEach(el=>el.onclick=()=>{const x=allLog().find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(!x)return;if(alSel&&alSel.at===x.at&&alSel.id===x.id){alSel=null;paintLog();draw();return}goAlert(x)});
+  $('aLogList').onclick=ev=>{if(ev.target.closest('#aLogMore')){alN+=300;paintLog();return}const el=ev.target.closest('.ae');if(!el)return;
+    const x=allLog().find(a=>a.at===+el.dataset.at&&a.id===el.dataset.id);if(!x)return;if(alSel&&alSel.at===x.at&&alSel.id===x.id){alSel=null;paintLog();draw();return}goAlert(x)};
   $('aLogMk').textContent=S.alMk==='1'?'차트 표시 켬':'차트 표시 끔';$('aLogMk').classList.toggle('on',S.alMk==='1');paintMk();
   $('aLogF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===alF));
 }
@@ -5072,10 +5079,10 @@ function drawAlerts(){
   });
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle';
 }
-function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){paintLog();svFetch();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}else if(alSel){alSel=null;draw()}}
+function showLog(on){const b=$('alogBox');b.hidden=!on;$('radLog').classList.toggle('on',on);$('radLog').textContent=on?'내역 닫기':'알림 내역';if(on){alN=300;paintLog();svFetch();if(Date.now()-bfAt>30*6e4&&!radBusy)backfill()}else if(alSel){alSel=null;draw()}}
 $('radLog').onclick=()=>showLog($('alogBox').hidden);
 $('aLogX').onclick=()=>showLog(false);
-$('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;paintLog()});
+$('aLogF').querySelectorAll('button').forEach(b=>b.onclick=()=>{alF=b.dataset.f;alN=300;paintLog()});
 $('aLogMk').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();draw()};
 function paintMk(){const b=$('mkBtn');if(!b)return;const on=S.alMk==='1';b.classList.toggle('on',on);b.textContent=on?'🔔':'🔕';b.title=on?'알림 표시 켬 — 누르면 차트의 레이더 알림 표시를 숨김':'알림 표시 끔 — 누르면 차트에 레이더 알림 표시'}
 $('mkBtn').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();paintMk();draw()};paintMk();
@@ -5417,10 +5424,14 @@ function drawStale(){const n=Math.round((Date.now()-dataAt)/1000);if(RP||!C.leng
   ctx.fillStyle='#b3261e';rr(x-w/2,y-14,w,28,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,x,y);ctx.restore()}
 // 화면이 실제로 초당 몇 번 그려지는지: 30초마다 잠깐 재서 10분에 한 번, 느리면(한 장에 0.12초 넘게) 바로 적음
 let dgN=0,dgSlow=0;
-setInterval(()=>{if(document.hidden)return;const t0=performance.now();draw();const dr=performance.now()-t0,f=[];let p=performance.now(),c=0;
+// (12/19) 기록에 남길 그리기는 어느 부분이 오래 걸렸는지도 같이 잼 — draw() 안의 dgm('이름') 표시 사이 시간. 평소 그리기에는 부담 없음(DGM이 비어 있으면 바로 돌아감)
+function dgProf(){DGM={a:[],t:performance.now()};let a=[];try{draw()}finally{a=DGM.a;DGM=null}
+  const m={};for(const[k,v]of a)m[k]=(m[k]||0)+v;return Object.entries(m).filter(x=>x[1]>=3).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>x[0]+' '+x[1].toFixed(0)).join(' ')}
+let dgHot='';
+setInterval(()=>{if(document.hidden)return;const t0=performance.now();const pf=dgN%20===0;if(pf)dgHot=dgProf();else{dgHot='';draw()}const dr=performance.now()-t0,f=[];if(!pf&&dr>120&&Date.now()-dgSlow>3e5)dgHot=dgProf();let p=performance.now(),c=0;
   requestAnimationFrame(function st(n){if(c++)f.push(n-p);p=n;if(c<12){requestAnimationFrame(st);return}f.sort((a,b)=>a-b);const fr=f[5],slow=fr>120||dr>120;
     if(document.hidden||!(slow&&Date.now()-dgSlow>3e5)&&dgN++%20)return;if(slow)dgSlow=Date.now();const m=performance.memory;
-    diag(slow?'slow':'ok',`켠 지 ${((Date.now()-DG0)/36e5).toFixed(1)}시간 · 한 장 ${fr.toFixed(0)}ms · 그리기 ${dr.toFixed(0)}ms · 봉 ${C.length} · 메모리 ${m?Math.round(m.usedJSHeapSize/1e6):'?'}MB · 요소 ${document.getElementsByTagName('*').length} · 화면 ${W}x${H}x${dpr}`)})},30000);
+    diag(slow?'slow':'ok',`켠 지 ${((Date.now()-DG0)/36e5).toFixed(1)}시간 · 한 장 ${fr.toFixed(0)}ms · 그리기 ${dr.toFixed(0)}ms${dgHot?' ('+dgHot+')':''} · 봉 ${C.length} · 메모리 ${m?Math.round(m.usedJSHeapSize/1e6):'?'}MB · 요소 ${document.getElementsByTagName('*').length} · 화면 ${W}x${H}x${dpr}`)})},30000);
 if(!PANE&&$('dgBtn'))$('dgBtn').onclick=async()=>{const L=dgLoad();await copyText(L.map(x=>x.join(' | ')).join('\n')||'기록 없음',$('dgBtn'),'');if(/^복사됨/.test($('msg').textContent))msg(`상태 기록 ${L.length}줄을 복사했어요 — Claude 대화에 붙여넣으면 돼요`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dataAt=Math.max(dataAt,Date.now()-6000)},true);
 }
