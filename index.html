@@ -540,7 +540,7 @@ const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 
 const syTxt=l=>JSON.stringify(syBody(l));
 const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
-  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2];
 const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
 const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
@@ -1175,8 +1175,8 @@ function drawOverlays(){   // 가격 창 위 선: VWAP, EMA
     for(let i=Math.max(0,b-(pts?8:1));i<=Math.min(C.length-1,e+(pts?8:1));i++){const v=L[i];if(v==null){if(!pts){st=false;hx.push(idxToX(i));hy.push(null)}continue}const x=idxToX(i),y=pToY(v);
       st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,PT(),PB(),nm,col)};
   const vAt=(L,i)=>{if(i>=L.length)i=L.length-1;while(i>0&&L[i]==null)i--;return L[i]!=null?comma(fx(L[i])):'—'};
-  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',1,false,i=>'VWAP '+vAt(I.vw,i));
-  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,1.5,x.pts,i=>`EMA ${x.n}${x.tf&&x.tf!=='chart'&&x.tf!==S.bar?' · '+x.tf:''} `+vAt(x.v,i));
+  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',+S.ip.vww||1,false,i=>'VWAP '+vAt(I.vw,i));
+  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,+x.w||1.5,x.pts,i=>`EMA ${x.n}${x.tf&&x.tf!=='chart'&&x.tf!==S.bar?' · '+x.tf:''} `+vAt(x.v,i));
   ctx.restore();
 }
 function paneLabel(y){for(const p of PANES)if(y>=p.y0&&y<p.y1)return p.f(y);return comma(rt(yToP(y)))}
@@ -1402,15 +1402,16 @@ function openInd(k){
   else if(k==='pf'||k==='dc')h=`<div class="tr"><span>거래소</span><select data-fl="ex"><option value="all" ${S.fl.ex==='all'?'selected':''}>합산 (바이낸스+OKX)</option><option value="bin" ${S.fl.ex==='bin'?'selected':''}>바이낸스</option><option value="okx" ${S.fl.ex==='okx'?'selected':''}>OKX</option></select></div><div class="tr"><span>흐름 말풍선</span><select data-fl="bl"><option value="1" ${S.fl.bl!=='0'?'selected':''}>켜기</option><option value="0" ${S.fl.bl==='0'?'selected':''}>끄기</option></select></div><div style="color:#9598a1;font-size:12px;line-height:1.45;max-width:270px;padding-top:4px">두 흐름 칸에 같이 적용돼요. 서버 기록(BTC, 최근 14일) · 추정값 · <b style="color:#d1d4dc;font-weight:600">진입 신호 아님</b></div><button class="imb" id="flHelpB">❓ 설명 보기</button>`;
   else if(k==='rsi')h=num('RSI 길이','rsi',ip.rsi);
   else if(k==='macd')h=num('패스트 길이','mf',ip.mf)+num('슬로우 길이','ms',ip.ms)+num('시그널 길이','msig',ip.msig);
-  else if(k==='vwap')h=`<div class="tr"><span>선 색</span><input type="color" data-ip="vwc" value="${ip.vwc}"></div><div class="tr" style="color:#9598a1">세션(한국 09:00 리셋), (고+저+종)/3</div>`;
-  else if(k==='ema')h=EMAS.map((x,i)=>`<div class="tr"><input type="checkbox" data-em="${i}" data-ef="on" ${x.on?'checked':''}><select data-em="${i}" data-ef="tf">${['chart',...Object.keys(TFMS)].map(t=>`<option value="${t}" ${x.tf===t?'selected':''}>${t==='chart'?'차트':TFL[t]}</option>`).join('')}</select><input type="number" min="1" step="1" data-em="${i}" data-ef="n" value="${x.n}" style="width:56px"><input type="color" data-em="${i}" data-ef="c" value="${x.c}"></div>`).join('')
+  const wSel=(attr,cur)=>`<select ${attr} title="선 두께">${[1,1.5,2,3,4].map(w=>`<option value="${w}" ${+cur===w?'selected':''}>${w}px</option>`).join('')}</select>`;   // (12/20 형) VWAP·EMA 선 두께
+  if(k==='vwap')h=`<div class="tr"><span>선 색</span><input type="color" data-ip="vwc" value="${ip.vwc}"></div><div class="tr"><span>선 두께</span>${wSel('data-ip="vww"',+ip.vww||1)}</div><div class="tr" style="color:#9598a1">세션(한국 09:00 리셋), (고+저+종)/3</div>`;
+  else if(k==='ema')h=EMAS.map((x,i)=>`<div class="tr"><input type="checkbox" data-em="${i}" data-ef="on" ${x.on?'checked':''}><select data-em="${i}" data-ef="tf">${['chart',...Object.keys(TFMS)].map(t=>`<option value="${t}" ${x.tf===t?'selected':''}>${t==='chart'?'차트':TFL[t]}</option>`).join('')}</select><input type="number" min="1" step="1" data-em="${i}" data-ef="n" value="${x.n}" style="width:56px"><input type="color" data-em="${i}" data-ef="c" value="${x.c}">${wSel(`data-em="${i}" data-ef="w"`,+x.w||1.5)}</div>`).join('')
     +'<button class="imb" id="emAdd">+ EMA 추가</button>';
   const snap=JSON.stringify(S.ip),arSnap=JSON.stringify(S.arf||{}),flSnap=JSON.stringify(S.fl);
   m.innerHTML=`<div class="imh">${INAME[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
   const apply=()=>{m.querySelectorAll('[data-ip]').forEach(el=>{const v=el.type==='number'?Math.max(1,Math.round(+el.value||1)):el.value;ip[el.dataset.ip]=v});
     m.querySelectorAll('[data-fl]').forEach(el=>{S.fl[el.dataset.fl]=el.value});FLE.k='';
     m.querySelectorAll('[data-arf]').forEach(el=>{const v=Math.round(+el.value);if(v>0){S.arf=S.arf||{};S.arf[S.inst]={...(S.arf[S.inst]||{}),[el.dataset.arf]:v}}});
-    m.querySelectorAll('[data-em]').forEach(el=>{const x=EMAS[+el.dataset.em],f=el.dataset.ef;x[f]=f==='on'?el.checked:f==='n'?Math.max(1,Math.round(+el.value||1)):el.value});IC={k:''};loadHT(false).then(draw);draw()};
+    m.querySelectorAll('[data-em]').forEach(el=>{const x=EMAS[+el.dataset.em],f=el.dataset.ef;x[f]=f==='on'?el.checked:f==='n'?Math.max(1,Math.round(+el.value||1)):f==='w'?+el.value||1.5:el.value});IC={k:''};loadHT(false).then(draw);draw()};
   m.querySelectorAll('input,select').forEach(el=>el.oninput=el.onchange=apply);
   if($('flHelpB'))$('flHelpB').onclick=()=>{flHelp()};
   if($('emAdd'))$('emAdd').onclick=()=>{EMAS.push({tf:S.bar,n:50,c:'#2196f3',on:true});apply();openInd('ema')};
@@ -5440,7 +5441,7 @@ function syUI(){const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?M
   b.onclick=e=>{const k=e.target.dataset.y;if(k==='go'){SY.err='';syGo()}if(k==='off'&&confirm('이 기기의 연동을 끌까요? (그려 둔 작도는 그대로 남아요)'))syStop();if(k==='new')syStart(cvCode(),false);if(k==='in')syJoin(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'');if(k==='file')syFile();if(k==='back')syRestore()}}
 if(!S.syV)syConvert(S);syOn=true;syShadow();
 // (12/19) 연동 항목이 늘어난 판으로 처음 열 때: 새 항목(세부 설정)을 서버에서 처음부터 다시 받음 — 먼저 올린 기기의 값을 따름
-if(!PANE&&S.syKv!==3){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of S.syKv===2?['rng.bg']:SYD2)delete S.sy.s['i:'+k]}S.syKv=3}   // 3판: 거래범위 배경색(rng.bg)
+if(!PANE&&S.syKv!==4){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of S.syKv===3?['ip.vww']:S.syKv===2?['rng.bg','ip.vww']:SYD2)delete S.sy.s['i:'+k]}S.syKv=4}   // 3판: 거래범위 배경색(rng.bg)
 save();
 if(!PANE){setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(localStorage.getItem('qtyCalc'));save()}
     if(!syCode()&&!(S.sy&&S.sy.off)&&S.cv.sc)syStart(S.cv.sc,true);   // 판단 기록용 코드를 넣은 기기는 그 코드를 그대로
