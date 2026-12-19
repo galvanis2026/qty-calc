@@ -340,7 +340,7 @@ body.side-hid .side,body.side-hid .split{display:none!important}
 .splm .lays button.on{background:#2962ff33;border-color:#2962ff;color:#fff}.splm .sh{color:#787b86;font-size:12px;margin:2px 0 6px}
 .splm label{display:flex;align-items:center;justify-content:space-between;padding:5px 0;cursor:pointer}.splm .nt{color:#787b86;font-size:11.5px;margin-top:6px;line-height:1.45}
 /* 분할 칸(iframe) 안: 차트만 */
-html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #indBtn,html.pane #lwBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
+html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #indBtn,html.pane #lwBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #capBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
 html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:3px}html.pane .fig{border:0;border-radius:0}html.pane body{background:#0f0f0f}#sideBtn.on{border-color:var(--en);color:var(--en)}
 .rpb.fl .rpgr{display:flex;align-items:center;justify-content:center;width:18px;height:36px;color:#c98a1e;cursor:grab;touch-action:none;flex:none}
 .rpb.fl .rpt{font-size:14px;margin-right:6px;flex:0 0 auto}
@@ -356,6 +356,8 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 #cvb .cps{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#cvb .cps button{height:24px;padding:0 7px;font-size:11.5px;font-weight:600;border-color:#3a3f4b}#cvb .cps button.p.on{background:#1d6f4a;border-color:#2fa36b}#cvb .cps button.m.on{background:#5a2328;border-color:#a8434c}#cvb input.nt{width:100%;box-sizing:border-box;height:26px;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:0 7px;font-size:12px}#cvb .row button.off{opacity:.4}#cvb .cps button.pk.on{background:#24406e;border-color:#5b9cf5}#cvb .cps button.pk.off{opacity:.4}
 .rpto{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);z-index:8;max-width:92%;padding:7px 12px;border-radius:8px;background:#f5a623;color:#1a1400;font-size:13px;font-weight:700;pointer-events:none}
 .rpto[hidden]{display:none}
+#capBtn.ax{position:absolute;left:31px;bottom:2px;width:32px;height:22px;padding:0;border:0;border-radius:5px;background:#0f0f0f;font-size:13px;line-height:1;z-index:5}#figs>#capBtn.ax{visibility:visible!important;z-index:31}#capBtn.ax::after{content:'';position:absolute;inset:-8px -8px -2px -2px}   /* 윗줄이 꽉 차는 폰·폴드: 시간축 왼쪽 달력 단추 옆 */
+#capT{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #3a4150;background:#11141af7;color:#e9ecf1;font-size:13px;line-height:1.4;box-shadow:0 6px 24px #0009}#capT[hidden]{display:none}#capT span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#capT{width:max-content}#capT img{height:46px;max-width:92px;object-fit:cover;border-radius:5px;border:1px solid #3a4150;flex:none}#capT button{height:34px;padding:0 11px;border-radius:7px;border:1px solid #3a3d45;background:#1b1f27;color:#e9ecf1;font-size:13px;font-weight:700;white-space:nowrap;flex:none}#capT button.pri{background:#1d6f4a;border-color:#2fa36b}
 </style>
 </head>
 <body>
@@ -365,7 +367,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
-    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="capBtn" title="차트 캡처 — PC는 복사(Ctrl+V로 붙이기)와 파일 저장, 폰·탭은 공유 창" aria-label="차트 캡처">📷</button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="rpb" id="rpb" hidden>
@@ -5208,6 +5210,54 @@ setInterval(()=>{if(!g&&!kin&&!document.hidden)draw()},1000);
 setInterval(()=>{if(Object.keys(rang).length)paintRad()},30000);
 start();
 // (12/12) 새로고침 단추: 저장 상태는 그대로 두고 최신 index.html을 다시 받음 (서비스워커 업데이트도 확인)
+/* ---------- 차트 캡처 (12/19 형: "버튼 하나로 레이더 화면이 바로 캡처되게") ----------
+   차트 캔버스(지표·작도·이름표 포함)를 화면 배치 그대로 한 장에 모음. 분할 칸·히트맵 칸도 같은 주소라 바로 가져올 수 있음. 맨 위 한 줄에 찍은 시각·종목·시간봉·가격을 따로 붙임(차트를 안 가림).
+   계산기 칸·설명 창처럼 캔버스가 아닌 것은 안 찍힘. PC = 클립보드 복사 + 파일 저장, 폰·탭 = 공유 창 */
+window.__qcInfo=()=>{const L=C[C.length-1];if(L&&L._tc!=null){L.c=L._tc;delete L._tc}try{if(!g)draw()}catch(e){}   // 찍기 직전에 가장 새 가격으로 다시 그림 — 윗줄 가격과 차트 가격이 같고, 다른 칸에 막 지나간 십자선이 남지 않게
+  return{inst:S.inst,bar:S.bar,px:L?L.c:0,rp:RP?RP.T:null}};
+const capNm=i=>i.replace(/-USDT-SWAP$/,''),capD=(t,sec)=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return{y:d.getFullYear(),l:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`,f:`${z(d.getFullYear()%100)}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`}};
+function capShot(){   // → {canvas, name}
+  const it=[],vis=(r,e)=>r.width>20&&r.height>20&&getComputedStyle(e).visibility!=='hidden',lb=i=>`${capNm(i.inst)}USDT.P · ${TFL[i.bar]||i.bar} · ${comma(i.px)}`,me=window.__qcInfo();
+  const full=$('figs').classList.contains('hmfull');   // 히트맵 '전체'면 히트맵만
+  if(!full){const r=cv.getBoundingClientRect();if(vis(r,cv))it.push({cv,x:r.left,y:r.top,w:r.width,h:r.height,t:r.top,i:me})}   // 한 칸만 크게 볼 때 뒤에 숨은 칸은 뺌
+  $('figs').querySelectorAll('iframe').forEach(f=>{const fr=f.getBoundingClientRect();if(!vis(fr,f)||full&&!f.classList.contains('hm'))return;
+    try{const c=f.contentDocument.getElementById('cv'),r=c.getBoundingClientRect();if(!vis(r,c)||!c.width)return;const x=fr.left+f.clientLeft+r.left,y=fr.top+f.clientTop+r.top,hm=f.dataset.ty==='hm';
+      let l='',i=null;if(hm){const on=q=>f.contentDocument.querySelector(q+' .on')?.textContent||'';l=['히트맵 · BTC',on('#tfs'),on('#exs')].filter(Boolean).join(' · ')}else if(f.contentWindow.__qcInfo)l=lb(i=f.contentWindow.__qcInfo());
+      it.push({cv:c,x,y,w:r.width,h:Math.min(r.height,fr.bottom-y),t:fr.top+f.clientTop,l,i})}catch(e){}});
+  if(!it.length)return null;if(it.length===1)it[0].t=it[0].y;const hd=it.find(i=>i.i)?.i;
+  const L=Math.min(...it.map(i=>i.x)),R=Math.max(...it.map(i=>i.x+i.w)),T=Math.min(...it.map(i=>i.t)),B=Math.max(...it.map(i=>i.y+i.h)),HD=24,w=R-L,h=B-T+HD;
+  const k=Math.min(Math.max(...it.map(i=>i.cv.width/i.w)),Math.sqrt(24e6/(w*h))),o=document.createElement('canvas');o.width=Math.round(w*k);o.height=Math.round(h*k);
+  const x=o.getContext('2d'),F=getComputedStyle(document.body).fontFamily,now=capD(Date.now(),true),rp=me.rp!=null?capD(me.rp):null;
+  x.fillStyle='#0f1115';x.fillRect(0,0,o.width,o.height);x.scale(k,k);x.textBaseline='middle';
+  for(const i of it){const X=i.x-L,Y=i.y-T+HD;x.drawImage(i.cv,0,0,i.cv.width,Math.round(i.cv.height*Math.min(1,i.h/i.cv.getBoundingClientRect().height)),X,Y,i.w,i.h);
+    if(i.l&&i.y-i.t>13){x.fillStyle='#d1d4dc';x.font=`700 12px ${F}`;x.fillText(i.l,X+6,(i.t-T+HD+Y)/2,i.w-12)}}
+  x.fillStyle='#e9ecf1';x.font=`700 12.5px ${F}`;const a=`${now.l} · ${hd?lb(hd):it[0].l}${rp?` · 리플레이 ${rp.l}까지`:''}`;x.fillText(a,8,HD/2+.5,w-16);
+  const aw=x.measureText(a).width;x.fillStyle='#7d8290';x.font=`600 11.5px ${F}`;if(aw+110<w){x.textAlign='right';x.fillText('플래그 레이더',w-8,HD/2+.5)}
+  return{cv:o,name:[now.f,...(hd?[capNm(hd.inst),TFL[hd.bar]||hd.bar]:['BTC','히트맵']),it.length>1?it.length+'칸':'',rp?'리플레이':''].filter(Boolean).join('_')+'.png'}}
+function capPlace(){const b=$('capBtn'),F=$('figs'),ax=innerWidth<1000,cov=F.classList.contains('hmfull')||F.classList.contains('mx')&&!$('fig').classList.contains('mxk'),to=!ax?$('reBtn').parentElement:cov?F:$('fig');   // 다른 칸이 첫 차트를 덮으면 전체 왼쪽 아래로
+  if(b.parentElement===to)return;b.classList.toggle('ax',ax);!ax?$('reBtn').before(b):cov?F.appendChild(b):$('goDBtn').after(b)}
+if(!PANE){capPlace();addEventListener('resize',capPlace);new MutationObserver(capPlace).observe($('figs'),{attributes:true,attributeFilter:['class']})}
+let capTm=0,capUrl='',capBusy=false;
+function capSave(b,nm){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+function capToast(b,t,btns,ms){let e=$('capT');if(!e){e=document.createElement('div');e.id='capT';e.setAttribute('role','status');document.body.appendChild(e)}
+  clearTimeout(capTm);if(capUrl)URL.revokeObjectURL(capUrl);capUrl=b?URL.createObjectURL(b):'';const off=()=>{e.hidden=true;if(capUrl){URL.revokeObjectURL(capUrl);capUrl=''}};
+  e.innerHTML=(b?`<img alt="" src="${capUrl}">`:'')+'<span></span>';e.querySelector('span').textContent=t;
+  for(const[n,fn,pri]of[...btns,['✕',null]]){const x=document.createElement('button');x.textContent=n;if(pri)x.className='pri';if(!fn)x.setAttribute('aria-label','닫기');x.onclick=()=>{if(fn)fn();else off()};e.appendChild(x)}
+  e.hidden=false;capTm=setTimeout(off,ms)}
+const capCopy=p=>navigator.clipboard&&window.ClipboardItem?navigator.clipboard.write([new ClipboardItem({'image/png':p})]):Promise.reject(new Error('no clipboard'));
+async function capShare(b,nm){const f=new File([b],nm,{type:'image/png'});   // → 'ok' 보냄 / 'no' 그냥 닫음 / 'x' 이 브라우저에선 안 됨
+  if(!navigator.canShare||!navigator.canShare({files:[f]}))return'x';try{await navigator.share({files:[f]});return'ok'}catch(e){return e&&e.name==='AbortError'?'no':'x'}}
+async function capGo(){if(capBusy)return;capBusy=true;
+  try{const s=capShot();if(!s){capToast(null,'찍을 차트가 없어요',[],4000);return}
+    const bp=new Promise((ok,no)=>s.cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'));
+    if(RT_DESK){const cp=capCopy(bp).then(()=>true,()=>false),b=await bp;capSave(b,s.name);const ok=await cp;
+      const say=ok=>capToast(b,ok?'복사했어요 — Ctrl+V로 붙이세요 · 파일도 저장했어요':'파일로 저장했어요 · 복사는 막혔어요',ok?[]:[['다시 복사',()=>capCopy(Promise.resolve(b)).then(()=>say(true),()=>{}),1]],ok?5000:12000);say(ok)}
+    else{const b=await bp,sv=()=>{capSave(b,s.name);capToast(b,'저장했어요 — 다운로드 폴더',[],4000)},sh=async()=>{const r=await capShare(b,s.name);if(r==='x')sv();else capToast(b,r==='ok'?'보냈어요':'캡처했어요',[['보내기',sh,1],['저장',sv]],12000)};await sh()}
+  }catch(e){capToast(null,'캡처하지 못했어요 — 한 번 더 눌러 보세요',[],5000);console.log('캡처 오류',e)}finally{capBusy=false}}
+// 시간축 왼쪽 단추(달력·캡처)는 손가락을 뗄 때 바로 실행 — 폰 크롬이 첫 번째 톡을 바로 위 −·+ 단추로 옮겨 확대·축소가 되던 것(터치 보정, 12/19 시험에서 확인). 뒤따라오는 click은 버림
+let tapUp=null;function onTap(b,fn){b.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;const r=b.getBoundingClientRect(),m=14;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)return;tapUp={t:performance.now(),x:e.clientX,y:e.clientY};fn()})}
+addEventListener('click',e=>{const u=tapUp;if(!u)return;tapUp=null;if(performance.now()-u.t<700&&Math.hypot(e.clientX-u.x,e.clientY-u.y)<60){e.preventDefault();e.stopImmediatePropagation()}},true);
+$('capBtn').onclick=()=>capGo();onTap($('capBtn'),capGo);onTap($('goDBtn'),()=>goDOpen());
 $('reBtn').onclick=async()=>{$('reBtn').textContent='…';try{save()}catch(_){}try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()};
 if(!PANE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadCats();setTimeout(radScan,1500);
