@@ -814,9 +814,9 @@ let HIT={l:[],r:[]};
 const hitL=(xs,ys,y0,y1,nm,c)=>{if(xs.length>1)HIT.l.push({xs,ys,y0,y1,nm,c})},hitR=(x0,y0,x1,y1,c0,c1,nm,c,z)=>{y0=Math.max(y0,c0);y1=Math.min(y1,c1);if(y1>=y0)HIT.r.push([x0,y0,x1,y1,nm,c,z])};
 let HOVN=null;   // 지금 마우스가 닿은 것 {nm,c} (이름 없으면 nm=null)
 const hitNm=(o,x)=>{const n=typeof o.nm==='function'?o.nm(xToIdx(x)):o.nm;return n?{nm:n,c:o.c||'#d1d4dc'}:{nm:null}};
-function serHit(x,y){if(!C.length||x>=plotW())return false;
+function serHit(x,y,tol){if(!C.length||x>=plotW())return false;   // tol: 폰 십자선은 손가락이라 넉넉하게
   let zone=null;for(const r of HIT.r)if(x>=r[0]-1&&x<=r[2]+1&&y>=r[1]-2&&y<=r[3]+2){if(r[6]){zone=zone||r;continue}return hitNm({nm:r[4],c:r[5]},x)}   // 띠(z)는 선·막대보다 뒤
-  let best=null,bd=4.01;   // 여러 선이 겹치면 가장 가까운 선
+  let best=null,bd=(tol||4)+.01;   // 여러 선이 겹치면 가장 가까운 선
   for(const L of HIT.l){if(y<L.y0||y>L.y1)continue;const X=L.xs,Y=L.ys;let lo=0,hi=X.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(X[m]<=x)lo=m;else hi=m}
     for(let j=Math.max(0,lo-1);j<=Math.min(X.length-2,lo+1);j++){const ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1];if(ay==null||by==null)continue;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));const dd=Math.hypot(ax+t*dx-x,ay+t*dy-y);if(dd<bd){bd=dd;best=L}}}
   if(best)return hitNm(best,x);
@@ -921,8 +921,8 @@ function draw(){
     const k=C[i];if(k&&!k.ph){const up=k.c>=k.o,f=v=>comma(fx(v)),t=`시 ${f(k.o)}  고 ${f(k.h)}  저 ${f(k.l)}  종 ${f(k.c)}  ${up?'+':''}${((k.c/k.o-1)*100).toFixed(2)}%`;
       ctx.font=LGF;ctx.textBaseline='middle';const w=ctx.measureText(t).width+10,x0=tkW+8;ctx.fillStyle='#0d0f13e0';ctx.fillRect(x0,PT()+4,w,18);ctx.fillStyle=up?'#22b573':'#f23645';ctx.fillText(t,x0+5,PT()+13)}
     ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#5d606b';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.restore();if(patTop)patTop();
-    HOVN=!g&&!xh&&!tlOn&&!pathOn&&!rpPick&&!patHov?serHit(hov.x,hov.y)||null:null;   // 이름표에 댄 동안은 선 이름 안 띄움
-    if(HOVN&&HOVN.nm){ctx.save();ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';const tw=ctx.measureText(HOVN.nm).width+12;let tx=hov.x+14,ty=hov.y-20;if(tx+tw>pw-4)tx=hov.x-14-tw;if(ty<PT()+2)ty=hov.y+20;
+    HOVN=(xh?cp===xh:!g)&&!tlOn&&!pathOn&&!rpPick&&!patHov?serHit(hov.x,hov.y,xh?10:0)||null:null;   // (12/20 형: "폰·탭에서는 선 이름이 어떻게 나와?") 폰 십자선(톡·끌기)을 선에 대도 이름이 뜸   // 이름표에 댄 동안은 선 이름 안 띄움
+    if(HOVN&&HOVN.nm){ctx.save();ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';const tw=ctx.measureText(HOVN.nm).width+12;let tx=hov.x+14,ty=hov.y-20;if(tx+tw>pw-4)tx=hov.x-14-tw;if(tx<4)tx=Math.max(4,pw-4-tw);if(ty<PT()+2)ty=hov.y+20;   // 폰처럼 좁은 화면: 왼쪽으로 잘리지 않게
       ctx.fillStyle='#1e222dee';ctx.fillRect(tx,ty-10,tw,20);ctx.strokeStyle=HOVN.c;ctx.globalAlpha=.7;ctx.strokeRect(tx+.5,ty-9.5,tw-1,19);ctx.globalAlpha=1;ctx.fillStyle=HOVN.c;ctx.fillText(HOVN.nm,tx+6,ty+.5);ctx.restore()}
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
     PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
