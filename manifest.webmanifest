@@ -32,5 +32,20 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "새 레이더 창",
+      "short_name": "새 창",
+      "description": "플래그 레이더 창을 하나 더 엽니다",
+      "url": "./?nw=1",
+      "icons": [
+        {
+          "src": "icon-192-v2.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
