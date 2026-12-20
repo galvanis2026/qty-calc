@@ -616,7 +616,8 @@ const save=()=>{try{
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
-  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o&&!(PANE&&PIK.includes(k)))S[k]=o[k];
+  const setOpen=(()=>{try{return!document.getElementById('indSet').hidden}catch(x){return false}})();   // (12/20) 지표 설정 창에서 고르는 중(확인 전)이면 세부 설정(ip)은 그대로 둠 — 자기 칸이나 다른 창이 저장할 때마다 고르던 EMA 시간봉이 되돌아갔음
+  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o&&!(PANE&&PIK.includes(k))&&!(k==='ip'&&setOpen))S[k]=o[k];
   try{emaLink();IC={k:''};if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t};
@@ -1397,7 +1398,7 @@ function openBrk(k){
     brkRefresh()};
   m.querySelectorAll('input,select').forEach(el=>el.onchange=el.oninput=apply);if($('bsHzT'))$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';
   $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.alA,o.alA);Object.assign(S.rng,o.rng);Object.assign(S.pat,o.pat);Object.assign(S.cnt,o.cnt);Object.assign(S.gap,o.gap);Object.assign(S.ss,o.ss);m.hidden=true;brkRefresh()};
-  $('indOk').onclick=()=>{save();m.hidden=true;brkRefresh()};
+  $('indOk').onclick=()=>{apply();save();m.hidden=true;brkRefresh()};   // 창에 보이는 값 그대로 저장
 }
 // 지표 메뉴·설정 창을 머리줄(⋮⋮)로 끌어서 옮기기 — 위치 기억(S.mPos), 머리줄 두 번 누르면 가운데로
 S.mPos=S.mPos||{};
@@ -1450,15 +1451,15 @@ function openInd(k){
     +'<button class="imb" id="emAdd">+ EMA 추가</button>';
   const snap=JSON.stringify(S.ip),arSnap=JSON.stringify(S.arf||{}),flSnap=JSON.stringify(S.fl);
   m.innerHTML=`<div class="imh">${INAME[k]} 설정</div>${h}<div class="ibtn"><button id="indCancel">취소</button><button id="indOk" class="ok">확인</button></div>`;m.hidden=false;placeMenu(m,'indSet');
-  const apply=()=>{m.querySelectorAll('[data-ip]').forEach(el=>{const v=el.type==='number'?Math.max(1,Math.round(+el.value||1)):el.value;ip[el.dataset.ip]=v});
+  const apply=()=>{m.querySelectorAll('[data-ip]').forEach(el=>{const v=el.type==='number'?Math.max(1,Math.round(+el.value||1)):el.value;S.ip[el.dataset.ip]=v});
     m.querySelectorAll('[data-fl]').forEach(el=>{S.fl[el.dataset.fl]=el.value});FLE.k='';
     m.querySelectorAll('[data-arf]').forEach(el=>{const v=Math.round(+el.value);if(v>0){S.arf=S.arf||{};S.arf[S.inst]={...(S.arf[S.inst]||{}),[el.dataset.arf]:v}}});
-    m.querySelectorAll('[data-em]').forEach(el=>{const x=EMAS[+el.dataset.em],f=el.dataset.ef;x[f]=f==='on'?el.checked:f==='n'?Math.max(1,Math.round(+el.value||1)):f==='w'?+el.value||1.5:el.value});IC={k:''};loadHT(false).then(draw);draw()};
+    m.querySelectorAll('[data-em]').forEach(el=>{const x=EMAS[+el.dataset.em],f=el.dataset.ef;if(!x)return;x[f]=f==='on'?el.checked:f==='n'?Math.max(1,Math.round(+el.value||1)):f==='w'?+el.value||1.5:el.value});IC={k:''};loadHT(false).then(draw);draw()};
   m.querySelectorAll('input,select').forEach(el=>el.oninput=el.onchange=apply);
   if($('flHelpB'))$('flHelpB').onclick=()=>{flHelp()};
   if($('emAdd'))$('emAdd').onclick=()=>{EMAS.push({tf:S.bar,n:50,c:'#2196f3',on:true});apply();openInd('ema')};
   $('indCancel').onclick=()=>{const o=JSON.parse(snap);Object.assign(S.ip,o);S.arf=JSON.parse(arSnap);S.fl=JSON.parse(flSnap);FLE.k='';EMAS.length=0;o.ema.forEach(x=>EMAS.push(x));IC={k:''};m.hidden=true;draw()};
-  $('indOk').onclick=()=>{save();m.hidden=true;draw()};
+  $('indOk').onclick=()=>{apply();save();m.hidden=true;draw()};   // 창에 보이는 값 그대로 저장
 }
 function goLatest(){autoY=true;const o0=off,t0=performance.now();stopKin();(function f(n){const k=Math.min(1,(n-t0)/300),ease=1-Math.pow(1-k,3);off=o0+(-3-o0)*ease;draw();if(k<1)requestAnimationFrame(f)})(t0)}
 function stopKin(){if(kin){cancelAnimationFrame(kin);kin=null}}
@@ -2796,7 +2797,8 @@ const SYD=['tls','paths','tdel','sy'];
 // 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
   if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);syPull(e.newValue);for(const k in B)if(!SYD.includes(k)&&!PIK.includes(k))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];
-    const pi=(B.panes||[])[PANE-1];if(pi&&pi.ind){const r=JSON.stringify(pi.ind);if(r!==JSON.stringify(pikTake())){pikPut(pi.ind);pikRaw=r;try{syncInd();paintAl();paintCnt()}catch(x){}loadHT(false).then(()=>draw()).catch(()=>{})}}   // 묶음 설정은 합쳐서(기본값 유지)
+    const pi=(B.panes||[])[PANE-1];if(pi&&pi.ind&&$('indSet').hidden){const r=JSON.stringify(pi.ind);if(r!==JSON.stringify(pikTake())){   // (12/20 형 영상) 설정 창을 연 채 고르는 중(확인 전)에 다른 창·칸이 저장하면 고르던 값이 저장돼 있던 값으로 되돌아갔음 → 창이 열려 있는 동안은 안 받음
+      pikPut(pi.ind);pikRaw=r;try{syncInd();paintAl();paintCnt()}catch(x){}loadHT(false).then(()=>draw()).catch(()=>{})}}   // 묶음 설정은 합쳐서(기본값 유지)
     S.inst=ki;S.bar=kb;emaLink();IC={k:''};FLE.k='';S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
   else{syPull(e.newValue);if(B.panes)S.panes=B.panes;if(!alOwn&&Array.isArray(B.alog)){S.alog=B.alog;if(!$('alogBox').hidden)paintLog()}draw()}});
 if(PANE&&paneInd0)setTimeout(()=>{try{save()}catch(e){}},1500);   // (12/20) 칸 지표를 처음 한 번 자기 것으로 저장
