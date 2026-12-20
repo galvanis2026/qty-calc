@@ -1749,8 +1749,10 @@ function createOne(x,y){
 function hAlerts(p0,p1,bt0){
   if(!p0||!p1||p0===p1)return;const bt=bt0||(C.length?C[C.length-1].t:0);
   for(const l of tls()){if(l.k!=='h'||!l.al||(l.pn||'p')!=='p'||l.alt===bt)continue;const v=l.a.p;
-    if((p0<v&&p1>=v)||(p0>v&&p1<=v)){l.alt=bt;save();const t=`${RP?'(실시간) ':''}${short(S.inst)} 수평선 ${comma(fx(v))} ${p1>p0?'위로':'아래로'} 지남`;msg('🔔 '+t);try{beep('bk')}catch(e){}
-      try{if(S.al&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='granted')new Notification(t,{tag:'hl-'+S.inst+v})}catch(e){}}}
+    if((p0<v&&p1>=v)||(p0>v&&p1<=v)){l.alt=bt;save();const t=`${RP?'(실시간) ':''}${short(S.inst)} 수평선 ${comma(fx(v))} ${p1>p0?'위로':'아래로'} 지남`;msg('🔔 '+t);
+      const ring=()=>{try{beep('bk')}catch(e){}try{if(S.al&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='granted')new Notification(t,{tag:'hl-'+S.inst+v})}catch(e){}};
+      if(RP||!navigator.locks)ring();else{const key=(l.id||S.inst+'|'+v)+'|'+bt;   // (12/20) 창·칸이 여럿이어도 한 번만 — 먼저 잡은 창이 울리고 적어 둠
+        navigator.locks.request('qtyHA',()=>{let o={};try{o=JSON.parse(localStorage.getItem('qtyHA')||'{}')}catch(e){}if(o[key])return;const n=Date.now();for(const k in o)if(n-o[k]>864e5)delete o[k];o[key]=n;try{localStorage.setItem('qtyHA',JSON.stringify(o))}catch(e){}ring()}).catch(ring)}}}
 }
 function tlHit(x,y,R){try{return tlHit0(x,y,R)}finally{DPN=null}}
 function tlHit0(x,y,R){
@@ -2735,7 +2737,7 @@ window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;l
   if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);syPull(e.newValue);for(const k in B)if(!SYD.includes(k)&&!PIK.includes(k))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];
     const pi=(B.panes||[])[PANE-1];if(pi&&pi.ind){const r=JSON.stringify(pi.ind);if(r!==JSON.stringify(pikTake())){pikPut(pi.ind);pikRaw=r;try{syncInd();paintAl();paintCnt()}catch(x){}loadHT(false).then(()=>draw()).catch(()=>{})}}   // 묶음 설정은 합쳐서(기본값 유지)
     S.inst=ki;S.bar=kb;emaLink();IC={k:''};FLE.k='';S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
-  else{syPull(e.newValue);if(B.panes)S.panes=B.panes;draw()}});
+  else{syPull(e.newValue);if(B.panes)S.panes=B.panes;if(!alOwn&&Array.isArray(B.alog)){S.alog=B.alog;if(!$('alogBox').hidden)paintLog()}draw()}});
 if(PANE&&paneInd0)setTimeout(()=>{try{save()}catch(e){}},1500);   // (12/20) 칸 지표를 처음 한 번 자기 것으로 저장
 if(!PANE&&S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
 /* ---------- 리플레이 (12/15) — 브룩스 지표 검증용 ----------
@@ -4809,6 +4811,7 @@ function alScan(id,c){
   for(const k in alSeen)if(Date.now()-alSeen[k]>6*36e5)delete alSeen[k];
 }
 async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+  if(!alOwn){if(S.rad.on)$('radSt').textContent=$('radSt').textContent.startsWith('감시는 다른')?$('radSt').textContent:'감시는 다른 레이더 창이 맡음';return}
 
   if(!S.rad.on||radBusy)return;radBusy=true;$('radSt').textContent='확인 중…';
   try{
@@ -4841,14 +4844,14 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
     radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · 고정 ${fixed.length} + 변동률 상위 ${radWatch.length-fixed.length}`;
     notifyMany(fresh);
   }catch(e){$('radSt').textContent='시세 실패'}
-  radBusy=false;paintRad();
+  radBusy=false;paintRad();radShareState();
   if(radAgain){radAgain=false;radState={};radFail={};radLast=0;setTimeout(radScan,50)}
 }
 /* ---------- 1분 조기 경보 (5분 마감 전에 먼저 알림) ---------- */
 S.rad.ew=S.rad.ew||'1';S.rad.ewVol=S.rad.ewVol||2.5;
 let radRange={},early={},ewBusy=false,ewReady=false;
 const fp=v=>String(+(+v).toPrecision(6));
-async function ewScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
+async function ewScan(){if(PANE||!alOwn)return;   // 분할 칸·감시를 안 맡은 창은 감시·알림 없음
 
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
   const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
@@ -4880,7 +4883,7 @@ async function ewScan(){if(PANE)return;   // 분할 칸은 감시·알림 없음
     await new Promise(z=>setTimeout(z,80));
   }
   for(const id in early)if(Date.now()-early[id].at>12*6e4)delete early[id];   // 12분 지나면 지움
-  ewReady=true;ewBusy=false;paintRad();
+  ewReady=true;ewBusy=false;paintRad();radShareState();
 }
 function bellHtml(id){
   const b=rang[id];if(!b)return'';const m=(Date.now()-b.at)/6e4;if(m>15){delete rang[id];return''}
@@ -5002,7 +5005,7 @@ function allLog(){
 setInterval(()=>{if(!document.hidden)svFetch()},6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)svFetch()});
 setTimeout(svFetch,1500);
-function logAlert(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
+function logAlert(id,r){if(PANE||!alOwn)return;   // 분할 칸·감시를 안 맡은 창은 기록 안 함
 
   const wk=Date.now()-7*864e5;
   S.alog=[{id,st:r.st,dir:r.dir,px:r.px==null?null:+r.px,at:Date.now(),msg:r.msg||'',t:r.t||null},...S.alog.filter(x=>x.at>wk)].slice(0,1500);
@@ -5133,6 +5136,20 @@ function paintMk(){const b=$('mkBtn');if(!b)return;const on=S.alMk==='1';b.class
 $('mkBtn').onclick=()=>{S.alMk=S.alMk==='1'?'0':'1';save();paintLog();paintMk();draw()};paintMk();
 $('aLogClr').onclick=()=>{if(!S.alog.length)return;if(!confirm('알림 내역을 모두 지울까요?'))return;S.alog=[];alSel=null;save();paintLog();draw()};
 let rang={};   // 방금 알림이 울린 종목 → 목록에 종 표시
+/* (12/20 형: "트레이딩뷰는 창 여러 개 떠도 계속 울리고 그런 거 없잖아") 레이더 감시·알림은 창 하나만 맡음
+   · 맡는 창 = navigator.locks 'qtyAlertOwner'를 쥔 창(먼저 연 창). 그 창을 닫으면 남은 창이 이어받아 바로 감시 시작
+   · 맡은 창: 감시(5분·1분)·소리·시스템 알림·진동·제목 깜빡임·알림 기록. 결과를 BroadcastChannel 'qtyRad'로 다른 창에 나눠 줌
+   · 다른 창: 감시 요청을 안 보냄. 받은 결과로 레이더 목록·알림 카드만 (소리 없음). 알림 기록은 맡은 창이 저장한 것을 받아 씀
+   · locks를 못 쓰는 브라우저는 예전처럼 창마다 */
+let alOwn=true,radBC=null;
+function radShare(o){if(alOwn&&radBC)try{radBC.postMessage(o)}catch(e){}}
+function radShareState(){radShare({k:'st',radWatch,radState,radFail,radRange,early,rang,radLast,st:$('radSt').textContent})}
+if(!PANE){try{radBC=new BroadcastChannel('qtyRad');radBC.onmessage=e=>{const m=e.data||{};if(m.k==='hi'){if(alOwn)radShareState();return}if(alOwn)return;
+    if(m.k==='st'){radWatch=m.radWatch||[];radState=m.radState||{};radFail=m.radFail||{};radRange=m.radRange||{};early=m.early||{};rang=m.rang||{};radLast=m.radLast||0;$('radSt').textContent='감시는 다른 레이더 창이 맡음 · '+(m.st||'');paintRad()}
+    else if(m.k==='al')notify(m.id,m.r,true);};radBC.postMessage({k:'hi'})}catch(e){radBC=null}
+  if(navigator.locks&&navigator.locks.request){alOwn=false;
+    navigator.locks.request('qtyAlertOwner',()=>{alOwn=true;try{const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');if(Array.isArray(B.alog))S.alog=B.alog}catch(e){}
+      setTimeout(()=>{radState={};radFail={};radLast=0;radScan()},300);return new Promise(()=>{})}).catch(()=>{alOwn=true})}}
 // 같은 스캔에서 여러 종목이 함께 돌파하면 소리는 한 번, 카드에 묶어서
 function notifyMany(L){if(PANE)return;   // 분할 칸은 감시·알림 없음
 
@@ -5143,15 +5160,14 @@ function notifyMany(L){if(PANE)return;   // 분할 칸은 감시·알림 없음
   notify(a.id,{...a.r,msg:`${L.length}종목 동시 돌파 — ${names}`,_nolog:1});
   $('rcSym').textContent=`${short(a.id)} 외 ${L.length-1}`+(a.r.dir>0?' ▲':' ▼');
 }
-function notify(id,r){if(PANE)return;   // 분할 칸은 감시·알림 없음
-
-  if(!r._nolog)logAlert(id,r);
+function notify(id,r,quiet){if(PANE)return;   // 분할 칸은 감시·알림 없음 · quiet = 다른 창이 울린 알림의 카드만
+  if(!quiet){radShare({k:'al',id,r});if(!r._nolog)logAlert(id,r)}
   rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
-  beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'));
+  if(!quiet){beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'))}
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
   $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':r.st==='ln'?'#00838f':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':r.st==='ln'?'#00bcd4':'#e5191f');
-  $('rcard').hidden=false;rcPlace();try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
+  $('rcard').hidden=false;rcPlace();if(!quiet)try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
 // 알림 카드 자리 (12/16 형): 차트 바로 아래, 작도 도구줄 오른쪽 빈칸에 작게. 빈칸이 좁으면(160px 미만) 차트 안 오른쪽 아래(시간축 위)에
