@@ -788,7 +788,7 @@ S.lay={order:['v','p','rsi','macd'],w:{v:.15,p:.5,rsi:.17,macd:.17},col:{},max:n
 S.hid=S.hid||{};   // 눈 버튼으로 숨긴 지표 {vol,vwap,ema,rsi,macd}
 // (12/17) 흐름 지표 칸(포지션 흐름 · 델타·CVD): 서버가 BTC만 기록 → BTC 차트, 1분~1시간봉에서만
 const FLI='BTC-USDT-SWAP',FLTF={'1m':1,'5m':1,'15m':1,'30m':1,'1H':1};
-S.fl={ex:'all',bl:'1',...(S.fl||{})};if(S.iPf==null)S.iPf=S.iDc=innerWidth>=900?'1':'0';   // 폰은 칸이 낮아서 처음엔 꺼 둠 (ƒx 지표에서 켬)
+S.fl={ex:'all',bl:'1',...(S.fl||{})};if(S.iPf==null){S.iPf=innerWidth>=900?'1':'0';S.iDc='0'}   // (12/21 형) 델타·CVD 칸은 처음엔 꺼 둠 — 포지션 흐름 칸만 (ƒx 지표에서 켬)   // 폰은 칸이 낮아서 처음엔 꺼 둠 (ƒx 지표에서 켬)
 const flOk=()=>S.inst===FLI&&!!FLTF[S.bar];
 for(const k of['pf','dc']){if(!S.lay.order.includes(k))S.lay.order.push(k);if(S.lay.w[k]==null)S.lay.w[k]=.17}
 const PON={v:()=>S.iVol!=='0',p:()=>true,rsi:()=>S.iRsi!=='0',macd:()=>S.iMacd!=='0',pf:()=>S.iPf==='1'&&flOk(),dc:()=>S.iDc==='1'&&flOk()};
@@ -902,7 +902,7 @@ function draw(){
   dgm('축');if(!HIDE.d){drawPaths();drawTLs()}dgm('작도');
   try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;LBA.clear();try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRngX()}catch(e){console.log('15분 거래범위·좁은 띠 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  PATLB=[];patTop=null;LBA.clear();if(!HIDE.d)try{drawVP()}catch(e){console.log('거래량 프로파일 그리기 오류',e)}dgm('프로파일');try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRngX()}catch(e){console.log('15분 거래범위·좁은 띠 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}try{drawMM()}catch(e){console.log('측정 움직임 그리기 오류',e)}dgm('패턴');
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
@@ -1251,7 +1251,7 @@ function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
   const k=h.k;if(h.b==='help'){flHelp();return}
-  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^(fl|rk|hl)\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
+  if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();if(!was&&!/^(fl|rk|hl|vp)\|/.test(h.key)){const e=PATLB.find(q=>q.key===h.key);if(e)slShow(slRefs(e.t,h.key))}return}   // (12/16) 말풍선을 누르면 관련 슬라이드를 슬라이드 칸에
   if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
     if(h.pb==='up'||h.pb==='down'){const j=h.pb==='up'?i-1:i+1,oi=o.indexOf(ks[i]),oj=o.indexOf(ks[j]);[o[oi],o[oj]]=[o[oj],o[oi]]}
@@ -1701,6 +1701,99 @@ function rcDraw(l,x1,y1,x2,y2,act){
     ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,tx,tv==='t'?T-6-(n-1-i)*fs*1.2-fs/2:tv==='b'?B+6+i*fs*1.2+fs/2:my+(i-(n-1)/2)*fs*1.2));ctx.textAlign='left'}
   if(act)for(const[hx,hy]of hds(l))ring(hx,hy,4.5);
 }
+/* ---------- (12/21) 거래량 프로파일 (고정 범위) — 작도 사각형에 「거래량 프로파일」을 켜면 그 구간의 가격대별 거래량 ----------
+   형 12/21: 브룩스 지표 말고 보조 지표는 거래범위 박스에 붙는 고정 범위 프로파일 하나로 (가격에서 안 나오는 정보 = 어느 가격에서 거래가 많았나). 설계 claude/radar-box-volume-profile-plan.md
+   · 구간 = 사각형 왼쪽 끝 시각 ~ 오른쪽 끝 시각(끝 시각의 봉은 빼고). 「오른쪽으로 늘이기」면 지금(리플레이는 그 시각)까지. 작도에 붙으므로 어느 시간봉 차트·어느 기기에서 봐도 같은 값
+   · 거래량 = OKX 1분봉(5일 넘으면 5분봉 · 25일 넘으면 15분봉 · 75일 넘으면 1시간봉). 봉 하나의 거래량(코인 개수)을 그 봉 고가~저가에 고르게 나눔 — 트레이딩뷰 FRVP도 작은 시간봉으로 근사
+   · 가격 칸 = 구간 고가~저가를 24칸(트레이딩뷰 기본값, 설정에서 40·60·100). POC = 거래량이 가장 많은 칸의 가운데
+   · 가치 영역 70% = POC 칸에서 시작해 위·아래 다음 칸 중 거래량이 큰 쪽을 한 칸씩 붙여 나가고, 70%를 넘기게 되는 칸에서 멈춤(트레이딩뷰 설명서의 순서 — 그래서 70%보다 조금 적게 나옴). VAH = 맨 위 칸의 위 끝, VAL = 맨 아래 칸의 아래 끝
+   · 받은 봉은 300개 묶음으로 브라우저(IndexedDB)에 넣어 두고 창·칸끼리 같이 씀 — 창 3~4개 × 4칸이 같은 박스를 봐도 OKX 요청은 한 번 (자물쇠로 줄 세움)
+   · 예측 아님. 선은 관찰하는 자리 — 버틸 이유·손절 미룰 이유가 아님 (형 12/14 복기: '큰 지지는 자석'이라며 손절을 뒤로 밈) */
+const VPCH=300,VPROWS=[24,40,60,100],VPCOL='#ffb74d',VPPOC='#ff9800',VPVA='#cfd8e6';
+const VPB={m:{},run:{},tr:{},er:{},dbP:null},VPC=new Map();
+function vpDb(){return VPB.dbP||(VPB.dbP=new Promise(res=>{try{const r=indexedDB.open('qtyVP',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('ch')}catch(e){}};
+  r.onsuccess=()=>{const db=r.result;res(db);try{const old=Date.now()-14*864e5,q=db.transaction('ch','readwrite').objectStore('ch').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!c.value||!(c.value.at>old))c.delete();c.continue()}}catch(e){}};   // 14일 지난 묶음은 지움
+  r.onerror=r.onblocked=()=>res(null)}catch(e){res(null)}}))}
+const vpDbGet=async k=>{const db=await vpDb();if(!db)return null;return new Promise(res=>{try{const q=db.transaction('ch').objectStore('ch').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})};
+const vpDbPut=async(k,v)=>{const db=await vpDb();if(!db)return;return new Promise(res=>{try{const tx=db.transaction('ch','readwrite');tx.objectStore('ch').put(v,k);tx.oncomplete=tx.onerror=tx.onabort=()=>res()}catch(e){res()}})};   // 다 적힌 뒤에 자물쇠를 풂 — 기다리던 다른 칸이 바로 읽게
+// 묶음 하나(n번째 300봉)를 OKX에서 — 마감된 봉만. [시각, 고가, 저가, 거래량(코인 개수)]
+async function vpFetch(inst,bar,n){const bm=TFMS[bar],c0=n*VPCH*bm,c1=c0+VPCH*bm,m=new Map();let after=c1;
+  for(let k=0;k<6;k++){const d=await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${after}`,2);if(!d.length)break;
+    let mn=after;for(const b of d){const t=+b[0];if(t<mn)mn=t;if(b[8]==='1'&&t>=c0&&t<c1)m.set(t,[t,+b[2],+b[3],+b[6]||0])}
+    if(mn<=c0||mn>=after)break;after=mn}
+  return[...m.values()].sort((a,b)=>a[0]-b[0])}
+function vpLoad(k,inst,bar,n,need){if(VPB.run[k]||Date.now()-(VPB.tr[k]||0)<(VPB.er[k]?15000:8000))return;VPB.run[k]=1;VPB.tr[k]=Date.now();
+  const bm=TFMS[bar],c0=n*VPCH*bm,c1=c0+VPCH*bm;
+  const job=async()=>{let c=await vpDbGet(k);
+    if(!(c&&Array.isArray(c.a)&&c.upto>=need)){const a=await vpFetch(inst,bar,n),fin=Date.now()>=c1+6e4;c={a,fin,upto:fin?c1:a.length?a[a.length-1][0]+bm:c0,at:Date.now()};await vpDbPut(k,c)}
+    VPB.m[k]=c;delete VPB.er[k];const ks=Object.keys(VPB.m);if(ks.length>400)for(const q of ks.slice(0,100))delete VPB.m[q]};
+  (async()=>{try{if(navigator.locks)await navigator.locks.request('qtyVP|'+k,job);else await job()}catch(e){VPB.er[k]=Date.now()}finally{delete VPB.run[k];try{draw()}catch(e){}}})()}
+// t0 이상 t1 미만에 시작한 마감봉. miss = 아직 하나도 못 받은 묶음 수, ver = 받은 데까지(프로파일을 다시 셀지 가름)
+function vpBars(inst,bar,t0,t1,noLoad,take){const bm=TFMS[bar],cw=VPCH*bm,nc=Math.floor(Date.now()/bm)*bm,a=[];let miss=0,err=0,ver='';
+  for(let n=Math.floor(t0/cw);n*cw<t1;n++){const k=inst+'|'+bar+'|'+n,c0=n*cw,need=Math.min(t1,c0+cw,nc);if(need<=c0)continue;const c=VPB.m[k];
+    if(!(c&&c.upto>=need)){if(!c){miss++;if(VPB.er[k])err++}if(!noLoad)vpLoad(k,inst,bar,n,need)}
+    if(c){ver+=c.upto+',';if(take)for(const b of c.a)if(b[0]>=t0&&b[0]<t1)a.push(b)}}   // take: 봉을 실제로 모음 (그릴 때마다가 아니라 다시 셀 때만)
+  return{a,miss,err,ver}}
+function vpCalc(bars,N){let lo=1e300,hi=-1e300,tot=0;for(const b of bars){if(b[1]>hi)hi=b[1];if(b[2]<lo)lo=b[2];tot+=b[3]}
+  if(!(hi>lo)||!(tot>0))return null;const st=(hi-lo)/N,B=new Array(N).fill(0),ix=p=>Math.max(0,Math.min(N-1,Math.floor((p-lo)/st)));
+  for(const[,h,l,v]of bars){if(!(v>0))continue;const i0=ix(l),i1=ix(h);if(i0===i1||!(h>l)){B[i0]+=v;continue}
+    const pv=v/(h-l);for(let i=i0;i<=i1;i++){const x=Math.max(l,lo+i*st),y=Math.min(h,lo+(i+1)*st);if(y>x)B[i]+=pv*(y-x)}}
+  let pi=0;for(let i=1;i<N;i++)if(B[i]>B[pi]*(1+1e-12)||Math.abs(B[i]-B[pi])<=B[pi]*1e-12&&Math.abs(i-(N-1)/2)<Math.abs(pi-(N-1)/2))pi=i;   // 같으면 가운데에 가까운 칸
+  let a=pi,b=pi,s=B[pi],rem=tot*.7-B[pi];   // 가치 영역: 트레이딩뷰 설명서(Volume profile indicators: basic concepts)의 순서 그대로 — 한 칸씩, 넘치면 멈춤
+  for(;;){const u=b+1<N?B[b+1]:-1,d=a>0?B[a-1]:-1;if(u<0&&d<0)break;
+    const up=d<0||u>d||u===d&&b+1-pi<=pi-a+1,v=up?u:d;if(v>rem)break;rem-=v;s+=v;if(up)b++;else a--}   // 위·아래 다음 칸 중 큰 쪽(같으면 POC에 가까운 쪽, 그것도 같으면 위). 남은 목표량을 넘기는 칸은 넣지 않고 끝
+  return{lo,hi,st,B,pi,a,b,poc:lo+(pi+.5)*st,vah:lo+(b+1)*st,val:lo+a*st,tot,va:s/tot,n:bars.length}}
+function vpSpan(l){const now=RP?RP.T:Date.now();let t0=Math.min(l.a.t,l.b.t),t1=Math.min(now,l.xr?now:Math.max(l.a.t,l.b.t));
+  const d=t1-t0,bar=d<=5*864e5?'1m':d<=25*864e5?'5m':d<=75*864e5?'15m':'1H',bm=TFMS[bar];return{t0:Math.floor(t0/bm)*bm,t1:Math.floor(t1/bm)*bm,bar}}
+const vpOn=l=>!!(l&&l.k==='x'&&l.vp&&!isPn(l));
+function vpOf(l,noLoad){const sp=vpSpan(l);if(!(sp.t1>sp.t0))return{sp,st:'none'};
+  const D=vpBars(S.inst,sp.bar,sp.t0,sp.t1,noLoad),N=VPROWS.includes(+l.vpn)?+l.vpn:24;if(D.miss)return{sp,st:D.err?'err':noLoad?'wait':'load'};
+  const k=S.inst+'|'+sp.bar+'|'+sp.t0+'|'+sp.t1+'|'+N+'|'+D.ver;let r=VPC.get(k);if(r===undefined){r=vpCalc(vpBars(S.inst,sp.bar,sp.t0,sp.t1,1,1).a,N);if(VPC.size>80)VPC.clear();VPC.set(k,r)}
+  return r?{sp,st:'ok',r}:{sp,st:'none'}}
+const VPBN={'1m':'1분봉','5m':'5분봉','15m':'15분봉','1H':'1시간봉'};
+const vpDodge=(x,y0,y1)=>{let r=x;for(const L of LEG)if(L.y1>=y0&&L.y0<=y1&&L.x0<=r+2&&L.x1+6>r)r=L.x1+6;return r};   // 왼쪽 위 범례 줄에 가리면 그 오른쪽으로 (범례 자리는 바로 앞 그림 것)
+// 지금 가격이 프로파일의 어디인지 — 예측이 아니라 위치 설명 (가까움 = 구간 높이의 1/24 안)
+function vpPos(r,px){const near=(r.hi-r.lo)/24,d=v=>comma(fx(Math.abs(v)));
+  if(!(px>0))return{s:'',t:[]};
+  if(Math.abs(px-r.poc)<=near)return{s:' · 지금 POC 근처',t:[`지금 가격 ${comma(fx(px))}: POC 근처 = 범위 가운데`,'범위 가운데(POC) — 안에서 거래 말고 끝을 기다리기']};
+  if(Math.abs(px-r.vah)<=near||Math.abs(px-r.val)<=near){const up=Math.abs(px-r.vah)<=near;return{s:` · 지금 ${up?'VAH':'VAL'} 근처`,t:[`지금 가격 ${comma(fx(px))}: 가치 영역 ${up?'위 끝(VAH)':'아래 끝(VAL)'} 근처`,'가치 영역 끝 = 범위 끝 후보 — 범위 양 끝 셋업 조건 확인 (닿았다고 바로 반대로 들어가지 않기)']}}
+  if(px>r.hi||px<r.lo)return{s:'',t:[`지금 가격 ${comma(fx(px))}: 이 구간 ${px>r.hi?'고가 위':'저가 아래'} (${px>r.hi?'고가':'저가'}에서 ${d(px>r.hi?px-r.hi:r.lo-px)})`]};
+  if(px>r.vah||px<r.val)return{s:'',t:[`지금 가격 ${comma(fx(px))}: 가치 영역 ${px>r.vah?'위':'아래'} (${px>r.vah?'VAH':'VAL'}에서 ${d(px>r.vah?px-r.vah:r.val-px)}) — 가치 영역 밖(거래량 30% 쪽)`]};
+  return{s:'',t:[`지금 가격 ${comma(fx(px))}: 가치 영역 안 · POC보다 ${d(px-r.poc)} ${px>r.poc?'위':'아래'}`]}}
+function drawVP(){const ls=tls();if(!C.length||!ls.some(l=>vpOn(l)&&tVis(l)))return;
+  const pw=plotW(),T=PT(),Bt=PB(),drag=!!(g&&(g.type==='tmove'||g.type==='tend')),px=C[C.length-1].c,dt=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+  ctx.save();ctx.beginPath();ctx.rect(0,T,pw-2,Bt-T);ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
+  const label=(key,short,full,x0,ya)=>{const open=lbPin(key),hov=lbHov(key),lines=(open||hov?full:short).split('\n');
+    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
+    let bx=Math.max(2,Math.min(pw-w-4,x0)),by=Math.max(T+2,Math.min(Bt-hh-2,ya-hh-3));bx=Math.max(2,Math.min(pw-w-4,vpDodge(bx,by,by+hh)));[bx,by]=lbMv(key,key,bx,by,w,hh,x0,ya,VPCOL,1);
+    const dr=()=>{ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=VPCOL;ctx.lineWidth=1;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle=VPCOL;lbTxt(lines,bx,by)};dr();
+    if(hov&&!open)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';dr();ctx.restore()};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:VPCOL})};
+  for(const l of ls){if(!vpOn(l)||!tVis(l))continue;
+    const[xa,ya]=ptXY(l.a),[xb,yb]=ptXY(l.b);let L=Math.min(xa,xb),R=Math.max(xa,xb);if(l.xl)L=-20;if(l.xr)R=pw+20;if(R<0||L>pw)continue;
+    const V=vpOf(l,drag),sp=V.sp,bn=VPBN[sp.bar],yT=Math.min(ya,yb),x0=Math.max(L,0),x1=Math.min(R,pw),key='vp|'+(l.id||Math.min(l.a.t,l.b.t)+'|'+Math.max(l.a.t,l.b.t)+'|'+l.a.p);
+    if(V.st!=='ok'){if(V.st==='wait')continue;const s='거래량 프로파일 · '+(V.st==='load'?bn+' 불러오는 중…':V.st==='err'?bn+'을 못 받음 · 다시 받는 중':'이 구간에 마감된 봉이 없음');label(key,s,s,x0,yT);continue}
+    const r=V.r,N=r.B.length;
+    if(l.vpb!==false){const left=l.vps==='l',ax=left?(l.xl?0:L):(l.xr?pw-2:R),mw=Math.max(24,Math.min(260,(l.xl||l.xr?x1-x0:R-L)*.3)),mx=r.B[r.pi];
+      for(let i=0;i<N;i++){const v=r.B[i];if(!(v>0))continue;const y1=pToY(r.lo+(i+1)*r.st),y0=pToY(r.lo+i*r.st);if(y0<T||y1>Bt)continue;
+        const h=Math.max(1,y0-y1-(y0-y1>3?1:0)),w=Math.max(1,v/mx*mw);
+        ctx.fillStyle=i===r.pi?'rgba(255,152,0,.5)':i>=r.a&&i<=r.b?'rgba(125,155,215,.36)':'rgba(125,155,215,.17)';ctx.fillRect(left?ax:ax-w,y1,w,h)}}
+    const tagR=l.vps==='l'&&l.vpb!==false;ctx.font='bold 10.5px system-ui';
+    for(const[p,nm,col,dash,w,ex]of[[r.vah,'VAH',VPVA,[2,3],1.2,'가치 영역 위 끝 (거래량 70% 구간)'],[r.val,'VAL',VPVA,[2,3],1.2,'가치 영역 아래 끝 (거래량 70% 구간)'],[r.poc,'POC',VPPOC,[],1.6,'거래가 가장 많았던 가격']]){
+      const y=Math.round(pToY(p))+.5;if(y<T-2||y>Bt+2)continue;ctx.globalAlpha=.95;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
+      hitL([x0,x1],[y,y],T,Bt,`${nm} ${comma(fx(p))} · ${ex} · 관찰 자리`,col);
+      const tx=`${nm} ${comma(fx(p))}`,tw=ctx.measureText(tx).width,ty=y+(nm==='VAL'?8:-7),txx=tagR?x1-tw-5:vpDodge(x0+5,ty-7,ty+7);
+      ctx.strokeStyle='#05070acc';ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(tx,txx,ty);ctx.fillStyle=col;ctx.fillText(tx,txx,ty);ctx.globalAlpha=1}
+    const P=vpPos(r,px),short='거래량 프로파일 · '+bn+' '+r.n.toLocaleString('en-US')+'개'+P.s;
+    const full=[`거래량 프로파일 · ${dt(sp.t0)} ~ ${dt(sp.t1)}${l.xr?' (진행 중)':''} · ${bn} ${r.n.toLocaleString('en-US')}개`,
+      `POC ${comma(fx(r.poc))} — 이 구간에서 거래가 가장 많았던 가격. 범위 안에서는 가격이 자주 돌아오는 가운데 자리`,
+      `가치 영역 VAH ${comma(fx(r.vah))} ~ VAL ${comma(fx(r.val))} — 거래량의 ${Math.round(r.va*100)}%가 모인 구간. 위·아래 끝 = 범위 끝 후보`,
+      ...P.t,
+      '프로파일 선은 관찰하는 자리 — 버틸 이유도, 손절을 미룰 이유도 아님',
+      "형 실수 (12/14 복기): '큰 지지는 자석'이라며 손절을 뒤로 밈 — POC·거래 많은 가격대를 \"저기까지 간다\"로 쓰지 않기",
+      `진입 신호 아님 · 예측 아님 · 구간 고가 ${comma(fx(r.hi))} ~ 저가 ${comma(fx(r.lo))}를 ${N}칸(한 칸 ${fmtD(r.st)})으로, OKX ${bn} 거래량을 봉의 고가~저가에 고르게 나눠 셈 (끝 시각의 봉은 뺌)`].join('\n');
+    label(key,short,full,x0,tagR?yT:Math.min(yT,pToY(r.vah)-14))}   // 이름표는 VAH 글자를 가리지 않게 그 위로
+  ctx.restore();ctx.textBaseline='middle'}
 // 피보나치 되돌림: 0 = 첫 점, 1 = 둘째 점 (사용자 설정 '리버스' 켬), 레벨 숫자는 선 오른쪽 끝
 function fibDraw(l,x1,y1,x2,y2,act){
   const pw=plotW();let L=Math.min(x1,x2),R=Math.max(x1,x2);if(l.xl)L=-20;if(l.xr)R=pw+20;
@@ -1881,6 +1974,7 @@ function tlUI(){
   placeBar();
   const rg=l.k==='r',br=l.k==='b'||l.k==='x',ps=l.k==='L'||l.k==='S';$('tbF').hidden=!(rg||br);$('tbT').hidden=!rg;$('tbD').hidden=rg||ps||l.k==='f'||l.k==='c'||l.k==='w';$('tbC').title=rg||br?'선 색':'색';
   $('tbA').hidden=l.k!=='h';$('tbA').classList.toggle('on',!!l.al);
+  $('tbV').hidden=!(l.k==='x'&&!isPn(l));$('tbV').classList.toggle('on',!!l.vp);
   if(br)$('tbF').style.setProperty('--tc',l.fb?l.f:'transparent');
   if(rg){$('tbF').style.setProperty('--tc',l.f);$('tbT').style.setProperty('--tc',l.tc)}
   $('tbC').style.setProperty('--tc',l.c);$('tbW').querySelector('b').textContent=l.w+'px';
@@ -1915,9 +2009,10 @@ const ICO={
   grip:'<svg width="8" height="16" viewBox="0 0 8 16" fill="currentColor"><circle cx="2" cy="3" r="1.1"/><circle cx="6" cy="3" r="1.1"/><circle cx="2" cy="8" r="1.1"/><circle cx="6" cy="8" r="1.1"/><circle cx="2" cy="13" r="1.1"/><circle cx="6" cy="13" r="1.1"/></svg>',
   layers:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9 3l6.5 3.5L9 10 2.5 6.5z"/><path d="M2.5 9.5L9 13l6.5-3.5"/></svg>',
   eyeoff:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 9s2.6-4.5 7-4.5S16 9 16 9s-2.6 4.5-7 4.5S2 9 2 9z"/><circle cx="9" cy="9" r="2"/><path d="M3 15L15 3"/></svg>',
+  vp:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 4h4M3.5 7.3h8M3.5 10.7h11M3.5 14h6"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>'
 };
-$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${ICO.bell}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
+$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${ICO.bell}</button><button id="tbV" title="거래량 프로파일 (POC · 가치 영역)" hidden>${ICO.vp}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
 function tStyle(k,v){const l=tls()[tsel];if(!l)return;l[k]=v;const fb=(l.k==='b'||l.k==='x')&&k==='f';if(fb)l.fb=true;const D=S[KSTY[l.k]||'tStyle'];D[k]=v;if(fb)D.fb=true;save();tlUI();draw()}
 function tPop(kind){
   const p=$('tpop'),l=tls()[tsel];if(!l)return;
@@ -1935,6 +2030,7 @@ $('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=(
 function cloneTL(shift){const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
 $('tbL').onclick=()=>{const l=tls()[tsel];if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
 $('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
+$('tbV').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='x'||isPn(l))return;l.vp=!l.vp;save();tlUI();draw();msg(l.vp?'거래량 프로파일 켬 — POC(주황)·가치 영역(점선). 관찰하는 자리이지 손절 미룰 이유가 아님':'거래량 프로파일 끔')};
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
   if(l.al&&(l.pn||'p')!=='p'){msg('알림은 가격 창 수평선만 돼요');l.al=false;save();tlUI();return}
   msg(l.al?`🔔 알림 켬 — 가격이 ${comma(fx(l.a.p))}을 지나면 소리·알림 (봉마다 한 번, 이 앱이 열려 있을 때)`:'알림 끔');
@@ -1988,7 +2084,9 @@ function tsRender(){
   else if(tsTab==='s'&&K==='h')h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))+ck('al','🔔 알림 — 가격이 선을 지나면 (가격 창만)',l.al);
   else if(tsTab==='s'&&K==='x')h=row('경계',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))
     +ck('ml','가운데 줄',l.ml!==false)+row('',sw('mc',l.mc||l.c))+ck('fb','배경',l.fb)+row('',sw('f',l.f||'#2962ff'))+row('투명도',sl('fo',[[10,'10%'],[20,'20%'],[30,'30%'],[40,'40%'],[50,'50%'],[70,'70%']],l.fo??20,1))
-    +ck('xl','왼쪽으로 늘이기',l.xl)+ck('xr','오른쪽으로 늘이기',l.xr);
+    +ck('xl','왼쪽으로 늘이기',l.xl)+ck('xr','오른쪽으로 늘이기',l.xr)
+    +(isPn(l)?'':'<hr style="border:0;border-top:1px solid #2a2e39;margin:2px 0">'+ck('vp','거래량 프로파일 — POC(주황) · 가치 영역(점선)',l.vp)+row('가격 칸',sl('vpn',VPROWS.map(v=>[v,v+'칸'+(v===24?' (트레이딩뷰 기본)':'')]),l.vpn||24,1))+ck('vpb','막대 (가격대별 거래량)',l.vpb!==false)+row('막대 자리',sl('vps',[['r','오른쪽'],['l','왼쪽']],l.vps||'r'))
+      +'<div class="tr" style="color:#9598a1;line-height:1.45">구간 = 사각형 왼쪽 끝 ~ 오른쪽 끝(「오른쪽으로 늘이기」면 지금까지). OKX 1분봉 거래량, 5일 넘으면 5분봉. 선은 관찰하는 자리 — 손절 미룰 이유 아님</div>');
   else if(tsTab==='s'&&K==='f')h=ck('tl','트렌드라인 (점선)',l.tl)+row('레벨 선',sl('w',wO,l.w||1,1)+sl('d',dO,l.d||0,1))+ck('xl','왼쪽으로 늘이기',l.xl)+ck('xr','오른쪽으로 늘이기',l.xr)
     +'<div class="fibg">'+(l.lv||FIBD).map(([v,on,c],i)=>`<div class="fibr"><input type="checkbox" data-lv="${i}" data-lf="1" ${on?'checked':''}><input type="number" step="any" data-lv="${i}" data-lf="0" value="${v}"><input type="color" data-lv="${i}" data-lf="2" value="${c}"></div>`).join('')+'</div>'
     +ck('fb','배경',l.fb)+ck('lb','레벨 숫자',l.lb!==false)+ck('pr','가격',l.pr);
