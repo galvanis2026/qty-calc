@@ -25,7 +25,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .wrap{max-width:440px;margin:0 auto;padding:6px 6px 8px}
 .top{display:flex;gap:6px;align-items:center;margin-bottom:6px;position:relative}
 .rad{position:relative}.sndp{position:absolute;top:40px;right:8px;z-index:70;width:250px;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:12px;box-shadow:0 8px 24px #000a}.sndp[hidden]{display:none}.sndh{display:flex;align-items:center;gap:6px}.sndh b{flex:1}.sndx{background:none;border:0;color:#9598a1;font-size:15px;cursor:pointer;padding:0 2px}.sndr{display:flex;gap:6px;align-items:center}.sndr input[type=range]{flex:1;min-width:0;height:18px}.sndr b,.sndr i{min-width:34px;text-align:right;font-style:normal}.sndk span{min-width:66px;color:#9598a1}.sndt button{flex:1;padding:3px 0;font-size:11px}#sndBtn.on{color:#f5d10b}
-.imenu{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;min-width:200px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px}.imh{font-weight:700;margin-bottom:8px}.imenu{max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.imenu>.imh:first-child{cursor:move;user-select:none;touch-action:none;position:sticky;top:-10px;z-index:3;background:#1e222d;margin:-10px -12px 8px;padding:10px 12px 6px}.imh .imx{float:right;margin:-3px -4px 0 10px;border:0;background:none;color:#9598a1;font-size:17px;line-height:1;padding:3px 7px;cursor:pointer;border-radius:5px}.imh .imx:hover{background:#2a2e39;color:#e9ecf1}.imenu>.imh:first-child::after{content:' ⋮⋮';color:#5d606b;font-weight:400;float:right}.imr{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.imb{margin-top:8px;width:100%}.iset .tr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}.iset input[type=number]{width:70px}.ibtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ibtn .ok{background:#2962ff;color:#fff}
+#ctxNew:hover{background:#2a2e39!important}.imenu{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:10px 12px;min-width:200px;box-shadow:0 8px 24px #000a;color:#d1d4dc;font-size:13px}.imh{font-weight:700;margin-bottom:8px}.imenu{max-height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.imenu>.imh:first-child{cursor:move;user-select:none;touch-action:none;position:sticky;top:-10px;z-index:3;background:#1e222d;margin:-10px -12px 8px;padding:10px 12px 6px}.imh .imx{float:right;margin:-3px -4px 0 10px;border:0;background:none;color:#9598a1;font-size:17px;line-height:1;padding:3px 7px;cursor:pointer;border-radius:5px}.imh .imx:hover{background:#2a2e39;color:#e9ecf1}.imenu>.imh:first-child::after{content:' ⋮⋮';color:#5d606b;font-weight:400;float:right}.imr{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.imb{margin-top:8px;width:100%}.iset .tr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}.iset input[type=number]{width:70px}.ibtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ibtn .ok{background:#2962ff;color:#fff}
 .seg{display:flex;background:#11141a;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
@@ -2045,10 +2045,22 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Delete'||e.key==='Backspace')&&tsel>=0&&!tlOn&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('tbX').click();return}
   if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
 });
-cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(tlOn||pathOn||Date.now()-ctxSkip<400)return;ctxOpen(e)});
+/* (12/20 형: "크롬 창처럼 오른쪽 클릭하면 새 창 열기") 차트·윗줄에서 오른쪽 클릭 → 작은 메뉴 「새 레이더 창 열기」. 분할 칸에서도 됨(본 창 주소로)
+   새 창은 따로 뜨는 창(popup)이라 설치 앱·브라우저 어느 쪽에서도 독립 창. 감시·알림은 먼저 연 창이 계속 맡음 */
+var ctxSkip=0;
+function ctxNewWin(){const u=location.origin+location.pathname,w=Math.min(1600,screen.availWidth||1600),h=Math.min(1000,screen.availHeight||1000),
+  x=Math.max(0,((screen.availWidth||w)-w)>>1)+(screen.availLeft||0),y=Math.max(0,((screen.availHeight||h)-h)>>1)+(screen.availTop||0);
+  const n=window.open(u,'_blank',`popup=yes,width=${w},height=${h},left=${x},top=${y}`);if(!n)try{msg('새 창이 막혔어요 — 주소창 오른쪽의 팝업 차단 표시에서 이 사이트를 허용해 주세요')}catch(e){}}
+function ctxOpen(e){let m=$('ctxM');if(!m){m=document.createElement('div');m.id='ctxM';m.className='imenu';m.style.cssText='transform:none;min-width:0;padding:4px';document.body.appendChild(m);
+    document.addEventListener('pointerdown',ev=>{if(!m.hidden&&!m.contains(ev.target))m.hidden=true},true);addEventListener('blur',()=>{m.hidden=true});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')m.hidden=true})}
+  m.innerHTML='<button id="ctxNew" style="display:block;width:100%;text-align:left;padding:7px 12px;white-space:nowrap;background:transparent;border:0;color:#d1d4dc;border-radius:4px;cursor:pointer">⧉ 새 레이더 창 열기</button>';
+  m.hidden=false;const r=m.getBoundingClientRect();m.style.left=Math.min(e.clientX,innerWidth-r.width-4)+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-4)+'px';
+  $('ctxNew').onclick=()=>{m.hidden=true;ctxNewWin()}}
+document.querySelector('.top').addEventListener('contextmenu',e=>{if(e.target.closest('input,select,textarea'))return;e.preventDefault();ctxOpen(e)});
 // 12/14 오른쪽 마우스 = 그리던 작도 취소 (트레이딩뷰와 같음). 왼쪽을 누른 채 오른쪽을 눌러도 됨
 function cancelTL(){if(!tlOn)return false;g=null;P.clear();setTL(false);msg('그리기 취소');return true}
-cv.addEventListener('mousedown',e=>{if(e.button===2&&tlOn){e.preventDefault();cancelTL()}});
+cv.addEventListener('mousedown',e=>{if(e.button===2&&(tlOn||pathOn))ctxSkip=Date.now();if(e.button===2&&tlOn){e.preventDefault();cancelTL()}});
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
   ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=bold?2:1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.restore();
@@ -2074,7 +2086,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button===0&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=10){openPxm(PXP);return}
   if(!isMouse(e)&&xh&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=PXP.r+12){e.preventDefault();window._pxmT=Date.now();openPxm(PXP);return}   // 폰: 십자선 ⊕를 손가락으로 누름 (넉넉하게)
   $('pxm').hidden=true;
-  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&tlOn){e.preventDefault();cancelTL()}else if(e.button===2&&pathOn){e.preventDefault();finishPath()}return}
+  if(e.pointerType==='mouse'&&e.button!==0){if(e.button===2&&tlOn){ctxSkip=Date.now();e.preventDefault();cancelTL()}else if(e.button===2&&pathOn){ctxSkip=Date.now();e.preventDefault();finishPath()}return}
   $('ppop').hidden=true;$('tpop').hidden=true;$('tmore').hidden=true;stopKin();
   lastPT=e.pointerType+(COARSE?'·폰':'');if(pathOn)$('hint').textContent='경로 그리기 중 · '+lastPT;try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(P.size===2){const[a,b]=[...P.values()];
