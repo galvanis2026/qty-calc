@@ -499,6 +499,9 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl">EMA (5분 7 · 15분 20)</span><select id="sIEma"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">기기 연동 (작도 · 즐겨찾기 · 지표 설정)</span>
       <div id="syBox" style="grid-column:1/-1;font-size:12px;line-height:1.6"></div>
+      <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">서버 알림 (텔레그램 · PC·앱이 꺼져 있어도)</span>
+      <span class="lbl">수평선 가격 알림 (🔔 켠 선)</span><select id="sSvHl"><option value="0">끄기</option><option value="1">켜기</option></select>
+      <span class="lbl" id="sSvMsg" style="grid-column:1/-1;font-size:12px;color:#9598a1;line-height:1.5"></span>
       <span class="lbl">멈춤·느려짐 기록</span><button class="sm2" id="dgBtn" style="height:34px">상태 기록 복사</button>
       <span class="lbl" style="grid-column:1/-1;font-weight:700;margin-top:8px">수수료 (수량 계산에 포함)</span>
       <span class="lbl">수수료 포함</span><select id="sFee"><option value="1">켜기</option><option value="0">끄기</option></select>
@@ -546,7 +549,7 @@ const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 
 const syTxt=l=>JSON.stringify(syBody(l));
 const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
-  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl'],
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl','sv.hl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2];
 const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
 const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
@@ -4942,6 +4945,12 @@ function paintRad(){
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
 S.al={snd:'1',vol:0.6,sys:'0',wake:'0',...(S.al||{})};
+/* (12/20 형: "서버 알림은 설정에서 하나씩 추가") 서버(flag-radar radar.py)가 텔레그램으로 보내는 알림 — 항목마다 켜기. 기기 연동(sv.hl → 서버 저장소 'i:sv.hl')으로 서버가 읽음
+   hl = 수평선 가격 알림: 🔔 켠 수평선(가격 칸)을 서버가 10초마다 OKX 현재가로 봄, 지나면 텔레그램. 같은 선은 5분에 한 번 */
+S.sv={hl:'0',...(S.sv||{})};
+function svUI(){const e=$('sSvHl');if(!e||PANE)return;if(document.activeElement!==e)e.value=S.sv.hl==='1'?'1':'0';const c=typeof syCode==='function'&&syCode();
+  $('sSvMsg').innerHTML=!c?'⚠ 서버가 형 선을 알려면 위 「기기 연동」을 먼저 연결해야 해요':S.sv.hl==='1'?'켜짐 — 🔔 켠 수평선을 서버가 10초마다 확인해서 텔레그램으로 보내요 (앱 소리는 그대로). 아주 짧게 찍고 돌아온 가격은 놓칠 수 있어요':'꺼짐 — 수평선 알림은 레이더를 켜 둔 동안만 울려요'}
+if(!PANE&&$('sSvHl'))$('sSvHl').onchange=e=>{S.sv.hl=e.target.value;save();try{syKick()}catch(x){}svUI()};
 if(S.al.v2==null){S.al.v2=1;S.al.vp=40;S.al.vk={bk:100,pb:100,ew:100}}   // 12/7 크기 곡선 바꿈 → 40%에서 다시 시작
 S.al.vk={bk:100,pb:100,ew:100,...(S.al.vk||{})};
 let AC=null;
@@ -5471,7 +5480,7 @@ function syRestore(){let b;try{b=JSON.parse(localStorage.getItem('qtyDrBk'))}cat
   for(const k of['tls','paths'])for(const a of Object.values(b[k]))a.forEach(l=>{delete l.id;delete l.at});
   syConvert(b);syWhole({tls:b.tls,paths:b.paths,tdel:{},fav:b.fav,syF:Object.fromEntries((b.fav||[]).map((id,i)=>[id,{at:1+i,on:1}])),syI:Object.fromEntries(Object.entries(b.ind).filter(([,v])=>v!==undefined).map(([k,v])=>[k,{at:1,v}])),sy:{g:syGen(S)+1,off:1}});save();syUI();msg('연동 전 작도로 되돌렸어요')}
 function syFile(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem('qtyDrBk')||'{}'],{type:'application/json'}));a.download='radar-drawings-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function syUI(){const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?Math.round((Date.now()-SY.t)/1000):null;let bk=null;try{bk=JSON.parse(localStorage.getItem('qtyDrBk')||'null')}catch(e){}
+function syUI(){try{svUI()}catch(e){}const b=$('syBox');if(!b||PANE)return;const c=syCode(),ag=SY.t?Math.round((Date.now()-SY.t)/1000):null;let bk=null;try{bk=JSON.parse(localStorage.getItem('qtyDrBk')||'null')}catch(e){}
   const st=SY.err?`<span style="color:#ff8a80">안 됨 (${String(SY.err).replace(/[<>&]/g,'')}) — 이 기기에는 저장되고 있고, 이어지면 보내요</span>`:ag!=null?`<span style="color:#22b573">연동 중</span> · ${ag<60?ag+'초':Math.round(ag/60)+'분'} 전 확인`:'연결하는 중…';
   const h=(c?`<span id="sySt"></span><br>코드 <b style="user-select:all;font-size:14px">${c}</b> <span style="opacity:.7">— 다른 기기에서 「코드 넣기」</span>`:'꺼짐 — 한 기기에서 「새 코드」, 다른 기기에서 그 코드를 넣으면 이어져요')
     +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${c?'<button class="sm2" data-y="go">지금 맞추기</button><button class="sm2" data-y="off">이 기기 끄기</button>':'<button class="sm2" data-y="new">새 코드</button><button class="sm2" data-y="in">코드 넣기</button>'}${bk?'<button class="sm2" data-y="file">백업 파일 받기</button><button class="sm2" data-y="back">연동 전으로</button>':''}</div>`;
