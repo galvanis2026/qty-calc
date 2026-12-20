@@ -2087,7 +2087,9 @@ var ctxSkip=0;
 function ctxNewWin(){const u=location.origin+location.pathname,w=Math.min(1600,screen.availWidth||1600),h=Math.min(1000,screen.availHeight||1000),
   x=Math.max(0,((screen.availWidth||w)-w)>>1)+(screen.availLeft||0),y=Math.max(0,((screen.availHeight||h)-h)>>1)+(screen.availTop||0);
   const n=window.open(u,'_blank',`popup=yes,width=${w},height=${h},left=${x},top=${y}`);if(!n)try{msg('새 창이 막혔어요 — 주소창 오른쪽의 팝업 차단 표시에서 이 사이트를 허용해 주세요')}catch(e){}}
-function ctxOpen(e){let m=$('ctxM');if(!m){m=document.createElement('div');m.id='ctxM';m.className='imenu';m.style.cssText='transform:none;min-width:0;padding:4px';document.body.appendChild(m);
+/* (12/20 형: "폰·탭에서 차트를 꾹 누르면 새 레이더 창 메뉴가 떠서 불편") 손가락·펜으로 길게 누른 것은 오른쪽 클릭이 아님 → 마우스 오른쪽 버튼일 때만 메뉴 */
+var ctxPT='mouse';addEventListener('pointerdown',e=>{ctxPT=e.pointerType||'mouse'},true);
+function ctxOpen(e){if((e.pointerType||ctxPT)!=='mouse')return;let m=$('ctxM');if(!m){m=document.createElement('div');m.id='ctxM';m.className='imenu';m.style.cssText='transform:none;min-width:0;padding:4px';document.body.appendChild(m);
     document.addEventListener('pointerdown',ev=>{if(!m.hidden&&!m.contains(ev.target))m.hidden=true},true);addEventListener('blur',()=>{m.hidden=true});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')m.hidden=true})}
   m.innerHTML='<button id="ctxNew" style="display:block;width:100%;text-align:left;padding:7px 12px;white-space:nowrap;background:transparent;border:0;color:#d1d4dc;border-radius:4px;cursor:pointer">⧉ 새 레이더 창 열기</button>';
   m.hidden=false;const r=m.getBoundingClientRect();m.style.left=Math.min(e.clientX,innerWidth-r.width-4)+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-4)+'px';
