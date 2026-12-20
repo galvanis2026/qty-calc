@@ -748,7 +748,7 @@ $('pUndo').innerHTML=DI.undo;$('pNew').innerHTML=DI.add;$('pDel').innerHTML=DI.d
 // 끌어서 차트 위 아무 데나 옮기면 그 자리 기억(S.dtPos), 차트 아래로 끌어 놓거나 ⋮⋮ 두 번 누르면 기본 위치로
 function placeDT(){
   const b=$('dtb'),f=$('fig'),sp=$('split'),q=S.dtPos,row=isRow();
-  const dock=!q&&!row;
+  const dock=!q&&!row&&!PANE;   // (12/20 형 "작도 툴바가 왜 안 보이지") 분할 칸에는 차트 아래 막대(.split)가 없음 — 좁은 칸(720px 미만)에서 거기에 넣으면 도구 줄이 통째로 안 보였음 → 칸은 늘 차트 안 왼쪽 아래
   sp.classList.toggle('dock',dock);
   if(dock){if(b.parentNode!==sp)sp.prepend(b);b.classList.add('dock');b.style.left=b.style.top=b.style.bottom='';return}
   if(b.parentNode!==f)f.appendChild(b);b.classList.remove('dock');
@@ -769,6 +769,9 @@ function placeDT(){
       save();placeDT()};
     g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)});
   g.addEventListener('dblclick',home);
+  /* (12/20 형 "칸을 누르면 도구 줄이 아래에 숨어서 위만 살짝 보여") 안 고른 칸의 도구 줄은 숨겨져 있어(dtOff) 크기가 0 →
+     그동안 창 크기가 바뀌면 기억된 자리를 '높이 0'으로 맞춰 칸 아래 끝에 걸쳐 둠. 다시 보이게 되는 순간 제 크기로 자리를 다시 잡음 */
+  try{let was=b.offsetWidth>0;new ResizeObserver(()=>{const on=b.offsetWidth>0;if(on&&!was&&window.dtReady)placeDT();was=on}).observe(b)}catch(e){}
 }
 function resize(){LY=null;const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(S.dtPos&&window.dtReady)placeDT();if(RP||rpPick)placeRp();draw()}
 const plotW=()=>W-AX;
