@@ -867,6 +867,7 @@ function draw(){
     let fs=Math.min(120,Math.max(28,(PB()-PT())*0.28));ctx.save();ctx.font=`800 ${fs}px system-ui,sans-serif`;
     const tw=ctx.measureText(t).width;if(tw>pw*0.85){fs*=pw*0.85/tw;ctx.font=`800 ${fs}px system-ui,sans-serif`}
     ctx.fillStyle='rgba(255,255,255,0.06)';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,pw/2,cy);ctx.restore()}
+  if(!HIDE.d)try{drawVP(0)}catch(e){console.log('거래량 프로파일 막대 그리기 오류',e)}   // (12/21 형 캡처) 프로파일 막대는 캔들 뒤에
   // 캔들
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-1,PB()-PT());ctx.clip();
   const bw=Math.max(1,barW*0.7);
@@ -902,7 +903,7 @@ function draw(){
   dgm('축');if(!HIDE.d){drawPaths();drawTLs()}dgm('작도');
   try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
-  PATLB=[];patTop=null;LBA.clear();if(!HIDE.d)try{drawVP()}catch(e){console.log('거래량 프로파일 그리기 오류',e)}dgm('프로파일');try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRngX()}catch(e){console.log('15분 거래범위·좁은 띠 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
+  PATLB=[];patTop=null;LBA.clear();if(!HIDE.d)try{drawVP(1)}catch(e){console.log('거래량 프로파일 그리기 오류',e)}dgm('프로파일');try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRngX()}catch(e){console.log('15분 거래범위·좁은 띠 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
   dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}try{drawMM()}catch(e){console.log('측정 움직임 그리기 오류',e)}dgm('패턴');
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
@@ -1270,7 +1271,7 @@ const EXN='OKX';   // (12/17) 시세 출처 — 나중에 바이낸스를 쓰면
 function tkText(){const s=String(S.inst||''),p=s.split('-');return `${p[0]}${p[1]||''}${/SWAP$/.test(s)?'.P':''} · ${TFL[S.bar]||S.bar} · ${EXN}`}
 function drawTicker(){   // 가격 칸 왼쪽 위: 종목·시간봉·거래소
   if(LYc().p.col)return 0;ctx.save();ctx.font=LGF;ctx.textBaseline='middle';ctx.textAlign='left';const t=tkText(),w=ctx.measureText(t).width+10;
-  ctx.fillStyle='#0d0f13c0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle='#d1d4dc';ctx.fillText(t,9,PT()+13);ctx.restore();return w+4}
+  ctx.fillStyle='#0d0f13c0';ctx.fillRect(4,PT()+4,w,18);ctx.fillStyle='#d1d4dc';ctx.fillText(t,9,PT()+13);ctx.restore();window._tkw=w+4;return w+4}
 function drawPanes(li){
   const pw=plotW(),[b,e]=visRange(),bw=Math.max(1,barW*0.7),I=ind();PANES=[];LEG=[];PBTN=[];FLTOP=null;
   ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
@@ -1708,6 +1709,7 @@ function rcDraw(l,x1,y1,x2,y2,act){
    · 가격 칸 = 구간 고가~저가를 24칸(트레이딩뷰 기본값, 설정에서 40·60·100). POC = 거래량이 가장 많은 칸의 가운데
    · 가치 영역 70% = POC 칸에서 시작해 위·아래 다음 칸 중 거래량이 큰 쪽을 한 칸씩 붙여 나가고, 70%를 넘기게 되는 칸에서 멈춤(트레이딩뷰 설명서의 순서 — 그래서 70%보다 조금 적게 나옴). VAH = 맨 위 칸의 위 끝, VAL = 맨 아래 칸의 아래 끝
    · 받은 봉은 300개 묶음으로 브라우저(IndexedDB)에 넣어 두고 창·칸끼리 같이 씀 — 창 3~4개 × 4칸이 같은 박스를 봐도 OKX 요청은 한 번 (자물쇠로 줄 세움)
+   · 막대는 캔들 뒤에, 박스 왼쪽 끝에서 오른쪽으로(설정에서 반대로). POC가 구간 가운데 1/3 밖이면 이름표에 「POC 위쪽(아래쪽) 치우침」, POC 칸 거래량의 40% 이상이 시계 한 시간에 나왔으면 설명에 그 시각, POC 칸과 떨어진 칸이 POC의 95% 이상이면 「POC 버금」 점선(주황)과 이름표 「POC 후보 둘」 (1/3·40%·95%는 Claude가 정한 값)
    · 예측 아님. 선은 관찰하는 자리 — 버틸 이유·손절 미룰 이유가 아님 (형 12/14 복기: '큰 지지는 자석'이라며 손절을 뒤로 밈) */
 const VPCH=300,VPROWS=[24,40,60,100],VPCOL='#ffb74d',VPPOC='#ff9800',VPVA='#cfd8e6';
 const VPB={m:{},run:{},tr:{},er:{},dbP:null},VPC=new Map();
@@ -1742,7 +1744,13 @@ function vpCalc(bars,N){let lo=1e300,hi=-1e300,tot=0;for(const b of bars){if(b[1
   let a=pi,b=pi,s=B[pi],rem=tot*.7-B[pi];   // 가치 영역: 트레이딩뷰 설명서(Volume profile indicators: basic concepts)의 순서 그대로 — 한 칸씩, 넘치면 멈춤
   for(;;){const u=b+1<N?B[b+1]:-1,d=a>0?B[a-1]:-1;if(u<0&&d<0)break;
     const up=d<0||u>d||u===d&&b+1-pi<=pi-a+1,v=up?u:d;if(v>rem)break;rem-=v;s+=v;if(up)b++;else a--}   // 위·아래 다음 칸 중 큰 쪽(같으면 POC에 가까운 쪽, 그것도 같으면 위). 남은 목표량을 넘기는 칸은 넣지 않고 끝
-  return{lo,hi,st,B,pi,a,b,poc:lo+(pi+.5)*st,vah:lo+(b+1)*st,val:lo+a*st,tot,va:s/tot,n:bars.length}}
+  // (12/21 형 캡처: 박스를 늘리자 급등봉 한 번의 거래가 POC를 끌어올림) POC 칸 거래량이 한 시간에 얼마나 몰렸는지 — 시계 한 시간 단위로 나눠 가장 큰 몫
+  const hb=new Map(),pl=lo+pi*st,ph=pl+st;for(const[t,h,l,v]of bars){if(!(v>0)||h<pl||l>ph)continue;const q=h>l?v*Math.max(0,Math.min(h,ph)-Math.max(l,pl))/(h-l):v;if(q>0){const k=Math.floor(t/36e5);hb.set(k,(hb.get(k)||0)+q)}}
+  let pk=0,pkT=0;for(const[k,q]of hb)if(q>pk){pk=q;pkT=k*36e5}
+  const pf=(pi+.5)/N;
+  // POC 버금 칸: POC 칸과 붙어 있지 않은 칸 중 가장 많은 칸이 POC의 95% 이상이면 — 봉이 조금만 더 쌓여도 POC가 그리로 바뀜 (형 탭 화면 12/21: 47,180 칸과 46,975 칸이 1% 차이)
+  let rv=-1;for(let i=0;i<N;i++)if(Math.abs(i-pi)>=2&&(rv<0||B[i]>B[rv]))rv=i;const rvOk=rv>=0&&B[rv]>=.95*B[pi];
+  return{lo,hi,st,B,pi,a,b,poc:lo+(pi+.5)*st,vah:lo+(b+1)*st,val:lo+a*st,tot,va:s/tot,n:bars.length,pk:B[pi]>0?pk/B[pi]:0,pkT,sk:pf>2/3?1:pf<1/3?-1:0,rv:rvOk?lo+(rv+.5)*st:null,rvp:rvOk?B[rv]/B[pi]:0}}
 function vpSpan(l){const now=RP?RP.T:Date.now();let t0=Math.min(l.a.t,l.b.t),t1=Math.min(now,l.xr?now:Math.max(l.a.t,l.b.t));
   const d=t1-t0,bar=d<=5*864e5?'1m':d<=25*864e5?'5m':d<=75*864e5?'15m':'1H',bm=TFMS[bar];return{t0:Math.floor(t0/bm)*bm,t1:Math.floor(t1/bm)*bm,bar}}
 const vpOn=l=>!!(l&&l.k==='x'&&l.vp&&!isPn(l));
@@ -1751,16 +1759,16 @@ function vpOf(l,noLoad){const sp=vpSpan(l);if(!(sp.t1>sp.t0))return{sp,st:'none'
   const k=S.inst+'|'+sp.bar+'|'+sp.t0+'|'+sp.t1+'|'+N+'|'+D.ver;let r=VPC.get(k);if(r===undefined){r=vpCalc(vpBars(S.inst,sp.bar,sp.t0,sp.t1,1,1).a,N);if(VPC.size>80)VPC.clear();VPC.set(k,r)}
   return r?{sp,st:'ok',r}:{sp,st:'none'}}
 const VPBN={'1m':'1분봉','5m':'5분봉','15m':'15분봉','1H':'1시간봉'};
-const vpDodge=(x,y0,y1)=>{let r=x;for(const L of LEG)if(L.y1>=y0&&L.y0<=y1&&L.x0<=r+2&&L.x1+6>r)r=L.x1+6;return r};   // 왼쪽 위 범례 줄에 가리면 그 오른쪽으로 (범례 자리는 바로 앞 그림 것)
+const vpDodge=(x,y0,y1)=>{let r=x;if(y0<=PT()+22&&y1>=PT()+4&&r<(window._tkw||0)+8)r=(window._tkw||0)+8;for(const L of LEG)if(L.y1>=y0&&L.y0<=y1&&L.x0<=r+2&&L.x1+6>r)r=L.x1+6;return r};   // 왼쪽 위 범례 줄에 가리면 그 오른쪽으로 (범례 자리는 바로 앞 그림 것)
 // 지금 가격이 프로파일의 어디인지 — 예측이 아니라 위치 설명 (가까움 = 구간 높이의 1/24 안)
 function vpPos(r,px){const near=(r.hi-r.lo)/24,d=v=>comma(fx(Math.abs(v)));
   if(!(px>0))return{s:'',t:[]};
-  if(Math.abs(px-r.poc)<=near)return{s:' · 지금 POC 근처',t:[`지금 가격 ${comma(fx(px))}: POC 근처 = 범위 가운데`,'범위 가운데(POC) — 안에서 거래 말고 끝을 기다리기']};
+  if(Math.abs(px-r.poc)<=near)return{s:' · 지금 POC 근처',t:r.sk?[`지금 가격 ${comma(fx(px))}: POC 근처 (구간 ${r.sk>0?'위쪽':'아래쪽'}에 치우친 POC)`,'거래가 몰렸던 가격대 — 반응을 관찰하는 자리. 닿았다고 바로 들어가지 않기']:[`지금 가격 ${comma(fx(px))}: POC 근처 = 범위 가운데`,'범위 가운데(POC) — 안에서 거래 말고 끝을 기다리기']};
   if(Math.abs(px-r.vah)<=near||Math.abs(px-r.val)<=near){const up=Math.abs(px-r.vah)<=near;return{s:` · 지금 ${up?'VAH':'VAL'} 근처`,t:[`지금 가격 ${comma(fx(px))}: 가치 영역 ${up?'위 끝(VAH)':'아래 끝(VAL)'} 근처`,'가치 영역 끝 = 범위 끝 후보 — 범위 양 끝 셋업 조건 확인 (닿았다고 바로 반대로 들어가지 않기)']}}
   if(px>r.hi||px<r.lo)return{s:'',t:[`지금 가격 ${comma(fx(px))}: 이 구간 ${px>r.hi?'고가 위':'저가 아래'} (${px>r.hi?'고가':'저가'}에서 ${d(px>r.hi?px-r.hi:r.lo-px)})`]};
   if(px>r.vah||px<r.val)return{s:'',t:[`지금 가격 ${comma(fx(px))}: 가치 영역 ${px>r.vah?'위':'아래'} (${px>r.vah?'VAH':'VAL'}에서 ${d(px>r.vah?px-r.vah:r.val-px)}) — 가치 영역 밖(거래량 30% 쪽)`]};
   return{s:'',t:[`지금 가격 ${comma(fx(px))}: 가치 영역 안 · POC보다 ${d(px-r.poc)} ${px>r.poc?'위':'아래'}`]}}
-function drawVP(){const ls=tls();if(!C.length||!ls.some(l=>vpOn(l)&&tVis(l)))return;
+function drawVP(pass){const ls=tls();if(!C.length||!ls.some(l=>vpOn(l)&&tVis(l)))return;   // pass 0 = 막대(캔들 뒤), 1 = 선·글자·이름표(캔들 위)
   const pw=plotW(),T=PT(),Bt=PB(),drag=!!(g&&(g.type==='tmove'||g.type==='tend')),px=C[C.length-1].c,dt=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
   ctx.save();ctx.beginPath();ctx.rect(0,T,pw-2,Bt-T);ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   const label=(key,short,full,x0,ya)=>{const open=lbPin(key),hov=lbHov(key),lines=(open||hov?full:short).split('\n');
@@ -1772,21 +1780,26 @@ function drawVP(){const ls=tls();if(!C.length||!ls.some(l=>vpOn(l)&&tVis(l)))ret
   for(const l of ls){if(!vpOn(l)||!tVis(l))continue;
     const[xa,ya]=ptXY(l.a),[xb,yb]=ptXY(l.b);let L=Math.min(xa,xb),R=Math.max(xa,xb);if(l.xl)L=-20;if(l.xr)R=pw+20;if(R<0||L>pw)continue;
     const V=vpOf(l,drag),sp=V.sp,bn=VPBN[sp.bar],yT=Math.min(ya,yb),x0=Math.max(L,0),x1=Math.min(R,pw),key='vp|'+(l.id||Math.min(l.a.t,l.b.t)+'|'+Math.max(l.a.t,l.b.t)+'|'+l.a.p);
-    if(V.st!=='ok'){if(V.st==='wait')continue;const s='거래량 프로파일 · '+(V.st==='load'?bn+' 불러오는 중…':V.st==='err'?bn+'을 못 받음 · 다시 받는 중':'이 구간에 마감된 봉이 없음');label(key,s,s,x0,yT);continue}
+    if(V.st!=='ok'){if(V.st==='wait'||!pass)continue;const s='거래량 프로파일 · '+(V.st==='load'?bn+' 불러오는 중…':V.st==='err'?bn+'을 못 받음 · 다시 받는 중':'이 구간에 마감된 봉이 없음');label(key,s,s,x0,yT);continue}
     const r=V.r,N=r.B.length;
-    if(l.vpb!==false){const left=l.vps==='l',ax=left?(l.xl?0:L):(l.xr?pw-2:R),mw=Math.max(24,Math.min(260,(l.xl||l.xr?x1-x0:R-L)*.3)),mx=r.B[r.pi];
+    const left=l.vps!=='r';   // (12/21 형) 막대는 왼쪽에서 오른쪽으로 자람(트레이딩뷰와 같음). 박스 왼쪽 끝이 화면 밖이면 화면 왼쪽 끝에 붙음
+    if(!pass){if(l.vpb!==false){const ax=left?Math.max(L,0):(l.xr?pw-2:R),mw=Math.max(24,Math.min(200,(l.xl||l.xr?x1-x0:R-L)*.25)),mx=r.B[r.pi];
       for(let i=0;i<N;i++){const v=r.B[i];if(!(v>0))continue;const y1=pToY(r.lo+(i+1)*r.st),y0=pToY(r.lo+i*r.st);if(y0<T||y1>Bt)continue;
         const h=Math.max(1,y0-y1-(y0-y1>3?1:0)),w=Math.max(1,v/mx*mw);
         ctx.fillStyle=i===r.pi?'rgba(255,152,0,.5)':i>=r.a&&i<=r.b?'rgba(125,155,215,.36)':'rgba(125,155,215,.17)';ctx.fillRect(left?ax:ax-w,y1,w,h)}}
-    const tagR=l.vps==='l'&&l.vpb!==false;ctx.font='bold 10.5px system-ui';
-    for(const[p,nm,col,dash,w,ex]of[[r.vah,'VAH',VPVA,[2,3],1.2,'가치 영역 위 끝 (거래량 70% 구간)'],[r.val,'VAL',VPVA,[2,3],1.2,'가치 영역 아래 끝 (거래량 70% 구간)'],[r.poc,'POC',VPPOC,[],1.6,'거래가 가장 많았던 가격']]){
+      continue}
+    const tagR=left&&l.vpb!==false;ctx.font='bold 10.5px system-ui';
+    for(const[p,nm,col,dash,w,ex]of[...(r.rv!=null?[[r.rv,'POC 버금',VPPOC,[6,4],1,`거래량이 POC 칸의 ${Math.round(r.rvp*100)}% — POC가 이리로 바뀔 수 있음`]]:[]),[r.vah,'VAH',VPVA,[2,3],1.2,'가치 영역 위 끝 (거래량 70% 구간)'],[r.val,'VAL',VPVA,[2,3],1.2,'가치 영역 아래 끝 (거래량 70% 구간)'],[r.poc,'POC',VPPOC,[],1.6,'거래가 가장 많았던 가격']]){
       const y=Math.round(pToY(p))+.5;if(y<T-2||y>Bt+2)continue;ctx.globalAlpha=.95;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
       hitL([x0,x1],[y,y],T,Bt,`${nm} ${comma(fx(p))} · ${ex} · 관찰 자리`,col);
       const tx=`${nm} ${comma(fx(p))}`,tw=ctx.measureText(tx).width,ty=y+(nm==='VAL'?8:-7),txx=tagR?x1-tw-5:vpDodge(x0+5,ty-7,ty+7);
       ctx.strokeStyle='#05070acc';ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(tx,txx,ty);ctx.fillStyle=col;ctx.fillText(tx,txx,ty);ctx.globalAlpha=1}
-    const P=vpPos(r,px),short='거래량 프로파일 · '+bn+' '+r.n.toLocaleString('en-US')+'개'+P.s;
+    const P=vpPos(r,px),skN=r.sk>0?'위쪽':'아래쪽',short='거래량 프로파일 · '+bn+' '+r.n.toLocaleString('en-US')+'개'+(r.rv!=null?' · POC 후보 둘':r.sk?' · POC '+skN+' 치우침':'')+P.s;
+    const hot=r.pk>=.4?`POC 칸 거래량의 ${Math.round(r.pk*100)}%가 ${dt(r.pkT)}부터 한 시간에 나옴`:'';
+    const pocEx=r.sk?`구간 ${skN}에 치우침 — 구간의 가운데가 아님${hot?' · '+hot+'(한 번 몰린 자리)':''}. 가운데 자석으로 읽지 않기`:hot?`구간 가운데 쪽이지만 ${hot} — 자주 돌아온 자리라기보다 한 번 몰린 자리`:'범위 안에서는 가격이 자주 돌아오는 가운데 자리';
     const full=[`거래량 프로파일 · ${dt(sp.t0)} ~ ${dt(sp.t1)}${l.xr?' (진행 중)':''} · ${bn} ${r.n.toLocaleString('en-US')}개`,
-      `POC ${comma(fx(r.poc))} — 이 구간에서 거래가 가장 많았던 가격. 범위 안에서는 가격이 자주 돌아오는 가운데 자리`,
+      `POC ${comma(fx(r.poc))} — 이 구간에서 거래가 가장 많았던 가격. ${pocEx}`,
+      ...(r.rv!=null?[`POC 버금 ${comma(fx(r.rv))} — 거래량이 POC 칸의 ${Math.round(r.rvp*100)}%. 거의 같아서 봉이 더 쌓이거나 가격 칸 수를 바꾸면 POC가 그리로 옮겨 갈 수 있음 → POC 한 줄을 믿지 말고 두 자리를 같이 보기`]:[]),
       `가치 영역 VAH ${comma(fx(r.vah))} ~ VAL ${comma(fx(r.val))} — 거래량의 ${Math.round(r.va*100)}%가 모인 구간. 위·아래 끝 = 범위 끝 후보`,
       ...P.t,
       '프로파일 선은 관찰하는 자리 — 버틸 이유도, 손절을 미룰 이유도 아님',
@@ -2085,7 +2098,7 @@ function tsRender(){
   else if(tsTab==='s'&&K==='x')h=row('경계',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))
     +ck('ml','가운데 줄',l.ml!==false)+row('',sw('mc',l.mc||l.c))+ck('fb','배경',l.fb)+row('',sw('f',l.f||'#2962ff'))+row('투명도',sl('fo',[[10,'10%'],[20,'20%'],[30,'30%'],[40,'40%'],[50,'50%'],[70,'70%']],l.fo??20,1))
     +ck('xl','왼쪽으로 늘이기',l.xl)+ck('xr','오른쪽으로 늘이기',l.xr)
-    +(isPn(l)?'':'<hr style="border:0;border-top:1px solid #2a2e39;margin:2px 0">'+ck('vp','거래량 프로파일 — POC(주황) · 가치 영역(점선)',l.vp)+row('가격 칸',sl('vpn',VPROWS.map(v=>[v,v+'칸'+(v===24?' (트레이딩뷰 기본)':'')]),l.vpn||24,1))+ck('vpb','막대 (가격대별 거래량)',l.vpb!==false)+row('막대 자리',sl('vps',[['r','오른쪽'],['l','왼쪽']],l.vps||'r'))
+    +(isPn(l)?'':'<hr style="border:0;border-top:1px solid #2a2e39;margin:2px 0">'+ck('vp','거래량 프로파일 — POC(주황) · 가치 영역(점선)',l.vp)+row('가격 칸',sl('vpn',VPROWS.map(v=>[v,v+'칸'+(v===24?' (트레이딩뷰 기본)':'')]),l.vpn||24,1))+ck('vpb','막대 (가격대별 거래량)',l.vpb!==false)+row('막대 자리',sl('vps',[['l','왼쪽에서 오른쪽으로'],['r','오른쪽에서 왼쪽으로']],l.vps||'l'))
       +'<div class="tr" style="color:#9598a1;line-height:1.45">구간 = 사각형 왼쪽 끝 ~ 오른쪽 끝(「오른쪽으로 늘이기」면 지금까지). OKX 1분봉 거래량, 5일 넘으면 5분봉. 선은 관찰하는 자리 — 손절 미룰 이유 아님</div>');
   else if(tsTab==='s'&&K==='f')h=ck('tl','트렌드라인 (점선)',l.tl)+row('레벨 선',sl('w',wO,l.w||1,1)+sl('d',dO,l.d||0,1))+ck('xl','왼쪽으로 늘이기',l.xl)+ck('xr','오른쪽으로 늘이기',l.xr)
     +'<div class="fibg">'+(l.lv||FIBD).map(([v,on,c],i)=>`<div class="fibr"><input type="checkbox" data-lv="${i}" data-lf="1" ${on?'checked':''}><input type="number" step="any" data-lv="${i}" data-lf="0" value="${v}"><input type="color" data-lv="${i}" data-lf="2" value="${c}"></div>`).join('')+'</div>'
