@@ -3109,7 +3109,7 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
   const x=CV.cur&&cvIn(CV.cur)?CV.cur:null,dd=x&&S.cv.d[cvKey(x)],pr=cvG()==='p',nTot=CV.d?CV.d.filter(cvIn).length:0,nDone=CV.d?CV.d.filter(q=>cvIn(q)&&S.cv.d[cvKey(q)]).length:0,fr=cvR;
   // (12/17 11:51 형: "후보 연습 창을 옆으로 치워버리게") 머리줄 끌기 = 차트 위 아무 데나(위치 저장), 머리줄 더블클릭 = 원래 자리, ▁ = 접기(머리줄만)
   const fo=!!S.cv.fold;b.classList.toggle('fold',fo);
-  let h=`<div class="ch"><span class="cvg">⋮⋮</span><b>후보 연습 · ${CVSET[cvSet()]}${fo&&x?` · ${dd?'고름':'고르는 중'}`:''}</b><button id="cvM" title="${fo?'펼치기':'접기'}">${fo?'▢':'▁'}</button><button id="cvX" title="닫기">✕</button></div>`;
+  let h=`<div class="ch"><span class="cvg">⋮⋮</span><b>후보 연습 · ${CVSET[cvSet()]}${fo&&x?` · ${dd?'고름':'고르는 중'}`:''}</b>${S.cv.sc&&!CV.sy.err&&!fo?`<button id="cvSt" title="기기 합치기 — 연결됨 (눌러서 코드·끄기 보기)" style="opacity:.55">⇄</button>`:''}<button id="cvM" title="${fo?'펼치기':'접기'}">${fo?'▢':'▁'}</button><button id="cvX" title="닫기">✕</button></div>`;
   if(fo){b.innerHTML=h;cvWire(b);return}
   h+=`
     <select id="cvF" style="width:100%">${Object.entries(CVSET).map(([s,nm])=>`<optgroup label="${nm}">${Object.entries(CVF).filter(([k,v])=>v[2]===s).map(([k,v])=>`<option value="${k}" ${S.cv.f===k?'selected':''}>${nm} · ${v[1]}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -3129,8 +3129,8 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
         <textarea id="cvRv" rows="3" maxlength="600" placeholder="예: 추세는 맞았는데 신호봉이 약했다 / 위에 저항을 못 봤다" style="width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #3a3f4b;background:#1b1f27;color:#e9ecf1;padding:5px 7px;font-size:12px;resize:vertical">${esc(dd.rv||'')}</textarea>
         <div class="dim" id="cvRvS">${dd.ra?'저장됨 '+new Date(dd.ra).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'쓰면 바로 저장돼요'}</div></div>`}
   h+=`<div class="row"><button id="cvG">${x?'다음 후보':'후보 시작'}</button></div>${cvStat()}`;
-  {const sc=S.cv.sc,y=CV.sy,ag=y.t?Math.round((Date.now()-y.t)/1000):null;
-   h+=`<div class="dim" style="margin-top:6px;border-top:1px solid #2a2e39;padding-top:5px">기기 합치기: ${sc?`코드 <b style="color:#e9ecf1;user-select:all">${sc}</b> · ${y.busy?'합치는 중…':y.err?`<span style="color:#ff8a80">안 됨 (${esc(y.err)})</span>`:ag!=null?`합침 (${ag<60?ag+'초':Math.round(ag/60)+'분'} 전)`:'아직'}`:'꺼짐 — 탭·폰 기록을 하나로 모으려면 한 기기에서 새 코드, 다른 기기에서 그 코드 넣기'}</div>
+  {const sc=S.cv.sc,y=CV.sy,ag=y.t?Math.round((Date.now()-y.t)/1000):null;   // (12/20 21:06 형: "안 될 때만 … 평소에도 떠 있으면 안 되지") 연결돼 있고 잘 되면 숨김 — 꺼짐·안 됨일 때만 보이고, 평소엔 머리줄 ⇄를 눌러야 펼쳐짐
+   if(!sc||y.err||CV.syOpen)h+=`<div class="dim" style="margin-top:6px;border-top:1px solid #2a2e39;padding-top:5px">기기 합치기: ${sc?`코드 <b style="color:#e9ecf1;user-select:all">${sc}</b> · ${y.busy?'합치는 중…':y.err?`<span style="color:#ff8a80">안 됨 (${esc(y.err)})</span>`:ag!=null?`합침 (${ag<60?ag+'초':Math.round(ag/60)+'분'} 전)`:'아직'}`:'꺼짐 — 탭·폰 기록을 하나로 모으려면 한 기기에서 새 코드, 다른 기기에서 그 코드 넣기'}</div>
    <div class="row" style="margin:4px 0 0">${sc?`<button id="cvSy">지금 합치기</button><button id="cvSo">끄기</button>`:`<button id="cvSn">새 코드</button><button id="cvSi">코드 넣기</button>`}</div>`}
   b.innerHTML=h;
   if($('cvSn'))$('cvSn').onclick=()=>{S.cv.sc=cvCode();save();cvSync()};
@@ -3147,7 +3147,7 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
 function cvPlace(){const b=$('cvb'),f=$('fig');if(!b||b.hidden||b.classList.contains('nar')){if(b){b.style.left=b.style.top='';b.style.right=''}return}
   const q=S.cv.pos;if(!q){b.style.left=b.style.top=b.style.right='';return}
   b.style.right='auto';b.style.left=Math.max(0,q.x*(f.clientWidth-b.offsetWidth))+'px';b.style.top=Math.max(0,q.y*(f.clientHeight-b.offsetHeight))+'px'}
-function cvWire(b){$('cvX').onclick=()=>{CV.open=false;cvPaint();draw()};$('cvM').onclick=()=>{S.cv.fold=S.cv.fold?0:1;save();cvPaint()};
+function cvWire(b){$('cvX').onclick=()=>{CV.open=false;cvPaint();draw()};$('cvM').onclick=()=>{S.cv.fold=S.cv.fold?0:1;save();cvPaint()};if($('cvSt'))$('cvSt').onclick=()=>{CV.syOpen=!CV.syOpen;cvPaint();if(CV.syOpen){const e=$('cvSy');if(e)e.scrollIntoView({block:'nearest'})}};
   const hd=b.querySelector('.ch');
   hd.onpointerdown=e=>{if(e.target.closest('button')||b.classList.contains('nar'))return;e.preventDefault();const f=$('fig'),r=b.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;hd.setPointerCapture(e.pointerId);
     const mv=v=>{const q=f.getBoundingClientRect(),c=(x,n)=>Math.max(0,Math.min(1,x/Math.max(1,n)));S.cv.pos={x:c(v.clientX-q.left-dx,q.width-b.offsetWidth),y:c(v.clientY-q.top-dy,q.height-b.offsetHeight)};cvPlace()};
