@@ -744,7 +744,10 @@ const DI={
   av:'<svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 21c3-8 6-10 9-9s6 2 9-3"/><circle cx="5" cy="21" r="2" fill="currentColor"/><path d="M5 5v12" stroke-dasharray="2 2"/></svg>',
   bell:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12.5V8a4 4 0 0 1 8 0v4.5l1.2 1.5H3.8z"/><path d="M7.5 15.5a1.6 1.6 0 0 0 3 0"/></svg>'
 };
-$('indBtn').onclick=e=>{e.stopPropagation();$('indSet').hidden=true;indMenu()};
+$('indBtn').onclick=e=>{e.stopPropagation();$('indSet').hidden=true;
+  /* (12/20 형: 4시간 칸을 크게 보고 윗줄 「ƒx 지표」를 누르니 가려진 첫 칸(5분) 지표가 뜸) 다른 칸을 크게 보는 중이면 그 칸의 지표 메뉴를 엶 */
+  if(!PANE){let f=null;try{const k=mxK();if(k>0)f=$('figs').querySelector(`iframe[data-k="${k}"]`)}catch(x){}if(f&&f.contentWindow&&f.contentWindow.indMenu){$('indMenu').hidden=true;try{f.contentDocument.getElementById('indSet').hidden=true;f.contentWindow.indMenu();return}catch(x){}}}
+  indMenu()};
 document.addEventListener('pointerdown',e=>{const m=$('indMenu');if(!m.hidden&&!m.contains(e.target)&&e.target.id!=='indBtn')m.hidden=true});
 $('dtG').innerHTML=DI.grip;$('tOn').innerHTML=DI.tl;$('hOn').innerHTML=DI.hl;$('xOn').innerHTML=DI.rc;$('fOn').innerHTML=DI.fb;$('LOn').innerHTML=DI.lg;$('SOn').innerHTML=DI.sh;$('cOn').innerHTML=DI.ch;$('wOn').innerHTML=DI.av;$('rOn').innerHTML=DI.rg;$('bOn').innerHTML=DI.br;$('pOn').innerHTML=DI.pa;
 $('pUndo').innerHTML=DI.undo;$('pNew').innerHTML=DI.add;$('pDel').innerHTML=DI.del;$('pDone').innerHTML=DI.ok;
@@ -1341,7 +1344,7 @@ function drawPanes(li){
 function indMenu(){
   const m=$('indMenu');if(!m.hidden){m.hidden=true;return}
   if(indTab==='tpl'){tplMenu(m);return}
-  m.innerHTML='<div class="imh">지표</div>'+indTabs()+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}${k==='pf'||k==='dc'?' <small style="color:#787b86">BTC · 1분~1시간봉</small>':''}</label>`).join('')+'<button class="imb" id="imFlHelp" style="margin:2px 0 4px">❓ 흐름 지표(포지션 흐름 · 델타·CVD) 설명</button>'
+  m.innerHTML='<div class="imh">지표'+(splitOn()?` <small style="font-weight:400;color:#9598a1">· ${(PANE||0)+1}번 칸 · ${TFL[S.bar]||S.bar}</small>`:'')+'</div>'+indTabs()+Object.keys(INAME).map(k=>`<label class="imr"><input type="checkbox" data-ik="${k}" ${S[IFLAG[k]]!=='0'?'checked':''}> ${INAME[k]}${k==='pf'||k==='dc'?' <small style="color:#787b86">BTC · 1분~1시간봉</small>':''}</label>`).join('')+'<button class="imb" id="imFlHelp" style="margin:2px 0 4px">❓ 흐름 지표(포지션 흐름 · 델타·CVD) 설명</button>'
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
