@@ -4310,7 +4310,8 @@ function patBf(cc,out){const P=BFP,N=cc.length;if(N<P.boN+25)return;const J0=Mat
 /* ---------- 측정 움직임(MM) 기준선 (12/20 형) ----------
    형 (12/20 19:24): "목표로 하는 게 아니라 기준으로 삼고 그 선에서 움직임을 관찰하는 용도. 안 좋으면 바로 정리. 진입하면 켜서 브룩스 기준 측정 이동을 여러 가지 잡아 주면 된다.
                      종류마다 설정에서 넣고 빼게 — 어떤 시기엔 맞고 어떤 시기엔 안 맞는다. 진행 방향만"
-   큰 돌파봉(깃발 지표와 같은 조건: 평소 봉 2배 이상·20봉 중 가장 큼·몸통 50% 이상·꼬리 1/3 이하·종가가 직전 20봉 밖)에서 시작한 돌파 구간마다, 그 진행 방향의 기준선
+   큰 돌파봉(평소 봉 2배 이상·20봉 중 가장 큼·몸통 50% 이상·꼬리 1/2 이하·종가가 직전 20봉 밖)에서 시작한 돌파 구간마다, 그 진행 방향의 기준선
+   (12/20 20:10 형 영상: 15분 칸을 켜도 안 뜸 — 12:00 15분봉이 평소 봉 4배·20봉 밖 마감인데 아래꼬리가 44%라 깃발 지표의 '꼬리 1/3 이하'에 걸려 빠졌음 → 기준선은 꼬리 1/2까지 받음. 깃발 지표는 그대로 1/3)
    · 몸통 (20B-14): 돌파봉 묶음(바로 붙은 같은 방향 추세봉까지, 최대 5봉)의 첫 봉 시가 ~ 마지막 봉 종가 높이를 종가에서 한 번 더
    · 돌파 전체 (20B-19): 같은 묶음의 꼬리까지 포함한 높이를 묶음 끝에서 한 번 더
    · 구간 (20A-5·6·14): 구간 1 = 돌파 시작(첫 큰 돌파봉의 저가·고가) ~ 되돌림 전 극점, 기준선 = 되돌림 끝 + 구간 1 높이. 되돌림이 진행 중이면 같이 움직임
@@ -4325,7 +4326,7 @@ function patBf(cc,out){const P=BFP,N=cc.length;if(N<P.boN+25)return;const J0=Mat
    분할 화면: 켜짐은 칸마다 따로(칸마다 지표 설정) — 계산기의 칸 칩으로 보일 칸을 고름, 단추는 골라 둔 칸을 한꺼번에 켜고 끔 (처음엔 모든 칸)
    기본 꺼짐 — 계산기의 「MM 기준선」 단추나 패턴 설정에서 켬. 패턴 지표를 꺼 둬도 따로 켤 수 있음. 종류별 체크는 계산기 칩·패턴 설정 (기기 연동)
    실측(claude/radar-measured-move-plan.md): 기준선에 닿을 확률은 같은 거리를 아무 봉에서나 잰 것과 같았음 → 닿을 자리를 맞히는 선이 아니라 반응을 볼 자리. 최대 5봉·100봉·0.3배는 Claude가 정한 값 */
-const MMP={maxG:5,keep:100,win:150,merge:.3},MMK=[['B','몸통'],['F','돌파 전체'],['L','구간'],['P','깃발'],['R','범위'],['G','갭']];let mmC={k:'',r:null},mmSig='';
+const MMP={maxG:5,keep:100,win:150,merge:.3,tail:.5},MMK=[['B','몸통'],['F','돌파 전체'],['L','구간'],['P','깃발'],['R','범위'],['G','갭']];let mmC={k:'',r:null},mmSig='';
 function mmOn(){return!!(S.pat&&S.pat.mm==='1')}
 // (12/20 19:50 형 "그걸 선택할 수 있게") 분할 칸마다 따로 켜지는 것을 계산기에서 고름 — 칸 칩을 누르면 그 칸의 기준선이 켜지고 꺼짐. 종류 칩은 모든 칸에 같이
 //   첫 칸이 다른 칸의 지표 설정(S.panes[k-1].ind.pat)에 mm·종류를 적고 시각(iat)을 새로 찍으면, 칸이 storage 이벤트로 받아 감 (칸마다 지표 따로 — 12/20 9927c08 방식 그대로)
@@ -4337,11 +4338,11 @@ function mmSet(k,on){if(k===0){S.pat.mm=on?'1':'0';return}const q=S.panes&&S.pan
   try{const r=(JSON.parse(localStorage.getItem('qtyCalc')||'{}').panes||[])[k-1];if(r&&r.ind&&(r.iat||0)>(q.iat||0)){q.ind=r.ind;q.iat=r.iat}}catch(e){}   // 그 칸이 방금 바꾼 설정을 덮지 않게
   if(!q.ind)q.ind=pikTake();q.ind.pat={...(q.ind.pat||{}),...mmKinds(),mm:on?'1':'0'};q.iat=Date.now()}
 function mmAfter(was){mmC.k='';mmSig='';save();draw();if(mmNeed().length&&!was){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}}
-function mmNeed(){return mmAny()&&TFMS[S.bar]<TFMS['5m']?['5m']:[]}
+function mmNeed(){return mmAny()?[...(TFMS[S.bar]<TFMS['5m']?['5m']:[]),...(TFMS[S.bar]<TFMS[RNG_HTF]?[RNG_HTF]:[])]:[]}   // 15분 상자는 거래범위 지표를 꺼 둔 칸에서도 재야 함
 function mmCalc(cc,BX){const P=BFP,N=cc.length,L=N-1,out=[];if(N<P.boN+25)return out;const J0=Math.max(P.boN+21,N-MMP.win),f=v=>comma(fx(v)),bm=cc[L].t-cc[L-1].t;
   const rg=j=>cc[j].h-cc[j].l,RA=j=>{let a=0;for(let q=j-P.boN;q<j;q++)a+=rg(q);return a/P.boN||1e-9};
   const big=j=>{const x=cc[j],r=rg(j);if(!(r>0)||r<P.boR*RA(j))return 0;let mx=0,hi=-Infinity,lo=Infinity;for(let q=j-P.boN;q<j;q++){mx=Math.max(mx,rg(q));hi=Math.max(hi,cc[q].h);lo=Math.min(lo,cc[q].l)}
-    if(r<mx)return 0;const b=x.c-x.o;if(Math.abs(b)<P.body*r)return 0;if(b>0&&x.h-x.c<=P.tail*r&&x.c>hi)return{g:1,bp:hi};if(b<0&&x.c-x.l<=P.tail*r&&x.c<lo)return{g:-1,bp:lo};return 0};
+    if(r<mx)return 0;const b=x.c-x.o;if(Math.abs(b)<P.body*r)return 0;if(b>0&&x.h-x.c<=MMP.tail*r&&x.c>hi)return{g:1,bp:hi};if(b<0&&x.c-x.l<=MMP.tail*r&&x.c<lo)return{g:-1,bp:lo};return 0};   // 꼬리는 깃발 지표(1/3)보다 느슨하게 1/2
   const Z={};
   for(let j=J0;j<N;j++){const x=cc[j],bo=big(j);
     for(const g of[1,-1]){const z=Z[g];if(!z)continue;const V=g>0?x.h:x.l,O=g>0?x.l:x.h;
@@ -4375,9 +4376,12 @@ function mmCalc(cc,BX){const P=BFP,N=cc.length,L=N-1,out=[];if(N<P.boN+25)return
 function mmCur(f){if(!(f||mmOn())||C.length<62)return null;const end=C[C.length-1].t;let cc;
   if(TFMS[S.bar]<TFMS['5m']){const A=HT['5m'];if(!A||!A.length)return null;let j=A.length;while(j>0&&A[j-1].t+3e5>end)j--;cc=A.slice(Math.max(0,j-400),j)}   // 그 시각까지 마감된 5분봉만
   else cc=C.slice(Math.max(0,C.length-401),-1);
-  if(cc.length<62)return null;let BX=[];try{const X=TFMS[S.bar]<TFMS[RNG_HTF]?rngXCur():null;if(X&&X.h)BX=X.h.map(b=>({t0:b.t0,t1:b.t1,top:b.top,bot:b.bot,nm:'15분'}))}catch(e){}
-  const k=S.inst+'|'+S.bar+'|'+cc[0].t+'|'+cc[cc.length-1].t+'|'+cc.length+'|'+BX.map(b=>b.t0+':'+b.top+':'+b.bot+':'+(b.t1||0)).join(',');
-  if(mmC.k!==k){let r=null;try{r=mmCalc(cc,BX)}catch(e){console.log('측정 움직임 계산 오류',e)}mmC={k,r}}return mmC.r}
+  if(cc.length<62)return null;let BX=[],bk='';
+  try{const A=TFMS[S.bar]<TFMS[RNG_HTF]?HT[RNG_HTF]:null;if(A&&A.length){const bm=TFMS[RNG_HTF];let j=A.length;while(j>0&&A[j-1].t+bm>end)j--;   // 그 시각까지 마감된 15분봉, 15분 상자(drawRngX)와 같은 시작 자리
+      if(j>=62){const g=100*bm,t0=Math.floor(A[j-1].t/g)*g-700*bm;let a=0,b=j;while(a<b){const m=(a+b)>>1;if(A[m].t<t0)a=m+1;else b=m}bk=j+'/'+A[a].t+'/'+A[j-1].t;
+        if(mmC.bk!==bk){const c15=A.slice(a,j);mmC.bx=(rngCalc(c15)||[]).map(q=>({t0:c15[q.s].t,t1:q.done?c15[q.end].t+bm:null,top:q.top,bot:q.bot,nm:'15분'}));mmC.bk=bk}BX=mmC.bx||[]}}}catch(e){}
+  const k=S.inst+'|'+S.bar+'|'+cc[0].t+'|'+cc[cc.length-1].t+'|'+cc.length+'|'+bk;
+  if(mmC.k!==k){let r=null;try{r=mmCalc(cc,BX)}catch(e){console.log('측정 움직임 계산 오류',e)}mmC={...mmC,k,r}}return mmC.r}
 // 지금 보여 줄 기준선: 진행 방향 하나 + 켜 둔 종류만
 function mmList(f){const R=f||(mmOn()&&!HIDE.i)?mmCur(f):null;if(!R||!R.length)return null;   // f: 이 칸은 꺼 뒀어도 계산기 숫자용으로 계산
   const dir=!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):R.reduce((a,z)=>!a||z.tB>a.tB?z:a,null).g,z=R.find(q=>q.g===dir);if(!z)return null;
@@ -4403,7 +4407,8 @@ function mmPaneTog(k){const P=mmPanes(),p=P.find(x=>x.k===k);if(!p)return;const 
   if(p.on&&P.filter(x=>x.on).length===1)for(const x of P)mmSet(x.k,false);   // 마지막 하나를 끄면 전체 끄기 (골라 둔 칸은 기억)
   else{S.mmP=S.mmP||[];for(const x of P)if(S.mmP[x.k]==null)S.mmP[x.k]=x.on?1:0;S.mmP[k]=p.on?0:1;mmSet(k,!p.on)}
   mmAfter(was)}
-function drawMM(){const M=mmList();if(!PANE)mmPaint(M);if(!M)return;
+function drawMM(){const M=mmList();if(!PANE)mmPaint(M);
+  if(!M){if(mmOn()&&!HIDE.i){const t='MM 기준선 켜짐 · 지금은 살아 있는 큰 돌파 없음',pw=plotW();ctx.save();ctx.font='10.5px system-ui';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='#787b86';ctx.globalAlpha=.85;ctx.fillText(t,pw-8,PT()+4);ctx.restore()}return}
   const pw=plotW(),n=C.length-1,xr=Math.min(pw-2,idxToX(n)+barW*3),T0=PT(),B0=PB(),up=M.g>0,col=M.col,sfx=TFMS[S.bar]<TFMS['5m']?' · 5분':'',xs=Math.max(Math.min(idxToX(tToIdx(M.t0)),xr-24),xr-120);
   const G=[];for(const v of M.lv){const q=G[G.length-1];if(q&&Math.abs(v.tg-q[0].tg)<=MMP.merge*M.ra)q.push(v);else G.push([v])}   // 붙은 기준선은 이름표 하나로
   ctx.save();ctx.beginPath();ctx.rect(0,T0,pw-2,B0-T0);ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';let nT=0,nB=0;const PL=[];
