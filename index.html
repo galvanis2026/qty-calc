@@ -1417,7 +1417,11 @@ function openIv(k){   // (12/20 형) 범례 ⋯ → 인터벌 가시성
   const it=(v,t,d)=>`<label class="imr"><input type="radio" name="ivR" value="${v}" ${sel===v?'checked':''}><span>${t}${d?` <small style="color:#787b86">${d}</small>`:''}</span></label>`;
   m.innerHTML=`<div class="imh">${nm} · 인터벌 가시성</div>`+it('ge','현재 인터벌 이상',L+' 이상')+it('le','현재 인터벌 이하',L+' 이하')+it('eq','현재 인터벌만',L+'만')+it('all','모든 인터벌','')
     +`<div style="color:#9598a1;font-size:12px;line-height:1.45;max-width:270px;padding-top:6px">지금 설정: <b style="color:#d1d4dc;font-weight:600">${ivTxt(k)}</b>${cur&&cur.b!==b?' (다른 시간봉에서 정한 것)':''}${PANE?'<br>이 칸에만 적용':''}</div><div class="ibtn"><button id="indCancel">닫기</button></div>`;
-  m.hidden=false;placeMenu(m,'indSet');
+  m.hidden=false;delete S.mPos.ivSet;placeMenu(m,'ivSet');   // 설정 창(indSet)의 기억된 자리를 안 씀 — 늘 누른 범례 옆에
+  try{const L=LEG.find(x=>x.k===k),cr=$('cv').getBoundingClientRect(),r=m.getBoundingClientRect();   // (12/20 형 "바로 옆에 뜨게") ⋯ 단추 오른쪽, 자리가 없으면 범례 줄 바로 아래
+    if(L&&r.width){const mb=(L.b||[]).find(x=>x.kind==='more'),bx=cr.left+(mb?mb.x1:L.x1)+8;let x=bx,y=cr.top+L.y0-6;
+      if(x+r.width>innerWidth-4||innerWidth<560){x=Math.max(4,Math.min(innerWidth-r.width-4,cr.left+L.x0));y=cr.top+L.y1+6}   // 좁은 화면(폰)은 늘 범례 줄 바로 아래 — 오른쪽에 끼면 창이 좁아져 글이 꺾임
+      y=Math.max(4,Math.min(innerHeight-r.height-4,y));m.style.transform='none';m.style.left=x+'px';m.style.top=y+'px'}}catch(e){}
   m.style.pointerEvents='none';setTimeout(()=>{m.style.pointerEvents=''},400);   // 폰: ⋯를 톡한 손가락 자리에 창이 뜨면 뒤따라오는 click이 그 아래 항목을 바로 골라 버림(시험에서 확인) → 잠깐 안 눌리게
   m.querySelectorAll('input[name=ivR]').forEach(el=>el.onchange=()=>{S.iv=S.iv||{};S.iv[k]=el.value==='all'?'all':el.value+':'+S.bar;save();m.hidden=true;legHov=legPin=null;brkRefresh();msg(`${nm} 인터벌 가시성: ${ivTxt(k)}`)});
   $('indCancel').onclick=()=>{m.hidden=true}}
