@@ -90,6 +90,8 @@ html,body{height:100%}
 .tps{display:flex;gap:4px;margin-top:6px}
 .tps button{font:inherit;flex:1;background:#11141a;border:1px solid var(--line);border-radius:8px;padding:3px;text-align:center;font-size:13px;color:var(--dim)}
 .tps b{display:block;color:var(--tp);font-size:14px;font-variant-numeric:tabular-nums}
+.tpm{margin-top:5px;display:flex;flex-direction:column;gap:3px}.tpm .mmb{font:inherit;text-align:left;background:#11141a;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}.tpm .mmb b{color:var(--tp)}.tpm .mmb span{color:var(--dim)}.tpm .n{font-size:11px;color:var(--dim)}.tpm .k{display:flex;flex-wrap:wrap;gap:4px}.tpm .mmk{font:inherit;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim)}.tpm .mmk.on{border-color:#2f5a3e;color:var(--tp);background:#11141a}
+.tprow{display:flex;gap:6px}.tprow .tpt{flex:1;min-width:0;white-space:nowrap}#mmT{border-color:#3a3f4a;color:var(--dim)}#mmT.on{border-color:#2f5a3e;color:var(--tp)}
 .warn{color:var(--warn);font-size:13px;margin-top:6px}
 details{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 summary{color:var(--dim);padding:4px 0}
@@ -375,7 +377,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <button id="rpCut" title="시작할 봉 고르기">봉 고르기</button><button id="rpDay" title="날짜·시간으로 가기" aria-label="날짜·시간으로 가기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg></button>
     <button id="rpB" title="한 봉 뒤로 (←)" aria-label="한 봉 뒤로"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M11 3v10L4 8z"/><path d="M12 3h1.6v10H12z"/></svg></button><button id="rpP" title="재생·멈춤 (스페이스)" aria-label="재생·멈춤"></button><button id="rpF" title="한 봉 앞으로 (→)" aria-label="한 봉 앞으로"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3v10l7-5z"/><path d="M2.4 3H4v10H2.4z"/></svg></button>
     <select id="rpS" title="속도 (1배 = 1초에 한 봉)"><option value="0.5">0.5배</option><option value="1">1배</option><option value="3">3배</option><option value="5">5배</option><option value="10">10배</option></select>
-    <button id="rpCv" title="셋업 후보로 연습 — 반자동 백테스트 (추세 되돌림·돌파 되돌림·범위 양 끝·삼각형·MTR)">후보</button><button id="rpX" title="실시간으로 돌아가기">끝내기</button>
+    <button id="rpCv" title="셋업 후보로 연습 — 반자동 백테스트 (추세 되돌림·돌파 되돌림·범위 양 끝·삼각형·MTR·깃발 리테스트)">후보</button><button id="rpX" title="실시간으로 돌아가기">끝내기</button>
     <div class="rpd" id="rpD" hidden><input type="datetime-local" id="rpI"><button id="rpG">이동</button></div>
   </div>
   <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
@@ -411,10 +413,11 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
       <span class="lbl" id="gFL">수수료</span><span id="gF">—</span>
       <span class="lbl">1:1 순익</span><span id="gP">—</span>
     </div>
-    <button class="tpt" id="tpT">목표가 보기 ▾</button>
+    <div class="tprow"><button class="tpt" id="tpT">목표가 보기 ▾</button><button class="tpt" id="mmT" title="측정 움직임 기준선 — 큰 돌파 뒤 진행 방향의 브룩스 측정 움직임 자리 (관찰용)">MM 기준선 켜기 ▾</button></div>
     <div class="tps" id="tps" hidden>
       <button class="tpb" data-t="t1">1 : 1<b id="t1">—</b></button><button class="tpb" data-t="t15">1.5 : 1<b id="t15">—</b></button><button class="tpb" data-t="t2">2 : 1<b id="t2">—</b></button>
     </div>
+    <div class="tpm" id="tpM" hidden></div>
     <div class="tapnote">진입·손절·수량·목표가 숫자를 누르면 복사돼요</div>
     <div id="warn"></div>
   </div>
@@ -547,9 +550,9 @@ const syId=()=>{const r=crypto.getRandomValues(new Uint32Array(3));return'n'+[..
 const syHash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(a>>>0).toString(36)+(b>>>0).toString(36)};
 const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 봉)·done(이어 그리기)은 기기마다 따로
 const syTxt=l=>JSON.stringify(syBody(l));
-const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
+const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0,'pat.mm':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
-  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','rng.h15','rng.nr','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl','sv.hl'],
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.htf','cnt.adv','rng.bg','rng.h15','rng.nr','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','pat.mmB','pat.mmF','pat.mmL','pat.mmP','pat.mmR','pat.mmG','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl','sv.hl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2,...SYH.map(k=>'iv.'+k.slice(4))];   // iv.* = 인터벌 가시성 (12/20)
 const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
 const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
@@ -673,7 +676,7 @@ const alHtfNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.htf!=='off'?['4H','1H'].filter(
 // (12/19) 상위 시간봉은 10초에 한 번만 새로 받고, 그 사이에는 진행 중인 봉의 종가를 지금 차트 가격으로 맞춤 (예전에는 2초마다 시간봉 수만큼 요청)
 let htAt={},htRun={};
 async function loadHT(full){
-  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed()])],key=S.inst;
+  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed(),...mmNeed()])],key=S.inst;
   if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;htAt={};full=true}
   await Promise.all(need.map(async tf=>{const rk=key+tf;if(htRun[rk])return;const A=HT[tf],now=Date.now();
     if(!full&&A&&A.length&&now-(htAt[tf]||0)<10000){const L=A[A.length-1],z=C[C.length-1];
@@ -828,6 +831,7 @@ function draw(){
     let l=Infinity,h=-Infinity;for(let i=b;i<=e;i++){l=Math.min(l,C[i].l);h=Math.max(h,C[i].h)}
     const rr0=calc();
     for(const v of[entry,stop,showTP&&rr0?rr0.t1:null])if(v!=null&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}
+    {let MR=null;try{MR=e>=C.length-2?mmList():null}catch(_){}if(MR)for(const m of MR.lv){const v=m.tg;if(!m.done&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}}}   // (12/20) 측정 움직임 기준선이 가까우면 화면 안에 들어오게 (진입·손절과 같은 기준)
     {const I=ind();for(const L of[I.vw,...I.em.map(x=>x.v)])if(L)for(let i=b;i<=e;i++){const v=L[i];if(v!=null){l=Math.min(l,v);h=Math.max(h,v)}}}
     const pad=(h-l)*0.1||1;lo=l-pad;hi=h+pad;
   }else{lo=mLo;hi=mHi}
@@ -894,7 +898,7 @@ function draw(){
   try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
   PATLB=[];patTop=null;LBA.clear();try{drawCnt()}catch(e){console.log('카운팅 그리기 오류',e)}dgm('카운팅');try{drawSs()}catch(e){console.log('장 시간 그리기 오류',e)}dgm('장시간');try{drawRngX()}catch(e){console.log('15분 거래범위·좁은 띠 그리기 오류',e)}try{drawRng()}catch(e){console.log('거래범위 그리기 오류',e)}dgm('거래범위');try{drawGap()}catch(e){console.log('갭 그리기 오류',e)}
-  dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}dgm('패턴');
+  dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}try{drawMM()}catch(e){console.log('측정 움직임 그리기 오류',e)}dgm('패턴');
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
   try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');
@@ -1340,7 +1344,7 @@ function indMenu(){
     +'<div class="imh" style="margin-top:10px">브룩스</div><label class="imr"><input type="checkbox" id="imAl" '+(S.alA.on==='1'?'checked':'')+'> 자동선 (지지·저항·추세선)</label>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imRng" '+(S.rng.on==='1'?'checked':'')+'> 거래범위 (박스권)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imRngF" '+(S.rng.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<label class="imr"><input type="checkbox" id="imPat" '+(S.pat.on==='1'?'checked':'')+'> 패턴 (이중·MTR·웻지·후보선·삼각형)</label>'
-    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div style="color:#787b86;margin-top:4px">이름표에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정 · 누른 채 끌면 옮기기, 두 번 누르면 제자리로</div></div>'
+    +'<div id="imPatSub" style="margin:0 0 8px 24px;font-size:12px'+(S.pat.on==='1'?'':';display:none')+'"><div style="display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥'],['mm','mm','측정 움직임 기준선 (MM)']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-ps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-pf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div>'+'<div style="margin:6px 0 2px;color:#9598a1">MM 종류: '+MMK.map(([k,n])=>`<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-mmk="${k}" ${S.pat['mm'+k]!=='0'?'checked':''}> ${n}</label>`).join('')+'</div>'+'<div style="color:#787b86;margin-top:4px">이름표에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정 · 누른 채 끌면 옮기기, 두 번 누르면 제자리로</div></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imGap" '+(S.gap.on==='1'?'checked':'')+'> 돌파·갭 (돌파 감시·갭·MAG)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imGapF" '+(S.gap.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imSs" '+(S.ss.on==='1'?'checked':'')+'> 장 시간 (미국장 초반·중간·후반)</label><label style="display:flex;gap:4px;align-items:center;font-size:12px;color:#787b86"><input type="checkbox" id="imSsF" '+(S.ss.full?'checked':'')+'>안내 항상 펼침</label></div>'
     +'<div class="imr"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imCntOn" '+(S.cnt.side!=='off'?'checked':'')+'> H·L 카운팅</label><select id="imCnt" class="sm2" '+(S.cnt.side==='off'?'disabled':'')+'><option value="both">양방향</option><option value="up">상승 (H만)</option><option value="dn">하락 (L만)</option></select></div>'
@@ -1353,9 +1357,10 @@ function indMenu(){
   $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bRng=false;rngCache.k='';rngXC.k='';save();draw();if(e.target.checked&&rngNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{rngXC.k='';draw()}).catch(()=>{})}};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
   $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bSs=false;ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
   $('imGap').onchange=e=>{S.gap.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bGap=false;gapCache.k='';save();draw()};$('imGapF').onchange=e=>{S.gap.full=e.target.checked;save();draw()};
-  $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bPat=false;$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';save();draw()};
-  m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';save();draw()});
+  $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bPat=false;$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';mmC.k='';save();draw();if(e.target.checked&&mmNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}};
+  m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{const m0=mmNeed().length;S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';mmC.k='';save();draw();if(mmNeed().length&&!m0){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}});
   m.querySelectorAll('[data-pf]').forEach(el=>el.onchange=()=>{S.pat.full[el.dataset.pf]=el.checked;save();draw()});
+  m.querySelectorAll('[data-mmk]').forEach(el=>el.onchange=()=>{S.pat['mm'+el.dataset.mmk]=el.checked?'1':'0';save();draw()});
   const cntSet=v=>{S.cnt.side=v;if(v!=='off')S.cnt.last=v;save();cntCache.k='';paintCnt();draw()};
   $('imCnt').value=S.cnt.side!=='off'?S.cnt.side:(S.cnt.last||'both');
   $('imCntOn').onchange=e=>{$('imCnt').disabled=!e.target.checked;if(e.target.checked)S.hid.bCnt=false;cntSet(e.target.checked?$('imCnt').value:'off')};
@@ -1376,7 +1381,7 @@ function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('좁은 채널 후보 말풍선 <span style="color:#787b86">(급한 추세선 + 작은 되돌림)</span>',`<input type="checkbox" id="bsTc" ${S.alA.tc!=='0'?'checked':''}>`)+row('선 닿음 경고 말풍선 <span style="color:#787b86">(좁게 옴 · 돌파 리테스트 · 채널선 · 추세 쪽 선 · 범위 끝)</span>',sel('bsLt',[['1','모두'],['m','역추세 금지·채널선만'],['0','끔']],S.alA.lt||'1'))+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
   else if(k==='bRng')h=row('15분 거래범위를 5분·1분 차트에도 <span style="color:#787b86">(굵은 상자)</span>',`<input type="checkbox" id="bsRngH" ${S.rng.h15!=='0'?'checked':''}>`)+row('좁은 거래범위 띠 <span style="color:#787b86">(5분 20봉 · 높이 ≤ 평소 봉 3배)</span>',`<input type="checkbox" id="bsRngN" ${S.rng.nr!=='0'?'checked':''}>`)+row('배경색 (끄면 테두리와 가운데 점선만)',`<input type="checkbox" id="bsRngB" ${S.rng.bg!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1;display:block;line-height:1.45;max-width:300px">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙. 15분 상자도 같은 규칙을 15분 마감봉에 돌린 것(5분·3분·1분 차트에 보임).<br>좁은 띠는 레이더에만 있음 — 5분 마감봉으로 계산해 5분·3분·1분 차트에 같은 띠 · 진입 신호 아님 · 알림 없음</div>';
-  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div><div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
+  else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥'],['mm','mm','측정 움직임 기준선 (MM)']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div>'+'<div style="margin:6px 0 2px;color:#9598a1">MM 종류: '+MMK.map(([k,n])=>`<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-mmk="${k}" ${S.pat['mm'+k]!=='0'?'checked':''}> ${n}</label>`).join('')+'</div>'+'<div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 감시 (거래범위·채널선·삼각형·넥라인을 추세봉으로 넘으면 실패·유지 판정)',`<input type="checkbox" id="bsGbw" ${S.gap.bw==='1'?'checked':''}>`)+row('└ 추세선 이탈·수평 띠 돌파도 (잦음 — 강한 돌파봉만)',`<input type="checkbox" id="bsGbwx" ${S.gap.bwx==='1'?'checked':''}>`)+row('돌파 갭 (돌파 지점–되돌림, 몸통 갭·큰 돌파봉의 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('└ MAG 설명 펼침 (끄면 MAG 이름표만 — 설명이 늘 같아서)',`<input type="checkbox" id="bsGmagT" ${S.gap.magT!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">갭은 파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내<br>돌파 감시는 레이더에만 있음 — 자동선·패턴의 선은 그 지표가 켜져 있을 때만 봄(거래범위는 꺼져 있어도 봄). 판정 뒤 몇 봉(실패 4·유지 6·중립 2) 지나면 사라짐 · 알림 없음</div>';
   else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
   else h=row('세는 방향',sel('bsCnt',[['both','양방향'],['up','상승 (H만)'],['dn','하락 (L만)']],S.cnt.side))+row('맥락 판정 말풍선 (H1 자리 · H2 기다리기 · 찾지 말 것 + 신호봉 강도)',`<input type="checkbox" id="bsCntA" ${S.cnt.adv!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsCntF" ${S.cnt.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">번호는 파인스크립트 \'브룩스 카운팅\' 6판과 같은 규칙. 맥락 판정은 레이더에만 있음 — 신호봉 모양을 갖춘 후보(H1? 등)와, 기다릴 자리에서 번호가 발동했을 때만 뜸 · 진입 신호 아님 · 알림 없음</div>';
@@ -1385,7 +1390,7 @@ function openBrk(k){
   const v=id=>$(id)&&$(id).value;
   const apply=()=>{if(k==='bAl'){S.alA.hz=v('bsHz');S.alA.hzT=Math.max(0.05,Math.min(3,+v('bsHzT')||0.35));S.alA.hzA=Math.max(0,Math.min(95,Math.round(+v('bsHzA'))));$('bsHzAv').textContent=S.alA.hzA;$('bsHzT').disabled=$('bsHzA').disabled=S.alA.hz==='dash';{const hv=v('bsHtf');if(hv!==S.alA.htf){S.alA.htf=hv;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{alCache.k='';draw()})}}S.alA.lb=v('bsLb');S.alA.weak=$('bsWk').checked?'1':'0';S.alA.tc=$('bsTc').checked?'1':'0';S.alA.lt=v('bsLt');S.alA.tgt=v('bsTgt')}
     else if(k==='bRng'){S.rng.full=$('bsRngF').checked;S.rng.bg=$('bsRngB').checked?'1':'0';const h=$('bsRngH').checked?'1':'0',n=$('bsRngN').checked?'1':'0';if(h!==S.rng.h15||n!==S.rng.nr){S.rng.h15=h;S.rng.nr=n;if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{rngXC.k='';draw()}).catch(()=>{})}}
-    else if(k==='bPat'){m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked)}
+    else if(k==='bPat'){const m0=mmNeed().length;m.querySelectorAll('[data-bps]').forEach(el=>S.pat[el.dataset.bps]=el.checked?'1':'0');m.querySelectorAll('[data-bpf]').forEach(el=>S.pat.full[el.dataset.bpf]=el.checked);m.querySelectorAll('[data-mmk]').forEach(el=>S.pat['mm'+el.dataset.mmk]=el.checked?'1':'0');mmC.k='';if(mmNeed().length&&!m0){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}}
     else if(k==='bGap'){S.gap.bw=$('bsGbw').checked?'1':'0';S.gap.bwx=$('bsGbwx').checked?'1':'0';S.gap.bp=$('bsGbp').checked?'1':'0';S.gap.mic=$('bsGmic').checked?'1':'0';S.gap.mag=$('bsGmag').checked?'1':'0';S.gap.magT=$('bsGmagT').checked?'1':'0';S.gap.full=$('bsGapF').checked}
     else if(k==='bSs')S.ss.full=$('bsSsF').checked;
     else{S.cnt.side=v('bsCnt');S.cnt.last=S.cnt.side;S.cnt.adv=$('bsCntA').checked?'1':'0';S.cnt.full=$('bsCntF').checked}
@@ -2528,6 +2533,7 @@ $('pIn').addEventListener('keydown',e=>{if(e.key==='Enter')pick(norm($('pIn').va
 
 
 /* ---------- 목표가 · 확대 · 크기 조절 ---------- */
+$('mmT').onclick=()=>mmToggle();
 $('tpT').onclick=()=>{showTP=!showTP;$('tps').hidden=!showTP;$('tpT').textContent=showTP?'목표가 숨기기 ▴':'목표가 보기 ▾';draw()};
 const zoom=f=>{barW=Math.min(30,Math.max(2,barW*f));draw()};
 $('zI').onclick=()=>zoom(1.25);$('zO').onclick=()=>zoom(0.8);
@@ -2811,7 +2817,7 @@ async function rpWin(id,bar,from,to){
   return[...m.values()].sort((a,b)=>a.t-b.t)}
 // 보이는 마지막 봉을 화면 x 자리에 놓는 off 값 (왼쪽 30%보다 왼쪽에서는 시작 안 함)
 const rpOffAt=x=>clampOff(1-(plotW()-barW/2-Math.max(plotW()*.3,Math.min(plotW()-barW/2-barW*3,x)))/barW);
-const rpHT=()=>[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed()])];
+const rpHT=()=>[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed(),...mmNeed()])];
 async function rpLoad(T,x){
   const tok=++rpTok,id=S.inst,bar=S.bar,bm=TFMS[bar],tfs=rpHT();T=Math.min(T,Date.now());
   const from=Math.floor(T/bm)*bm-(RPW+RPB)*bm,to=Math.floor(T/bm)*bm+RPB*bm;
@@ -2927,6 +2933,7 @@ $('rpX').onclick=()=>{$('rpX').blur();rpEnd()};
    (12/18 형 "그래, 오푸스로") 돌파 되돌림 후보 묶음 추가 — 백테스트 2(claude/backtest-breakout-pullback-1217.md)의 H1~H4·L1~L4 6,353곳 (bt/cand-bo-pb.json, 손절 = 스파이크 시작점 너머, 결과는 카드 1번 관리 규칙 기준).
    셋업(set)마다 파일을 따로, 묶음을 고를 때 받음. 판단 기록 키는 돌파 되돌림만 'bo' 접두어 — 추세 되돌림 기록은 그대로
    (12/18 형 "진행해") 범위 양 끝(re)·삼각형(tr)·MTR(mt, 크트키·AR박스 포함) 묶음 추가 — 백테스트 3·4(claude/backtest-range-edges-1218.md · claude/backtest-mtr-1218.md) 자리. r1·r2 = 1R·2R 고정 목표, 수수료 왕복 0.07% 후.
+   (12/20 형) 깃발 리테스트(fl) 묶음 추가 — 거래범위·추세선 돌파 뒤 깃발이 그 선을 리테스트한 자리 817곳 (bt/cand-flag-rt.json, 진입 = 다음 봉 시가, 손절 = 깃발 저점 너머, 0.07%)
    카드 관리·크트키 EMA 정리 결과는 '왜 후보였나'에 따로. why(w)는 셋업마다 다른 배열 — 상자·삼각형 변·극점·박스 같은 차트 표시용 값(봉 수는 진입봉 기준) */
 let CV={d:null,ds:{},ld:{},cur:null,open:false,rs:[],nt:'',pk:{sp:null,tg:null,mode:null}};S.cv={f:'n',d:{},...(S.cv||{})};
 // (12/17 형: "종류별로 쭉 봐야 패턴이 머리에 남는다, 시간이 지나 기억이 희미해지면 섞어서 종합 판단 연습") → 종류별 연습(종류를 미리 보여 줌) + 섞어서 시험(고른 뒤에 공개). 판단 기록은 둘이 따로
@@ -2934,10 +2941,11 @@ const CVF={n:['p','종류별 · 좁음 (롱 H1·H2 / 숏 L1·L2)','tp'],m2:['p',
   bg:['p','종류별 · 갭형 H1·L1 (되돌림이 돌파 지점에 안 닿음)','bo'],bs:['p','종류별 · 계단형 H1·L1 (되돌림이 돌파 지점과 겹침)','bo'],b2:['p','종류별 · H2~H4·L2~L4','bo'],bcard:['b','섞어서 시험 · 강한 돌파 (15D-9 조건)','bo'],ball:['b','섞어서 시험 · 전체 (H1~H4·L1~L4)','bo'],
   re1:['p','종류별 · 끝에서 반전 — 첫 신호','re'],re2:['p','종류별 · 끝에서 반전 — 두 번째 신호','re'],rfa:['p','종류별 · 돌파 실패 — 꼬리만 밖','re'],rfc:['p','종류별 · 돌파 실패 — 종가가 밖에 나갔다 복귀','re'],rcard:['b','섞어서 시험 · 카드 자리','re'],rall:['b','섞어서 시험 · 전체','re'],
   ta:['p','종류별 · 돌파 성공 → 리테스트','tr'],tb:['p','종류별 · 돌파 실패 → 반대','tr'],ti:['p','종류별 · 삼각형 안 변에서 (특칙 자리 포함)','tr'],tall:['b','섞어서 시험 · 전체','tr'],
-  ml:['p','종류별 · 기본 MTR — LL·DB (숏 HH·DT)','mt'],mh:['p','종류별 · 기본 MTR — HL (숏 LH)','mt'],mk:['p','종류별 · 특칙 A 크트키','mt'],ma:['p','종류별 · 특칙 B AR박스','mt'],mx:['b','섞어서 시험 · MTR과 추세선 돌파 없는 자리','mt'],mall:['b','섞어서 시험 · 전체','mt']},
+  ml:['p','종류별 · 기본 MTR — LL·DB (숏 HH·DT)','mt'],mh:['p','종류별 · 기본 MTR — HL (숏 LH)','mt'],mk:['p','종류별 · 특칙 A 크트키','mt'],ma:['p','종류별 · 특칙 B AR박스','mt'],mx:['b','섞어서 시험 · MTR과 추세선 돌파 없는 자리','mt'],mall:['b','섞어서 시험 · 전체','mt'],
+  fq:['p','종류별 · 거래범위 돌파 → 상자 끝 리테스트','fl'],ft:['p','종류별 · 추세선 돌파 → 추세선 리테스트','fl'],fw:['b','섞어서 시험 · 손절폭 0.28% 이상 (계산기 경고 없는 자리)','fl'],fall:['b','섞어서 시험 · 전체','fl']},
   CVST={n:'좁음',m:'보통',w:'넓음',o:'기타',g:'갭형',s:'계단형',e1:'끝에서 반전 · 첫 신호',e2:'끝에서 반전 · 두 번째 신호',fa:'돌파 실패 · 꼬리만 밖',fb:'돌파 실패 · 종가 1봉 밖',fc:'돌파 실패 · 종가 2~4봉 밖',
-    ta:'삼각형 돌파 성공 → 리테스트',tb:'삼각형 돌파 실패 → 반대',ti:'삼각형 안 · 변에서 반전',tn:'좁은 삼각형 · 추세 방향 돌파 바로',ml:'MTR · LL',md:'MTR · DB',mh:'MTR · HL',mx:'추세선 돌파 없음 · 극점 양봉',kt:'크트키',ab:'AR박스 · 진입 b 중단 돌파',aa:'AR박스 · 진입 a 하단 리테스트'},
-  CVSET={tp:'추세 되돌림',bo:'돌파 되돌림',re:'범위 양 끝',tr:'삼각형',mt:'MTR'},CVFILE={tp:'bt/cand-trend-pb.json?v=3',bo:'bt/cand-bo-pb.json?v=1',re:'bt/cand-range.json?v=1',tr:'bt/cand-tri.json?v=1',mt:'bt/cand-mtr.json?v=1'};
+    ta:'삼각형 돌파 성공 → 리테스트',tb:'삼각형 돌파 실패 → 반대',ti:'삼각형 안 · 변에서 반전',tn:'좁은 삼각형 · 추세 방향 돌파 바로',ml:'MTR · LL',md:'MTR · DB',mh:'MTR · HL',mx:'추세선 돌파 없음 · 극점 양봉',kt:'크트키',ab:'AR박스 · 진입 b 중단 돌파',aa:'AR박스 · 진입 a 하단 리테스트',qr:'거래범위 돌파 → 상자 끝 리테스트 깃발',ql:'추세선 돌파 → 추세선 리테스트 깃발',qx:'거래범위·추세선 돌파 → 리테스트 깃발'},
+  CVSET={tp:'추세 되돌림',bo:'돌파 되돌림',re:'범위 양 끝',tr:'삼각형',mt:'MTR',fl:'깃발 리테스트'},CVFILE={tp:'bt/cand-trend-pb.json?v=3',bo:'bt/cand-bo-pb.json?v=1',re:'bt/cand-range.json?v=1',tr:'bt/cand-tri.json?v=1',mt:'bt/cand-mtr.json?v=1',fl:'bt/cand-flag-rt.json?v=1'};
 if(!CVF[S.cv.f])S.cv.f='n';for(const k of Object.keys(S.cv.d))if(!k.includes('|')){S.cv.d['b|'+k]=S.cv.d[k];delete S.cv.d[k]}
 const cvG=()=>CVF[S.cv.f][0],cvSet=()=>CVF[S.cv.f][2],cvKey=x=>cvG()+'|'+x.k,cvNm=x=>{let t=CVST[x.st]||x.st;if(!x.up)t=t.replace('LL','HH').replace('DB','DT').replace('HL','LH').replace('하단','상단');return t},
   cvSt=x=>x.set==='tp'||x.set==='bo'?`${x.up?'H':'L'}${x.H} · ${CVST[x.st]}${x.g20?' · 20 갭 바':''}${x.set==='bo'&&x.card?' · 강한 돌파':''}`:`${x.up?'롱':'숏'} · ${cvNm(x)}${x.card?' · 카드 자리':''}`;
@@ -2948,6 +2956,7 @@ const cvIn=x=>{const f=S.cv.f,g=CVF[f];if(!g||x.set!==g[2])return false;
   if(g[2]==='re')return f==='rall'||(f==='rcard'?x.card:f==='re1'?x.st==='e1':f==='re2'?x.st==='e2':f==='rfa'?x.st==='fa':f==='rfc'?x.st==='fb'||x.st==='fc':false);
   if(g[2]==='tr')return f==='tall'||(f==='ta'?x.st==='ta':f==='tb'?x.st==='tb':f==='ti'?x.st==='ti'||x.st==='tn':false);
   if(g[2]==='mt')return f==='mall'||(f==='ml'?x.st==='ml'||x.st==='md':f==='mh'?x.st==='mh':f==='mk'?x.st==='kt':f==='ma'?x.st==='ab'||x.st==='aa':f==='mx'?/^m[ldhx]$/.test(x.st):false);
+  if(g[2]==='fl')return f==='fall'||(f==='fw'?x.rp>=.28:f==='fq'?x.st==='qr'||x.st==='qx':f==='ft'?x.st==='ql'||x.st==='qx':false);
   if(g[2]==='bo')return f==='ball'||(f==='bcard'?x.card:f==='bg'?x.st==='g'&&x.H===1:f==='bs'?x.st==='s'&&x.H===1:f==='b2'?x.H>=2:false);
   return f==='all'||(f==='card'?x.card:f==='n'?x.st==='n':f==='m2'?x.st==='m'&&x.H===2:f==='g20'?x.st==='m'&&x.g20:f==='mo'?x.st==='m'&&x.H!==2:f==='w'?x.st==='w':false)};
 async function cvNext(){
@@ -2960,8 +2969,9 @@ async function cvNext(){
 const CVRS=[['p','강한 추세'],['p','강한 신호봉'],['p','이평선 지지'],['p','20 갭 바'],['p','두 번째 시도'],['m','신호봉 약함'],['m','겹침 많음'],['m','추세 약함'],['m','목표 앞 막힘'],['m','손절 좁음'],['m','클라이맥스 뒤']];
 const CVRS_BO=[['p','강한 돌파'],['p','후속 봉 있음'],['p','첫 되돌림 짧음'],['p','돌파 지점 안 닿음'],['p','강한 신호봉'],['m','돌파 약함'],['m','후속 없음'],['m','되돌림 깊음·김'],['m','겹침 많음 (계단형)'],['m','클라이맥스 뒤'],['m','목표 앞 막힘'],['m','거래범위 안']],CVRS_RE=[['p','1/3 안 깊이'],['p','두 번째 신호'],['p','강한 반전 봉'],['p','돌파 실패 확인'],['p','반대편까지 여유'],['m','범위 중간'],['m','끝으로 강하게 옴'],['m','신호봉 약함'],['m','돌파 강함·후속'],['m','손절 좁음'],['m','추세로 바뀌는 중']],
   CVRS_TR=[['p','돌파 강함·후속'],['p','리테스트 확인'],['p','돌파 실패 확인'],['p','추세 중간 깃발'],['p','강한 신호봉'],['m','아직 안쪽'],['m','MTR 부근'],['m','최종 깃발 의심'],['m','앞이 막힘'],['m','신호봉 약함'],['m','모양 나쁨']],
+  CVRS_FL=[['p','의미 있는 선'],['p','강한 돌파·후속'],['p','리테스트 정확'],['p','갭 유지'],['p','강한 신호봉'],['p','MM 기준선까지 여유'],['m','선이 약함'],['m','돌파 약함'],['m','되돌림 깊음·김'],['m','거래범위 안'],['m','손절 좁음'],['m','클라이맥스 뒤'],['m','목표 앞 막힘']],
   CVRS_MT=[['p','추세선 돌파'],['p','재시험 33%+'],['p','LL·DB 재시험'],['p','두 번째 신호'],['p','클라이맥스 거래량'],['p','강한 신호봉'],['m','추세선 돌파 없음'],['m','좁은 채널로 옴'],['m','신호봉 약함'],['m','연속 클라이맥스'],['m','목표 앞 막힘'],['m','V자 기대']],
-  cvRS=()=>({bo:CVRS_BO,re:CVRS_RE,tr:CVRS_TR,mt:CVRS_MT})[cvSet()]||CVRS;
+  cvRS=()=>({bo:CVRS_BO,re:CVRS_RE,tr:CVRS_TR,mt:CVRS_MT,fl:CVRS_FL})[cvSet()]||CVRS;
 const cvWhy=()=>CV.rs.length>0||CV.nt.trim().length>0;
 // (12/17 12:00 형 "그래") 결과마다 어떻게 끝났는지 + 재생 때 차트에 끝난 자리 표시
 const CVK={t:'목표 도달',s:'손절',x:'시간 초과 종가',v:'근거 소멸 종가',m:'4시간 보유 끝 종가',h:'8시간 보유 끝 종가'},cvEx=(x,q)=>{if(!q)return'';const d=new Date(q.t),nb=Math.round((q.t-x.t)/3e5);return ` <span class="dim">(${CVK[q.k]} · ${nb?`진입 ${nb}봉 뒤 `:'진입봉 '}${pad2(d.getHours())}:${pad2(d.getMinutes())})</span>`};
@@ -3018,7 +3028,16 @@ function cvWhyMt(x){const w=x.w;if(!w)return'';const u=x.up,lo=u?'저':'고',hi=
     ③ ${st==='ab'?`진입 b — 하단 테스트(${u?'아래':'위'}쪽 1/3, 0 안 깸) 뒤 중심선·EMA ${u?'위':'아래'} 마감 ${u?'양봉':'음봉'} → 다음 봉 시가`:`진입 a — 0 근처 테스트${spring?' · 스프링(0 너머 꼬리 뒤 복귀)':''}에서 강한 ${u?'양봉':'음봉'} 너머`}<br>
     · 손절 = 테스트 ${lo}점 ${comma(tlo)} 너머 · 카드 관리대로(1에서 절반 → 본전, 2차 박스 높이 MM) ${cvRn(rc)} · 1까지 전량 ${cvRn(t1)}<br>
     <span style="opacity:.8">카드 5번 특칙 B를 숫자로 옮긴 규칙 · 13개월 기계 결과 진입 b 카드 관리 −0.07R (추세선 돌파 O 19건 +0.07R) · 진입 a −0.4R · 진입 신호 아님</span>`)}
-function cvWhy2(x){if(x.set==='bo')return cvWhyBo(x);if(x.set==='re')return cvWhyRe(x);if(x.set==='tr')return cvWhyTr(x);if(x.set==='mt')return cvWhyMt(x);const w=x.w;if(!w)return'';const [pb,dp,tch,emd,nab,cp,rab,leg]=w,u=x.up,HL=(u?'H':'L')+x.H,f=v=>(+v).toFixed(2).replace(/\.?0+$/,'');
+// (12/20 형 "거래범위나 추세선을 돌파하고 깃발로 내려와 리테스트할 때만 들어가서 측정 이동을 목표로") 깃발 리테스트 묶음 — claude/radar-measured-move-plan.md
+function cvWhyFl(x){const w=x.w;if(!w)return'';const u=x.up,[tf,rl,rd,rh,tv,td,stp,st,top,lo,mL,mB,mR,nb,pb,yl,rL,rB,rR]=w,D=u?'저점':'고점',f=v=>(+v).toFixed(2).replace(/\.?0+$/,''),rk=Math.abs(x.e-x.sp),rr=t=>t==null||(u?t<=x.e:t>=x.e)?'이미 지남':'1 : '+(Math.abs(t-x.e)/rk).toFixed(1);
+  const far=d=>d<=.25?(d<0?`선을 ${f(-d)}배 넘어갔다 옴`:'닿음'):`평소 봉 ${f(d)}배 ${u?'위':'아래'}`;
+  return cvBox(`① 큰 ${u?'상승':'하락'} 돌파봉 묶음 ${nb}봉 — 시작 ${comma(st)} · 깃대 ${u?'꼭대기':'바닥'} ${comma(top)}${yl?' · 거래량 노란 선 넘음':''} (레이더 '돌파 뒤 깃발'과 같은 조건)<br>
+    ② 넘은 선 — ${rl!=null?`${tf}분 거래범위 ${u?'위':'아래'} 끝 ${comma(rl)} (상자 높이 ${comma(rh)})`:''}${rl!=null&&tv!=null?' · ':''}${tv!=null?`${stp?'급한 ':''}추세선 (진입 봉 자리 ${comma(tv)})`:''}<br>
+    ③ ${x.H}번째 깃발 — 되돌림 ${pb}봉 · 깃발 ${D} ${comma(lo)} · 리테스트: ${rl!=null?'상자 끝 '+far(rd):''}${rl!=null&&tv!=null?' · ':''}${tv!=null?'추세선 '+far(td):''}<br>
+    ④ 깃발 선을 ${u?'양봉':'음봉'} 종가로 넘음 → 다음 봉 시가 진입 · 손절 = 깃발 ${D} 너머 · 위험 ${x.rp.toFixed(2)}%${x.rp<.28?' — <b>계산기 ⚠️ 자리 (손절폭 0.28% 미만)</b>':''}<br>
+    · 측정 움직임 기준선: 구간 ${comma(mL)} (${rr(mL)}) ${rL!=null?cvRn(rL):''}${mB!=null?` · 몸통 ${comma(mB)} (${rr(mB)}) ${rB!=null?cvRn(rB):''}`:''}${mR!=null?` · 범위 ${comma(mR)} (${rr(mR)}) ${rR!=null?cvRn(rR):''}`:''} <span style="opacity:.8">— 거기서 전량 정리했다면 수수료 후</span><br>
+    <span style="opacity:.8">형 조건(선 돌파 + 리테스트 깃발)을 숫자로 옮긴 규칙 — 선은 자동선·상자라 형 눈보다 느슨함 · 13개월 기계 결과 수수료 후 1R −0.31R · 2R −0.32R (손절폭 0.28% 이상만 −0.11R · −0.15R), 승률은 같은 거리를 아무 봉에서나 잰 것과 같음 · 진입 신호 아님</span>`)}
+function cvWhy2(x){if(x.set==='fl')return cvWhyFl(x);if(x.set==='bo')return cvWhyBo(x);if(x.set==='re')return cvWhyRe(x);if(x.set==='tr')return cvWhyTr(x);if(x.set==='mt')return cvWhyMt(x);const w=x.w;if(!w)return'';const [pb,dp,tch,emd,nab,cp,rab,leg]=w,u=x.up,HL=(u?'H':'L')+x.H,f=v=>(+v).toFixed(2).replace(/\.?0+$/,'');
   const st=x.st==='n'?`좁음 — 되돌림 ${pb}봉(1~3봉) · 깊이 평소 봉 ${f(dp)}배(2배 미만) · EMA 안 닿음 → 손절은 레그 ${u?'저점 아래':'고점 위'}, 3봉 안에 안 가면 정리`
     :x.st==='m'?`보통 — 되돌림 ${pb}봉 동안 EMA에 닿음 → 손절은 되돌림 ${u?'저점 아래':'고점 위'}, 10봉 안에 안 가면 정리${x.g20?` · 20 갭 바 = EMA에 닿기 전 20봉이 모두 EMA ${u?'위':'아래'}`:''}`
     :x.st==='w'?`넓음 — 되돌림 ${pb}봉(8봉 이상) · 깊이 ${f(dp)}배(2.5배 이상) · 진입가가 레그의 ${u?'아래':'위'}쪽 절반 → 손절은 되돌림 ${u?'저점':'고점'}`
@@ -3097,7 +3116,7 @@ function cvPaint(){const b=$('cvb');if(!b)return;const show=CV.open&&(RP||rpPick
      <div style="height:5px;background:#2a2e39;border-radius:3px;overflow:hidden"><div style="height:100%;width:${pc}%;background:#f5a623"></div></div>
      <div class="dim" style="margin-top:2px">${nDone}개 풀었음 · 남은 ${nTot-nDone}개 (${pc}%) · 전체로는 종류별 ${allP}개 · 시험 ${allB}개</div>`}
   if(x){const d=new Date(x.t-3e5);
-    h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (${x.st==='kt'||x.st==='ab'?'다음 봉 시가':'신호봉 '+(x.up?'고점 위':'저점 아래')}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
+    h+=`<div class="res"><b style="color:${x.up?'#4cc38a':'#ff6b6b'}">${x.up?'롱':'숏'} 후보</b> · 신호봉 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}<br>진입 ${comma(x.e)} (${x.st==='kt'||x.st==='ab'||x.set==='fl'?'다음 봉 시가':'신호봉 '+(x.up?'고점 위':'저점 아래')}) · 손절 ${comma(x.sp)} · 위험 ${x.rp.toFixed(2)}%${pr?`<br>자리: <b>${cvSt(x)}</b>`:''}</div>`;
     if(!dd){const w=cvWhy()?'':'class-dim';h+=`<div class="dim" id="cvH" style="margin-top:4px">① 이유 먼저 (칩이나 한 줄) → ② 손절 → ③ 목표 → 들어감</div><div class="cps">${cvRS().map(([c,t],i)=>`<button class="${c}${CV.rs.includes(t)?' on':''}" data-i="${i}">${t}</button>`).join('')}</div><input class="nt" id="cvT" maxlength="120" placeholder="한 줄 이유 (선택)" value="${esc(CV.nt)}">
       ${cvPkHtml(x)}<div class="row"><button class="go${w||!cvPkOk(x).ok?' off':''}" id="cvC" title="정한 손절·목표로 들어감">들어감</button><button class="no${w?' off':''}" id="cvN">안 들어감</button></div><div class="dim">목표는 결과 보기 전에 · 4시간 안에 손절·목표 둘 다 안 닿으면 4시간 끝 종가</div>`}
     else h+=`<div class="res">형 판단: <b>${!dd.e?'안 들어감':dd.m==='c'?'들어감 · 내 손절·목표':dd.m==='s'?'들어감 · 스캘핑':dd.m==='w'?'들어감 · 스윙':'들어감'}</b>${cvRes(x,dd)!=null?` → <b style="color:${cvRes(x,dd)>0?'#4cc38a':'#ff6b6b'}">${fr(cvRes(x,dd))}</b>`:''}<br>${dd.m==='c'?`손절 ${comma(dd.sp)} · 목표 ${comma(dd.tg)} (1 : ${(+dd.rr).toFixed(1)}) · 수수료 ${(+dd.fee).toFixed(2)}R 포함${cvEx(x,{t:dd.xt,k:dd.k})}<br>이 손절로는 손절 맞기 전 4시간 안에 최대 <b>+${(+dd.mx).toFixed(1)}R</b>까지 감<br>`:''}${dd.r||dd.n?`이유: ${esc([...(dd.r||[]),...(dd.n?[dd.n]:[])].join(' · '))}<br>`:''}${pr?'':`자리: ${cvSt(x)}<br>`}${dd.m==='c'?`<span class="dim">참고: 규칙 손절 ${comma(x.sp)}로 고정 목표였다면</span>`:dd.e?'규칙대로 했다면':'<b>들어갔다면</b> (놓친 것 + · 피한 것 −)'} 수수료 후<br>· 1R 목표 <b>${fr(x.r1)}</b>${cvEx(x,x.x1)}<br>· 2R 목표 <b>${fr(x.r2)}</b>${cvEx(x,x.x2)}<br><span class="dim">재생(▶)으로 뒷부분을 확인하세요</span>${cvWhy2(x)}</div>
@@ -3144,6 +3163,7 @@ function cvDraw(){const x=CV.cur;if(!x||!RP||!CV.open)return;const i=tToIdx(x.t-
     ctx.restore()}
   const dd=S.cv.d[cvKey(x)];
   if(x.set==='bo'&&x.w&&(cvG()==='p'||dd)){const p=x.w[5],y=Math.round(pToY(p))+.5,c='#9598a1';ctx.save();ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText('돌파 지점 '+comma(p),Math.min(pw-120,x0+barW*2),y+(x.up?10:-10));ctx.restore()}
+  if(x.set==='fl'&&x.w&&x.w[1]!=null&&(cvG()==='p'||dd)){const p=x.w[1],y=Math.round(pToY(p))+.5,c='#9598a1';ctx.save();ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText('넘은 상자 끝 '+comma(p)+' ('+x.w[0]+'분)',Math.min(pw-150,x0+barW*2),y+(x.up?10:-10));ctx.restore()}
   if((x.set==='re'||x.set==='tr'||x.set==='mt')&&x.w&&(cvG()==='p'||dd))cvCtx(x,i,pw);
   if(dd&&dd.m!=='c'){const rk=Math.abs(x.e-x.sp),sg=x.up?1:-1;ctx.lineWidth=1;
     for(const[m,c]of[[1,'#4cc38a'],[2,'#2fa36b']]){const p=x.e+sg*m*rk,y=Math.round(pToY(p))+.5;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.fillStyle=c;ctx.fillText(`${m}R 목표 `+comma(+p.toFixed(1)),Math.min(pw-110,x0+barW*2),y-8)}
@@ -3983,7 +4003,7 @@ function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')retur
    이름표: 평소에는 짧은 말풍선, 마우스를 대거나(PC) 누르면(폰) 전체 안내. 누르면 고정, 한 번 더 누르면 풀림. 종류별 '항상 펼치기' */
 const PATP={sdMin:5,sdMax:9,sdTol:.5,sdPB:1.5,sdLegN:20,sdLeg:4,sdLegB:10,sdRecent:20,lookN:300,pvN:3,pvW:12,pvP:2.5,tolT:.25,dtTol:1,dtGap:10,dtMax:100,wgGap:5,wgSpan:150,wgP:2,recentW:200,wgRise:2,boR:2,boX:4,boM:3,boV:1,spR:3,mtrPB:.33,mtrOv:5,tstAge:3,recentN:60,trFlat:1,trFlatH:1/6,trTiltH:1/4,trP:2,trMin:20,trExt:20,tstN:8,candN:60,candExt:20};
 const PATC={top:'#ec6fa0',bot:'#26c6da',tri:'#f0b90b'};
-S.pat={on:'0',dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1',full:{},...(S.pat||{})};S.pat.full={db:false,sdt:false,mtr:false,wg:false,tri:false,wc:false,ff:false,bf:false,...(S.pat.full||{})};
+S.pat={on:'0',dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1',mm:'0',mmB:'1',mmF:'1',mmL:'1',mmP:'1',mmR:'1',mmG:'1',full:{},...(S.pat||{})};S.pat.full={db:false,sdt:false,mtr:false,wg:false,tri:false,wc:false,ff:false,bf:false,mm:false,...(S.pat.full||{})};   // mm: 측정 움직임 기준선(기본 꺼짐) · mmB~mmG: 종류별 (12/20 형)
 let patCache={k:'',r:null},patHov=null,PATLB=[];const patPin=new Set();
 function patCalc(cc){
   const P=PATP,N=cc.length,n0=Math.min(P.lookN,N);if(n0<42)return null;
@@ -4285,6 +4305,98 @@ function patBf(cc,out){const P=BFP,N=cc.length;if(N<P.boN+25)return;const J0=Mat
     out.B.push({i:mi,p:V(T)+c.lm*(mi-T),short:live?nm+stS+wn:nm+stS,full:full.join('\n'),cat:'bf',col,sty:up?'above':'below',key,nudge:true,tiny:true,a:live?1:.7});
     // (12/19 형 "미세 이중바닥이 안 떠") 깃발 이름표 안의 작은 글씨로는 안 보임 → 두 저점 바로 아래에 따로 이름표. 깃발이 살아 있는 동안만(끝나면 밑줄만 옅게)
     if(c.md&&live)out.B.push({i:c.md.b,p:c.md.p,short:'미세 이중 '+D+(c.md.sup?' · '+(up?'지지 위':'저항 아래'):''),full:[mdF,nm+' 안 — '+(c.brk>=0?'깃발 선을 넘음':'깃발 선은 아직 못 넘음'),'진입은 신호봉('+(up?'고점 근처 마감 양봉':'저점 근처 마감 음봉')+') 너머 스톱. 이 표시만 보고 들어가지 말 것 — 60일 동안 이 표시가 붙은 깃발이 더 잘 가지는 않았음 (53% 대 55%)','진입 신호 아님 — 신호봉은 직접 확인'].join('\n'),cat:'bf',col,sty:up?'below':'above',key:key+'|md',nudge:true})}}
+/* ---------- 측정 움직임(MM) 기준선 (12/20 형) ----------
+   형 (12/20 19:24): "목표로 하는 게 아니라 기준으로 삼고 그 선에서 움직임을 관찰하는 용도. 안 좋으면 바로 정리. 진입하면 켜서 브룩스 기준 측정 이동을 여러 가지 잡아 주면 된다.
+                     종류마다 설정에서 넣고 빼게 — 어떤 시기엔 맞고 어떤 시기엔 안 맞는다. 진행 방향만"
+   큰 돌파봉(깃발 지표와 같은 조건: 평소 봉 2배 이상·20봉 중 가장 큼·몸통 50% 이상·꼬리 1/3 이하·종가가 직전 20봉 밖)에서 시작한 돌파 구간마다, 그 진행 방향의 기준선
+   · 몸통 (20B-14): 돌파봉 묶음(바로 붙은 같은 방향 추세봉까지, 최대 5봉)의 첫 봉 시가 ~ 마지막 봉 종가 높이를 종가에서 한 번 더
+   · 돌파 전체 (20B-19): 같은 묶음의 꼬리까지 포함한 높이를 묶음 끝에서 한 번 더
+   · 구간 (20A-5·6·14): 구간 1 = 돌파 시작(첫 큰 돌파봉의 저가·고가) ~ 되돌림 전 극점, 기준선 = 되돌림 끝 + 구간 1 높이. 되돌림이 진행 중이면 같이 움직임
+   · 깃발 (20A-6): 되돌림(작은 거래범위) 높이를 되돌림 전 극점에서 한 번 더
+   · 범위 (20B-9·20A-8): 그 돌파가 거래범위 상자 끝을 종가로 넘었으면 상자 끝 + 상자 높이 (이 차트 계산 시간봉의 상자, 15분 상자가 켜져 있으면 그것도)
+   · 갭 (11A-14·11C-17): 돌파 지점(직전 20봉 극점)과 돌파 뒤 되돌림 끝 사이가 열려 있으면, 갭 가운데 기준으로 돌파 시작 ~ 가운데만큼 한 번 더
+   되돌림 = 극점 뒤 2봉 이상. 닿아도 지우지 않고 ✓만 (그 자리의 움직임을 봐야 하므로) — 가격이 그 선에서 평소 봉 3배 넘게 멀어지면 숨김(돌아오면 다시 보임)
+   돌파가 되돌림 없이 한 번에 지나간 안쪽의 기준선은 안 그림. 20봉 넘게 큰 돌파봉이 없다가 다시 나오면 새 돌파로 다시 잼
+   지우는 때: 종가가 돌파 시작점 너머(근거 소멸) · 마지막 큰 돌파봉에서 100봉
+   보이는 방향: 계산기에 진입·손절이 찍혀 있으면 그 방향, 아니면 가장 최근 큰 돌파봉의 방향. 평소 봉 0.3배 안으로 붙은 기준선은 이름표 하나로 묶음
+   5분봉보다 작은 차트(1·3분)에는 5분봉으로 계산한 기준선을 그대로 (지표가 시간봉마다 따로 잡히는 문제 — 15분 상자·좁은 띠와 같은 방식)
+   기본 꺼짐 — 계산기의 「MM 기준선」 단추나 패턴 설정에서 켬. 패턴 지표를 꺼 둬도 따로 켤 수 있음. 종류별 체크는 계산기 칩·패턴 설정 (기기 연동)
+   실측(claude/radar-measured-move-plan.md): 기준선에 닿을 확률은 같은 거리를 아무 봉에서나 잰 것과 같았음 → 닿을 자리를 맞히는 선이 아니라 반응을 볼 자리. 최대 5봉·100봉·0.3배는 Claude가 정한 값 */
+const MMP={maxG:5,keep:100,win:150,merge:.3},MMK=[['B','몸통'],['F','돌파 전체'],['L','구간'],['P','깃발'],['R','범위'],['G','갭']];let mmC={k:'',r:null},mmSig='';
+function mmOn(){return!!(S.pat&&S.pat.mm==='1')}
+function mmNeed(){return mmOn()&&TFMS[S.bar]<TFMS['5m']?['5m']:[]}
+function mmCalc(cc,BX){const P=BFP,N=cc.length,L=N-1,out=[];if(N<P.boN+25)return out;const J0=Math.max(P.boN+21,N-MMP.win),f=v=>comma(fx(v)),bm=cc[L].t-cc[L-1].t;
+  const rg=j=>cc[j].h-cc[j].l,RA=j=>{let a=0;for(let q=j-P.boN;q<j;q++)a+=rg(q);return a/P.boN||1e-9};
+  const big=j=>{const x=cc[j],r=rg(j);if(!(r>0)||r<P.boR*RA(j))return 0;let mx=0,hi=-Infinity,lo=Infinity;for(let q=j-P.boN;q<j;q++){mx=Math.max(mx,rg(q));hi=Math.max(hi,cc[q].h);lo=Math.min(lo,cc[q].l)}
+    if(r<mx)return 0;const b=x.c-x.o;if(Math.abs(b)<P.body*r)return 0;if(b>0&&x.h-x.c<=P.tail*r&&x.c>hi)return{g:1,bp:hi};if(b<0&&x.c-x.l<=P.tail*r&&x.c<lo)return{g:-1,bp:lo};return 0};
+  const Z={};
+  for(let j=J0;j<N;j++){const x=cc[j],bo=big(j);
+    for(const g of[1,-1]){const z=Z[g];if(!z)continue;const V=g>0?x.h:x.l,O=g>0?x.l:x.h;
+      if(!(bo&&bo.g===g)&&g*(x.c-z.st)<0){delete Z[g];continue}                                   // 종가가 돌파 시작점 너머 = 근거 소멸
+      if(g*(V-z.top)>0){if(z.lo!=null&&j-z.T>=3)z.pb={top:z.top,T:z.T,lo:z.lo,end:j};z.top=V;z.T=j;z.lo=null}   // 새 극점 — 그 앞 되돌림(2봉 이상)은 굳힘
+      else z.lo=z.lo==null?O:(g>0?Math.min(z.lo,O):Math.max(z.lo,O))}
+    if(bo){const g=bo.g,z=Z[g];if(z&&j-z.B<=P.start)z.B=j;else Z[g]={g,B0:j,B:j,st:g>0?x.l:x.h,bp:bo.bp,top:g>0?x.h:x.l,T:j,lo:null,pb:null}}}
+  const ra=RA(N),tol=.25*ra;let BXc=[];try{BXc=(rngCalc(cc)||[]).map(b=>({t0:cc[b.s].t,t1:b.done?cc[b.end].t+bm:null,top:b.top,bot:b.bot,nm:''}))}catch(e){}
+  const boxes=[...BXc,...(BX||[])];
+  for(const g of[1,-1]){const z=Z[g];if(!z||L-z.B>MMP.keep)continue;const up=g>0,V=q=>up?cc[q].h:cc[q].l,O=q=>up?cc[q].l:cc[q].h,D=up?'저점':'고점',U=up?'고점':'저점';
+    const tb=q=>q>=0&&q<=L&&g*(cc[q].c-cc[q].o)>0&&Math.abs(cc[q].c-cc[q].o)>=.5*rg(q);
+    let s=z.B,e=z.B;while(e-s+1<MMP.maxG&&tb(s-1))s--;while(e-s+1<MMP.maxG&&tb(e+1))e++;
+    let hi=-Infinity,lo=Infinity;for(let q=s;q<=e;q++){hi=Math.max(hi,cc[q].h);lo=Math.min(lo,cc[q].l)}
+    const hit=(tg,from)=>{for(let q=Math.max(from,0);q<=L;q++)if(g*(V(q)-tg)>=0)return true;return false},lv=[];
+    let th=up?hi:lo;for(let q=e+1;q<=L&&g*(V(q)-th)>0;q++)th=V(q);   // 돌파가 되돌림 없이 한 번에 간 끝 — 그 안쪽 기준선은 이미 지나간 자리라 뺌
+    const add=(k,nm,tg,from,txt)=>{if(!isFinite(tg)||g*(tg-th)<=0)return;const dn=from<=L&&hit(tg,from);if(dn&&Math.abs(cc[L].c-tg)>3*ra)return;lv.push({k,nm,g,tg,done:dn,txt:'MM '+nm+' '+f(tg)+' — '+txt})};
+    const Hb=g*(cc[e].c-cc[s].o);
+    if(Hb>0)add('B','몸통',cc[e].c+g*Hb,e+1,'돌파봉 묶음('+(e-s+1)+'봉) 첫 봉 시가 '+f(cc[s].o)+' ~ 마지막 봉 종가 '+f(cc[e].c)+', 높이 '+f(Hb)+'만큼 한 번 더 (20B-14)');
+    add('F','돌파 전체',(up?hi:lo)+g*(hi-lo),e+1,'돌파봉 묶음의 꼬리까지 포함한 높이 '+f(hi-lo)+'를 묶음 '+(up?'고점 ':'저점 ')+f(up?hi:lo)+'에서 한 번 더 (20B-19)');
+    const cur=z.lo!=null&&L-z.T>=2?{top:z.top,T:z.T,lo:z.lo,end:L+1,live:true}:null,pb=cur||z.pb;
+    if(pb){const leg=g*(pb.top-z.st),Hp=g*(pb.top-pb.lo),lv2=pb.live?' · 되돌림 진행 중이라 같이 움직임':'';
+      if(leg>0&&g*(pb.lo-z.st)>0)add('L','구간',pb.lo+g*leg,pb.end,'구간 1 = 구간 2: 돌파 시작 '+f(z.st)+' ~ '+U+' '+f(pb.top)+'(높이 '+f(leg)+')를 되돌림 '+D+' '+f(pb.lo)+'에서 한 번 더 (20A-5·6)'+lv2);
+      if(Hp>0)add('P','깃발',pb.top+g*Hp,pb.end,'되돌림(작은 범위) 높이 '+f(Hp)+'를 '+U+' '+f(pb.top)+'에서 한 번 더 (20A-6)'+lv2)}
+    {const t0=cc[z.B0].t,seen=[];for(const b of boxes){const edge=up?b.top:b.bot,Hh=b.top-b.bot;if(!(Hh>0)||!(b.t0<t0)||(b.t1!=null&&b.t1<t0-10*bm))continue;
+        if(g*(z.st-edge)>tol||g*(cc[e].c-edge)<=tol)continue;const tg=edge+g*Hh;if(seen.some(v=>Math.abs(v-tg)<=tol))continue;seen.push(tg);   // 돌파봉이 상자 안(끝 근처)에서 시작해 끝 밖에서 마감
+        add('R','범위'+(b.nm?'('+b.nm+')':''),tg,z.B0+1,(b.nm?b.nm+' ':'')+'거래범위 '+(up?'위':'아래')+' 끝 '+f(edge)+' + 상자 높이 '+f(Hh)+' — 거래범위 돌파의 최소 기준 (20B-9·20A-8)')}}
+    if(e<L){let far=O(e+1);for(let q=e+2;q<=L;q++)if(g*(O(q)-far)<0)far=O(q);
+      if(g*(far-z.bp)>GAPP.minG*ra&&g*(z.bp-z.st)>0)add('G','갭',z.bp+far-z.st,e+1,'돌파 지점 '+f(z.bp)+' ~ 되돌림 '+D+' '+f(far)+' 사이가 열려 있음. 갭 가운데 '+f((z.bp+far)/2)+' 기준으로 돌파 시작 '+f(z.st)+'부터의 높이만큼 한 번 더 (11A-14 · 시작점은 컴퓨터마다 다름 11C-17)')}
+    out.push({g,tB:cc[z.B].t,t0:cc[z.B0].t,ra,lv,col:up?PATC.bot:PATC.top})}
+  return out}
+function mmCur(){if(!mmOn()||C.length<62)return null;const end=C[C.length-1].t;let cc;
+  if(TFMS[S.bar]<TFMS['5m']){const A=HT['5m'];if(!A||!A.length)return null;let j=A.length;while(j>0&&A[j-1].t+3e5>end)j--;cc=A.slice(Math.max(0,j-400),j)}   // 그 시각까지 마감된 5분봉만
+  else cc=C.slice(Math.max(0,C.length-401),-1);
+  if(cc.length<62)return null;let BX=[];try{const X=TFMS[S.bar]<TFMS[RNG_HTF]?rngXCur():null;if(X&&X.h)BX=X.h.map(b=>({t0:b.t0,t1:b.t1,top:b.top,bot:b.bot,nm:'15분'}))}catch(e){}
+  const k=S.inst+'|'+S.bar+'|'+cc[0].t+'|'+cc[cc.length-1].t+'|'+cc.length+'|'+BX.map(b=>b.t0+':'+b.top+':'+b.bot+':'+(b.t1||0)).join(',');
+  if(mmC.k!==k){let r=null;try{r=mmCalc(cc,BX)}catch(e){console.log('측정 움직임 계산 오류',e)}mmC={k,r}}return mmC.r}
+// 지금 보여 줄 기준선: 진행 방향 하나 + 켜 둔 종류만
+function mmList(){const R=mmOn()&&!HIDE.i?mmCur():null;if(!R||!R.length)return null;
+  const dir=!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):R.reduce((a,z)=>!a||z.tB>a.tB?z:a,null).g,z=R.find(q=>q.g===dir);if(!z)return null;
+  const lv=z.lv.filter(v=>S.pat['mm'+v.k]!=='0').sort((a,b)=>dir*(a.tg-b.tg));return lv.length?{...z,lv}:null}
+// 계산기: MM 기준선 켜기·종류 칩·기준선까지 몇 R (수수료는 설정을 꺼 둬도 실제 요율로)
+function mmPaint(M){const el=$('tpM'),bt=$('mmT');if(!el)return;const on=mmOn();let h='';
+  if(on){h=`<div class="k">${MMK.map(([k,n])=>`<button class="mmk${S.pat['mm'+k]!=='0'?' on':''}" data-k="${k}">${n}</button>`).join('')}</div>`;
+    const r=M&&entry!=null&&stop!=null?calc():null;
+    if(r){const g=r.long?1:-1,fE=entry*feeRaw(S.fEn||'tk'),fS=stop*feeRaw(S.fSl||'tk');
+      h+=M.lv.filter(m=>m.g===g&&g*(m.tg-entry)>0).map(m=>{const d=Math.abs(m.tg-entry),fT=m.tg*feeRaw(S.fTp||'tk');return`<button class="mmb" data-p="${fx(rt(m.tg))}" data-n="MM ${m.nm} 기준선">MM ${m.nm}${m.done?' ✓':''} <b>${fx(rt(m.tg))}</b> · ${(d/r.dist).toFixed(1)}R <span>(수수료 빼면 ${((d-fE-fT)/(r.dist+fE+fS)).toFixed(1)}R)</span></button>`}).join('')}
+    h+=`<div class="n">${M?'측정 움직임 기준선 — 여기서 움직임을 관찰, 안 좋으면 정리 · 안 맞는 종류는 위에서 끄기':(!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?'롱':'숏')+' 방향으로는 ':'지금은 ')+'살아 있는 큰 돌파가 없어요 (큰 돌파봉 뒤 100봉 안, 돌파 시작점을 종가로 안 깬 동안만)'}</div>`}
+  if(bt){bt.textContent=on?'MM 기준선 끄기 ▴':'MM 기준선 켜기 ▾';bt.classList.toggle('on',on)}
+  if(h===mmSig)return;mmSig=h;el.innerHTML=h;el.hidden=!h;el.querySelectorAll('.mmb').forEach(b=>b.onclick=()=>copyText(b.dataset.p,b,b.dataset.n));
+  el.querySelectorAll('.mmk').forEach(b=>b.onclick=()=>{const k='mm'+b.dataset.k;S.pat[k]=S.pat[k]!=='0'?'0':'1';save();draw()})}
+function mmToggle(){const was=mmNeed().length;S.pat.mm=mmOn()?'0':'1';mmC.k='';save();draw();if(mmNeed().length&&!was){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}}
+function drawMM(){const M=mmList();mmPaint(M);if(!M)return;
+  const pw=plotW(),n=C.length-1,xr=Math.min(pw-2,idxToX(n)+barW*3),T0=PT(),B0=PB(),up=M.g>0,col=M.col,sfx=TFMS[S.bar]<TFMS['5m']?' · 5분':'',xs=Math.max(Math.min(idxToX(tToIdx(M.t0)),xr-24),xr-120);
+  const G=[];for(const v of M.lv){const q=G[G.length-1];if(q&&Math.abs(v.tg-q[0].tg)<=MMP.merge*M.ra)q.push(v);else G.push([v])}   // 붙은 기준선은 이름표 하나로
+  ctx.save();ctx.beginPath();ctx.rect(0,T0,pw-2,B0-T0);ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';let nT=0,nB=0;const PL=[];
+  for(const q of G){const tg=q.reduce((a,v)=>a+v.tg,0)/q.length,y=pToY(tg),off=y<T0+2?-1:y>B0-2?1:0,done=q.every(v=>v.done),key='mm|'+M.t0+'|'+(up?'u':'d')+q.map(v=>v.k).join(''),on=lbOn(key);
+    const short='MM '+q.map(v=>v.nm+(v.done&&!done?'✓':'')).join('·')+' '+comma(fx(rt(tg)))+(done?' ✓':'');
+    const full=[...q.map(v=>v.txt+(v.done?' · ✓ 닿음':'')),...(q.length>1?['기준선 '+q.length+'개가 붙어 있음 — 여러 저항이 같은 가격에 겹치면 이익 실현을 고려 (20A-11)']:[]),'기준선 — 여기서 멈추는지, 반전 신호가 나오는지 관찰. 추세 쪽은 이익 실현, 반대쪽은 스캘프가 나오는 자리 (20A-7·11D-5)','안 멈추고 지나가면 다음 기준선을 봄 (20A-9) · 진입 신호 아님'].join('\n');
+    if(!off)for(const v of q){const yy=Math.round(pToY(v.tg))+.5;ctx.globalAlpha=v.done?.5:.95;ctx.strokeStyle=col;ctx.lineWidth=on?2.2:1.3;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xs,yy);ctx.lineTo(xr,yy);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;hitL([xs,xr],[yy,yy],T0,B0,'MM '+v.nm+' '+comma(fx(rt(v.tg)))+(v.done?' ✓':''),col)}
+    const open=(S.pat.full&&S.pat.full.mm)||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short+sfx+(off?(off<0?' ↑':' ↓'):'')).split('\n');
+    ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4,ya=Math.max(T0,Math.min(B0,y));
+    let bx=Math.max(2,Math.min(pw-w-4,xr-w)),by=off<0?T0+2+(nT++)*(hh+2):off>0?B0-hh-2-(nB++)*(hh+2):Math.max(T0+2,Math.min(B0-hh-2,up?ya-hh-3:ya+3));
+    for(let t=0;t<8;t++){const o=PL.find(r=>bx<r[2]+3&&bx+w+3>r[0]&&by<r[3]+1&&by+hh+1>r[1]);if(!o||o[0]-w-4<2)break;bx=o[0]-w-4}PL.push([bx,by,bx+w,by+hh]);   // 이름표끼리 겹치면 왼쪽으로 비킴
+    [bx,by]=lbMv(key,key,bx,by,w,hh,xr,ya,col,1);   // 화면 밖 기준선은 위·아래 끝에 차례로 쌓음
+    const dr=()=>{ctx.globalAlpha=done?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1};dr();
+    if(hov&&!open)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';dr();ctx.restore()};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:col})}
+  ctx.restore();ctx.textBaseline='middle'}
 const FFP={look:100,trend:20,pole:3,hold:.5,near:.5};
 function patFf(cc,out){const R=rngCalc(cc);if(!R||!R.length)return;const b=R[R.length-1];if(b.done)return;
   const P=FFP,L=cc.length-1,h0=b.top-b.bot;if(!(h0>0)||b.s<P.trend)return;const A=Math.max(0,b.s-P.look),E=Math.min(L,b.s+5),f=v=>typeof comma==='function'?comma(fx(v)):String(v);let hit=null,n=0;
