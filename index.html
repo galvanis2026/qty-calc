@@ -4989,7 +4989,7 @@ function beep(kind){
   sndState();
 }
 // 소리가 잠겨 있으면(아직 화면을 안 눌렀거나 브라우저가 멈춤) 화면에 표시
-function sndState(){const el=$('sndLock');if(!el)return;el.hidden=!(S.al.snd==='1'&&S.rad.on&&(!AC||AC.state!=='running'))}
+function sndState(){const el=$('sndLock');if(!el)return;el.hidden=!(alOwn&&S.al.snd==='1'&&S.rad.on&&(!AC||AC.state!=='running'))}   // (12/20) 감시를 안 맡은 창은 소리를 안 내니 안내도 안 띄움
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume().then(sndState).catch(()=>{})});
 function sysNote(id,r){
   if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
@@ -5183,7 +5183,7 @@ if(!PANE){try{radBC=new BroadcastChannel('qtyRad');radBC.onmessage=e=>{const m=e
     if(m.k==='st'){radWatch=m.radWatch||[];radState=m.radState||{};radFail=m.radFail||{};radRange=m.radRange||{};early=m.early||{};rang=m.rang||{};radLast=m.radLast||0;$('radSt').textContent='감시는 다른 레이더 창이 맡음 · '+(m.st||'');paintRad()}
     else if(m.k==='al')notify(m.id,m.r,true);};radBC.postMessage({k:'hi'})}catch(e){radBC=null}
   if(navigator.locks&&navigator.locks.request){alOwn=false;
-    navigator.locks.request('qtyAlertOwner',()=>{alOwn=true;try{const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');if(Array.isArray(B.alog))S.alog=B.alog}catch(e){}
+    navigator.locks.request('qtyAlertOwner',()=>{alOwn=true;try{sndState()}catch(e){}try{const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');if(Array.isArray(B.alog))S.alog=B.alog}catch(e){}
       setTimeout(()=>{radState={};radFail={};radLast=0;radScan()},300);return new Promise(()=>{})}).catch(()=>{alOwn=true})}}
 // 같은 스캔에서 여러 종목이 함께 돌파하면 소리는 한 번, 카드에 묶어서
 function notifyMany(L){if(PANE)return;   // 분할 칸은 감시·알림 없음
