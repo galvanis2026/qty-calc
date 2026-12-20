@@ -4556,7 +4556,7 @@ function rngCalc(cc){
         if(did){act.lu=act.ld=i;act.shr=i}}}
     if(!act){const f=findBox(i,ra,Math.min(P.maxN,i-lastEnd));
       if(f){const[n,bh,bl]=f;let st=n-1;const cap=Math.min(i-lastEnd-1,300);while(st+1<=cap&&H[i-st-1]<=bh+tol&&L[i-st-1]>=bl-tol)st++;
-        act={s:i-st,top:bh,bot:bl,h0:bh-bl,out:0,dir:0,brk:-1,fail:0,failAt:-1,lu:i,ld:i,shr:-1,done:false,att:[]}}}}
+        act={s:i-st,top:bh,bot:bl,h0:bh-bl,out:0,dir:0,brk:-1,fail:0,failAt:-1,lu:i,ld:i,shr:-1,done:false,att:[],ra}}}}
   if(act){act.end=N-1;out.push(act)}
   const last=N-1;
   return out.map(b=>{let st='';
@@ -4564,8 +4564,12 @@ function rngCalc(cc){
       else if(b.fail!==0&&b.failAt>=0&&last-b.failAt<=10)st=(b.fail>0?'위로':'아래로')+' 돌파 실패 — 종가가 안으로 복귀';
       if(b.shr>=0&&last-b.shr<=20)st+=(st?'\n':'')+'범위 좁아짐 — 상자를 최근 '+P.shrinkN+'봉에 맞춰 줄임'}
     const nb=(b.done?b.end-b.s:last-b.s+1);
-    const short='거래범위 · '+nb+'봉'+(b.done?' · '+(b.dir>0?'위로':'아래로')+' 돌파':b.out>0?' · 돌파 시도 '+b.out+'/'+P.endN:'');
-    return{...b,short,full:short+(st?'\n'+st:'')+'\n상단·하단은 정확한 선이 아니라 대략의 자리 (강의: 결코 명확하지 않다)\n위·아래 돌파 확률은 50:50, 돌파 시도의 80%는 실패'}})}
+    /* (12/20 형: "84봉은 시간 범위잖아, 가격 범위도 써줘 — 얼마나 좁게 움직이는지 바로 알게") 폭(가격)·%·평소 봉 몇 배 */
+    const hgt=b.top-b.bot,mid=(b.top+b.bot)/2,xr=b.ra>0?hgt/b.ra:0;
+    const wid=' · 폭 '+comma(rt(hgt))+(mid>0?' ('+(hgt/mid*100).toFixed(hgt/mid<.01?2:1)+'%)':'');
+    const short='거래범위 · '+nb+'봉'+wid+(b.done?' · '+(b.dir>0?'위로':'아래로')+' 돌파':b.out>0?' · 돌파 시도 '+b.out+'/'+P.endN:'');
+    const xrl=xr?'\n높이 = 평소 봉의 '+xr.toFixed(1)+'배'+(xr<3?' — 좁은 거래범위(3배 미만): 안에서 스톱 진입은 수수료 빼면 남기 어려움, 돌파를 기다림 (18D·47D)':''):'';
+    return{...b,short,full:short+xrl+(st?'\n'+st:'')+'\n상단·하단은 정확한 선이 아니라 대략의 자리 (강의: 결코 명확하지 않다)\n위·아래 돌파 확률은 50:50, 돌파 시도의 80%는 실패'}})}
 function rngCur(){if(S.rng.on!=='1'||C.length<62)return null;const z=C[C.length-2],k=S.inst+S.bar+z.t+'|'+C.length;
   if(rngCache.k!==k){let r=null;try{r=rngCalc(C.slice(0,-1))}catch(e){console.log('거래범위 계산 오류',e)}rngCache={k,r}}return rngCache.r}
 function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw=plotW(),col='#b39ddb';
