@@ -30,7 +30,13 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
 /* (12/15) 지표 메뉴 탭·템플릿 */
-@media (max-width:999px){#tplBtn{display:none}}.tpla.on{border-color:#2962ff}.tplo{font-size:12px;white-space:nowrap}
+@media (max-width:999px){#tplBtn{display:none}}
+/* (12/22) 레이아웃 */
+#lyBtn b{display:inline-block;max-width:130px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font-weight:700}@media (max-width:1199px){.top #lyBtn{display:none}}
+#lyM.splm{position:fixed;right:auto;top:auto;width:min(370px,calc(100vw - 12px));max-height:calc(100dvh - 70px);overflow-y:auto}#lyM .sh small{font-weight:400}
+#lyM .lyr{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}#lyM button{border:1px solid #2a2e39;border-radius:6px;background:#131722;color:#b2b5be;cursor:pointer;min-width:32px;padding:0 7px;font-size:12.5px}#lyM button:hover{border-color:#2962ff;color:#fff}
+#lyM .lyn{flex:1;min-width:0;text-align:left;padding:7px 9px;color:#d1d4dc}#lyM .lyn b{display:block;font-size:13.5px}#lyM .lyn small{display:block;color:#787b86;font-size:11.5px;margin-top:2px;line-height:1.4}#lyM .lyn i{color:#f5b301;font-style:normal}#lyM .lyr.on .lyn{border-color:#2962ff;background:#2962ff22}
+#lyM .red{border-color:#e5484d;color:#ff6b70}#lyM .lyi{flex:1;width:100%;min-width:0;height:34px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#d1d4dc;padding:0 9px;font-size:14px}#lyM .lyb{display:flex;gap:6px;margin-top:6px}#lyM .lyb button{flex:1;height:34px;border-color:#2962ff;background:#2962ff33;color:#fff}.tpla.on{border-color:#2962ff}.tplo{font-size:12px;white-space:nowrap}
 .imtab{display:flex;gap:4px;background:#131722;border-radius:7px;padding:3px;margin:-2px 0 10px}.imtab button{flex:1;height:28px;border:0;border-radius:5px;background:transparent;color:#9598a1;font-weight:600;cursor:pointer}.imtab button.on{background:#2a2e39;color:#fff}
 .tplsv{display:flex;gap:6px;margin-bottom:10px}.tplsv input{flex:1;min-width:0;height:30px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#d1d4dc;padding:0 8px}.tplsv button{height:30px;padding:0 10px;border-radius:6px;border:1px solid #2962ff;background:#2962ff33;color:#fff;cursor:pointer;white-space:nowrap}
 .tplh{color:#787b86;font-size:12px;margin:2px 0 6px}.tplr{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}.tpla{flex:1;text-align:left;background:#131722;border:1px solid #2a2e39;border-radius:6px;color:#d1d4dc;padding:6px 8px;cursor:pointer;max-width:300px}.tpla:hover{border-color:#2962ff}.tpla b{display:block;font-size:13px}.tpla small{display:block;color:#787b86;font-size:11.5px;line-height:1.4;margin-top:2px}
@@ -401,7 +407,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
-    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="tplBtn" title="지표 템플릿 — 켜 둔 지표와 설정을 이름 붙여 저장하고 불러오기">템플릿</button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="capBtn" title="차트 캡처 — PC는 복사(Ctrl+V로 붙이기)와 파일 저장, 폰·탭은 공유 창" aria-label="차트 캡처"><span class="cpm">📷</span><svg class="cpd" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2h3.6L7.2 3.6h5.6l1.6 2.6H18v10.2H2z"/><circle cx="10" cy="11" r="3.1"/></svg><span class="cpd">캡처</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg><span class="hmn">히트맵</span></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="tplBtn" title="지표 템플릿 — 켜 둔 지표와 설정을 이름 붙여 저장하고 불러오기">템플릿</button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="capBtn" title="차트 캡처 — PC는 복사(Ctrl+V로 붙이기)와 파일 저장, 폰·탭은 공유 창" aria-label="차트 캡처"><span class="cpm">📷</span><svg class="cpd" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2h3.6L7.2 3.6h5.6l1.6 2.6H18v10.2H2z"/><circle cx="10" cy="11" r="3.1"/></svg><span class="cpd">캡처</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg><span class="hmn">히트맵</span></button><button class="okxb" id="lyBtn" title="레이아웃 — 분할·시간봉·지표를 이름 붙여 따로 저장. 창마다 다른 레이아웃을 열면 안 섞임">▦ <b>기본</b> ▾</button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="rpb" id="rpb" hidden>
@@ -412,7 +418,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
     <button id="rpCv" title="셋업 후보로 연습 — 반자동 백테스트 (추세 되돌림·돌파 되돌림·범위 양 끝·삼각형·MTR·깃발 리테스트)">후보</button><button id="rpX" title="실시간으로 돌아가기">끝내기</button>
     <div class="rpd" id="rpD" hidden><input type="datetime-local" id="rpI"><button id="rpG">이동</button></div>
   </div>
-  <div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
+  <div class="splm" id="lyM" hidden></div><div class="imenu" id="indMenu" hidden></div><div class="imenu iset" id="indSet" hidden></div>
   <div class="picker" id="picker">
     <div class="in"><input id="pIn" placeholder="예: ETH, SOL, NVDA" autocomplete="off"><button class="go" id="pGo">열기</button></div>
     <div class="chips" id="pChips"></div>
@@ -563,6 +569,25 @@ let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('qtyCalc')||'{}'
 /* (12/20 형 "칸마다 · 세부 설정까지") 분할 2~4번 칸은 지표 켜기·끄기·감추기·세부 설정을 자기 것으로 가짐 — S.panes[N-1].ind (iat = 마지막으로 바꾼 시각)
    첫 칸(본 창)은 지금처럼 S 그대로(기기 간 연동도 첫 칸만). 칸에 ind가 아직 없으면 첫 칸 것을 한 번 복사해 시작 */
 const PIK=['iVol','iRsi','iMacd','iVwap','iEma','iPf','iDc','ip','alA','pat','rng','gap','ss','cnt','hid','iv'];
+/* (12/22 06:14 형 "트레이딩뷰처럼 레이아웃을 새로 만들고 선택하게 — 창을 여러 개 띄워도 안 섞이게") 레이아웃
+   · 레이아웃마다 따로: LYKS = 분할 배치·칸마다 종목·시간봉·지표·숨김, 창 배치, 오른쪽 칸 접기·너비, 계산기 열림. 나머지(작도·즐겨찾기·알림·레이더·계산기 설정·템플릿)는 모든 창이 같이 씀
+   · 「기본」(id 'base')은 전처럼 qtyCalc 안에. 새로 만든 것은 localStorage 'qtyL:<id>'. 이름·마지막으로 쓴 때는 'qtyLyIdx' {id:{nm,u}}
+   · 창이 연 레이아웃은 sessionStorage 'qtyLyId'(새로고침해도 그대로). 주소 ?ly=<id>로도 엶. 레이아웃 하나는 창 하나만(navigator.locks 'qtyLy:<id>') — 이미 열린 것이면 안 열린 것, 없으면 사본을 만들어 엶
+   · 새 설정을 S에 넣을 때: 창마다 달라야 하면 LYKS에 넣을 것. 기기 연동(지표)은 「기본」의 첫 칸만 */
+const LYKS=[...PIK,'lay','legFold','split','panes','bar','inst','sideHid','sideW','figH','scr','layA','calcOpen','hm'];
+function lyIdx(){try{return JSON.parse(localStorage.getItem('qtyLyIdx')||'{}')||{}}catch(e){return{}}}
+function lyIdxPut(id,o){const x=lyIdx();if(o)x[id]={...(x[id]||{}),...o};else delete x[id];try{localStorage.setItem('qtyLyIdx',JSON.stringify(x))}catch(e){}}
+const lyHas=id=>id==='base'||localStorage.getItem('qtyL:'+id)!=null;
+const LYID=(()=>{try{const q=new URLSearchParams(location.search).get('ly');if(PANE)return q||'base';
+    if(q){const u=new URL(location.href);u.searchParams.delete('ly');history.replaceState(null,'',u.pathname+u.search);sessionStorage.removeItem('qtyAct');if(lyHas(q)){sessionStorage.qtyLyId=q;return q}}
+    const ss=sessionStorage.qtyLyId;if(ss&&lyHas(ss))return ss;
+    const x=lyIdx();return Object.keys(x).filter(lyHas).sort((a,b)=>(x[b].u||0)-(x[a].u||0))[0]||'base'}catch(e){return'base'}})();   // 새로 켠 창 = 마지막으로 쓴 레이아웃
+const lyBase=LYID==='base',LYKEY=lyBase?'qtyCalc':'qtyL:'+LYID,lyP=k=>lyBase?k:LYID+':'+k;   // lyP: 칸 번호로 기억하는 것들의 이름
+const lySy=k=>!lyBase&&PIK.includes(k.split('.')[0]);   // 이 창에서는 기기 연동을 안 하는 항목(지표)
+function lyDisk(){try{return JSON.parse(localStorage.getItem(LYKEY)||'null')||{}}catch(e){return{}}}
+let lyRaw='',lyDead=false;
+if(!lyBase){const d=lyDisk(),tg=S.alA&&S.alA.tgt;for(const k of LYKS){if(d[k]!==undefined)S[k]=d[k];else delete S[k]}S.inst=S.inst||DEF.inst;S.bar=S.bar||DEF.bar;if(tg!==undefined)S.alA={...(S.alA||{}),tgt:tg}}   // 자동선 알림 소리(tgt)는 모든 창 같이
+if(!PANE)try{sessionStorage.qtyLyId=LYID}catch(e){}
 const pikTake=()=>{const d={};for(const k of PIK)if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]));return d};
 const pikPut=d=>{for(const k of PIK)if(d&&d[k]!==undefined)S[k]=JSON.parse(JSON.stringify(d[k]))};
 let paneInd0=false,pikRaw='';
@@ -607,7 +632,7 @@ function syScan(){if(!syOn)return;const T=syNow(),seen=new Set(),del=S.tdel=S.td
   if(PANE)return;
   const F=S.syF=S.syF||{},fav=Array.isArray(S.fav)?S.fav:(S.fav=['BTC-USDT-SWAP']);
   fav.forEach((id,i)=>{const o=F[id];if(!o||!o.on)F[id]={at:S.syV?Math.max(T+i,o?o.at+1:0):1+i,on:1}});for(const id in F)if(F[id].on&&!fav.includes(id))F[id]={at:Math.max(T,F[id].at+1),on:0};
-  const I=S.syI=S.syI||{};for(const k of SYK){const v=syGet(k),o=I[k];if(v===undefined)continue;if(!o)I[k]={at:1,v};else if(o.v!==v)I[k]={at:Math.max(T,o.at+1),v}}
+  const I=S.syI=S.syI||{};for(const k of SYK){if(lySy(k))continue;const v=syGet(k),o=I[k];if(v===undefined)continue;if(!o)I[k]={at:1,v};else if(o.v!==v)I[k]={at:Math.max(T,o.at+1),v}}
   S.syV=1}
 // A(이쪽)에 B(저쪽)를 합친 새 묶음. tie: 시각이 같고 내용이 다르면 저쪽(서버)으로
 function syMerge(A,B,tie){let ch=false;const O={tdel:{...(B.tdel||{}),...(A.tdel||{})},tls:{},paths:{}},at=new Map();
@@ -626,7 +651,7 @@ function syAdopt(O){   // 합친 것을 화면에. 고른 선은 번호로 따�
   if(ti)tsel=(S.tls[S.inst]||[]).findIndex(l=>l.id===ti);if(pi)sel=(S.paths[S.inst]||[]).findIndex(l=>l.id===pi);
   if(!PANE){S.syF=O.syF;S.syI=O.syI;
     if(O.fv){S.fav=Object.entries(S.syF).filter(([,v])=>v.on).sort((p,q)=>p[1].at-q[1].at||(p[0]<q[0]?-1:1)).map(([k])=>k);if($('picker').classList.contains('open'))chips()}
-    if(O.ind){let hit=false;for(const k of SYK){const v=S.syI[k];if(v&&syGet(k)!==v.v){sySet(k,v.v);hit=true}}
+    if(O.ind){let hit=false;for(const k of SYK){if(lySy(k))continue;const v=S.syI[k];if(v&&syGet(k)!==v.v){sySet(k,v.v);hit=true}}
       if(hit){IC={k:''};FLE.k='';syncInd();brkRefresh();const m=$('indMenu');if(!m.hidden&&indTab==='ind'){m.hidden=true;indMenu()}if(RP)rpLoad(RP.T);else loadHT(false).then(()=>draw()).catch(()=>{})}}}
   syShadow();tlUI();pathUI();draw()}
 const syWhole=B=>{for(const k of['tls','paths','tdel','syF','syI','fav'])S[k]=B[k]||(k==='fav'?S.fav:{});S.sy=B.sy;syAdopt({...S,fv:true,ind:true})};   // 다른 창에서 연결·끊기·되돌리기 → 통째로 따라감
@@ -638,18 +663,27 @@ function syPull(raw){if(!raw||raw===syRaw)return null;let B;try{B=JSON.parse(raw
   if(syGen(B)>syGen(S)){syWhole(B);return null}if(syGen(B)<syGen(S))return null;
   if(!PANE)syState(B);const{O,ch}=syMerge(S,B);if(!ch){S.tdel=O.tdel;return null}
   if(syBusy()){syPend=true;return O}syAdopt(O);return null}
+const SYD0=['tls','paths','tdel','sy','syF','syI','syV','fav'],SB={};   // SB: 이 창이 마지막으로 저장한 값(항목마다)
+function lyPanes(A){(A||[]).forEach((q,i)=>{const m=S.panes&&S.panes[i];if(!q||!m)return;if(q.ind&&(q.iat||0)>(m.iat||0)){m.ind=q.ind;m.iat=q.iat}if((q.sat||0)>(m.sat||0)){m.inst=q.inst;m.bar=q.bar;m.sat=q.sat}})}   // 칸이 방금 바꾼 것을 옛 것으로 덮지 않게
+function lyDump(){const d={};for(const k of LYKS)if(S[k]!==undefined)d[k]=S[k];return d}
+function lyPut(){const j=JSON.stringify(lyDump());if(j!==lyRaw||localStorage.getItem(LYKEY)!==j){localStorage.setItem(LYKEY,j);lyRaw=j}}
 const save=()=>{try{
   let W=null;if(syOn){syScan();W=syPull(localStorage.getItem('qtyCalc'))}const D=W?{tls:W.tls,paths:W.paths,tdel:W.tdel}:{tls:S.tls,paths:S.paths,tdel:S.tdel};
-  let t;if(PANE){const B=JSON.parse(localStorage.getItem('qtyCalc')||'{}');B.panes=B.panes||[];const pd=pikTake(),pr=JSON.stringify(pd),po=B.panes[PANE-1]||{};B.panes[PANE-1]={...po,inst:S.inst,bar:S.bar,ind:pd,iat:pr!==pikRaw||!po.iat?Date.now():po.iat};pikRaw=pr;
-    if(syOn)for(const k in D)if(D[k])B[k]=D[k];t=JSON.stringify(B)}
-  else{try{const R=JSON.parse(localStorage.getItem('qtyCalc')||'{}');(R.panes||[]).forEach((q,i)=>{const m=S.panes&&S.panes[i];if(q&&m&&q.ind&&(q.iat||0)>(m.iat||0)){m.ind=q.ind;m.iat=q.iat}})}catch(e){}
-    t=JSON.stringify(W?{...S,...D}:S)}
+  let t;const R=JSON.parse(localStorage.getItem('qtyCalc')||'{}'),L=lyBase?R:lyDisk();
+  if(PANE){if(!lyBase&&!L.split)return;   // 지워진 레이아웃
+    L.panes=L.panes||[];const pd=pikTake(),pr=JSON.stringify(pd),po=L.panes[PANE-1]||{},T=Date.now();L.panes[PANE-1]={...po,inst:S.inst,bar:S.bar,sat:po.inst!==S.inst||po.bar!==S.bar?T:po.sat,ind:pd,iat:pr!==pikRaw||!po.iat?T:po.iat};pikRaw=pr;
+    if(syOn)for(const k in D)if(D[k])R[k]=D[k];t=JSON.stringify(R);if(!lyBase)localStorage.setItem(LYKEY,JSON.stringify(L))}
+  else{lyPanes(L.panes);const O=W?{...S,...D}:{...S};
+    if(!lyBase){for(const k of LYKS){if(k in R)O[k]=R[k];else delete O[k]}if(S.alA)O.alA={...(R.alA||{}),tgt:S.alA.tgt};if(!lyDead)lyPut()}
+    /* 다른 창이 바꾼 설정(손절 금액·레이더 설정 등)을 이 창의 옛 값으로 덮지 않음: 이 창에서 안 바꾼 항목은 저장돼 있는 값을 그대로 둠 */
+    for(const k in O){if(SYD0.includes(k)||!lyBase&&LYKS.includes(k))continue;const j=JSON.stringify(S[k]);if(SB[k]!==undefined&&SB[k]===j){if(k in R)O[k]=R[k]}else SB[k]=j}
+    t=JSON.stringify(O)}
   localStorage.setItem('qtyCalc',t);syRaw=t;if(syOn&&!PANE)syKick()}catch(e){}};
 // 같은 앱 창이 둘 이상 열려 있으면(바탕화면 앱 + 브라우저 탭 등) 옛 설정을 든 창이 저장하면서 지운 지표가 되살아났음
 // → 다른 창에서 지표·창 배치를 바꾸면 이 창도 바로 따라감
-window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
+window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'&&e.key!==LYKEY||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
   const setOpen=(()=>{try{return!document.getElementById('indSet').hidden}catch(x){return false}})();   // (12/20) 지표 설정 창에서 고르는 중(확인 전)이면 세부 설정(ip)은 그대로 둠 — 자기 칸이나 다른 창이 저장할 때마다 고르던 EMA 시간봉이 되돌아갔음
-  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o&&!(PANE&&PIK.includes(k))&&!(k==='ip'&&setOpen))S[k]=o[k];
+  for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o&&e.key===(k==='smo'?'qtyCalc':LYKEY)&&!(PANE&&PIK.includes(k))&&!(k==='ip'&&setOpen))S[k]=o[k];
   try{emaLink();IC={k:''};if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t;if(PANE&&t)try{parent.__topMsg&&parent.__topMsg(PANE,t)}catch(e){}};   // 칸의 안내 글은 고른 칸일 때 본 창에
@@ -1286,7 +1320,7 @@ const ivTxt=k=>{const o=ivGet(k);return o?(TFL[o.b]||o.b)+'봉'+(o.m==='eq'?'만
      패턴 = 12봉 안이고 가격에서 평소 봉 6배 안인 것 중 가장 최근 3개 / 돌파 감시 = 12봉 안의 가장 최근 1개 / MAG·레이더 알림 표시 = 12봉 안 / 이탈한 추세선 = 이탈한 지 5봉 안 / 장 시간 = 마지막 세션
    안 건드리는 것: VWAP·EMA, 형이 그린 작도, 진행 중인 H·L 번호, 닿음·중첩 말풍선, 좁은 채널, MM 기준선, 레이더 무효선. 12봉·6배·3개·2개·1개는 Claude가 정한 값 */
 const NWP={n:12,pt:3,d:6,ln:2,gp:1,brk:5,j:.4},NWK='qtyNow';let NOW=false,nwHid=0;
-try{NOW=!!(JSON.parse(localStorage.getItem(NWK)||'{}')||{})[PANE||0]}catch(e){}
+try{NOW=!!(JSON.parse(localStorage.getItem(NWK)||'{}')||{})[lyP(PANE||0)]}catch(e){}
 const nwL=()=>C.length-1,nwPx=()=>C[C.length-1].c;
 function nwRa(){let a=0,c=0;for(let i=Math.max(0,C.length-51);i<C.length-1;i++){a+=C[i].h-C[i].l;c++}return c?a/c:1e-9}
 const nwNo=ok=>{if(!NOW||ok)return false;nwHid++;return true};   // 숨길 것이면 true (숨긴 개수도 셈)
@@ -2359,9 +2393,7 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();if(tlOn||pathOn||Date.n
 /* (12/20 형: "크롬 창처럼 오른쪽 클릭하면 새 창 열기") 차트·윗줄에서 오른쪽 클릭 → 작은 메뉴 「새 레이더 창 열기」. 분할 칸에서도 됨(본 창 주소로)
    새 창은 따로 뜨는 창(popup)이라 설치 앱·브라우저 어느 쪽에서도 독립 창. 감시·알림은 먼저 연 창이 계속 맡음 */
 var ctxSkip=0;
-function ctxNewWin(){const u=location.origin+location.pathname,w=Math.min(1600,screen.availWidth||1600),h=Math.min(1000,screen.availHeight||1000),
-  x=Math.max(0,((screen.availWidth||w)-w)>>1)+(screen.availLeft||0),y=Math.max(0,((screen.availHeight||h)-h)>>1)+(screen.availTop||0);
-  const n=window.open(u,'_blank',`popup=yes,width=${w},height=${h},left=${x},top=${y}`);if(!n)try{msg('새 창이 막혔어요 — 주소창 오른쪽의 팝업 차단 표시에서 이 사이트를 허용해 주세요')}catch(e){}}
+function ctxNewWin(){if(PANE){try{parent.__lyNewWin()}catch(e){}return}lyNewWin()}
 /* (12/20 형: "폰·탭에서 차트를 꾹 누르면 새 레이더 창 메뉴가 떠서 불편") 손가락·펜으로 길게 누른 것은 오른쪽 클릭이 아님 → 마우스 오른쪽 버튼일 때만 메뉴 */
 var ctxPT='mouse';addEventListener('pointerdown',e=>{ctxPT=e.pointerType||'mouse'},true);
 function ctxOpen(e){if((e.pointerType||ctxPT)!=='mouse')return;let m=$('ctxM');if(!m){m=document.createElement('div');m.id='ctxM';m.className='imenu';m.style.cssText='transform:none;min-width:0;padding:4px';document.body.appendChild(m);
@@ -2718,7 +2750,7 @@ function paintBars(){topSync()}   // 윗줄 시간봉 표시는 고른 칸 것
 async function setBar(b){if(!TFMS[b])return;S.bar=b;save();paintBars();if(!RP)off=-3;autoY=true;try{await loadCandles(true)}catch(e){msg('시세 실패: '+e.message)}draw();if(typeof splitBar==='function')splitBar(b)}
 document.querySelectorAll('#bars button').forEach(bt=>{bt.onclick=()=>topSet(bt.dataset.b)});$('barMore').onchange=()=>{const v=$('barMore').value;if(v)topSet(v);else paintBars()};
 function topSet(b){const w=topW();if(w===window)setBar(b);else w.__top.setBar(b)}
-if(PANE)window.__top={bar:()=>S.bar,inst:()=>S.inst,px:()=>topPx,pmsg:()=>$('pMsg').textContent,setBar,pick:(id,k)=>pick(id,k)};
+if(PANE)window.__top={bar:()=>S.bar,inst:()=>S.inst,px:()=>topPx,pmsg:()=>$('pMsg').textContent,setBar,pick:(id,k)=>pick(id,k),ind:()=>pikTake()};
 if(!TFMS[S.bar])S.bar='5m';paintBars();
 $('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
 $('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
@@ -2930,7 +2962,7 @@ window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.sp
   else if(m.t==='calc'&&PANE){gotCalc=true;const same=m.inst===S.inst;entry=same?m.entry:null;stop=same?m.stop:null;armed=same?m.armed:null;calcOpen=same&&m.open;
     calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':''}
   else if(m.t==='calcIn'&&!PANE){if(m.inst!==S.inst)return;entry=m.entry;stop=m.stop;armed=m.armed;paint()}
-  else if(m.t==='act'&&!PANE){$('splitMenu').hidden=true;$('indMenu').hidden=true;actSet(from)}
+  else if(m.t==='act'&&!PANE){$('splitMenu').hidden=true;$('lyM').hidden=true;$('indMenu').hidden=true;actSet(from)}
   else if(m.t==='calcSet'&&!PANE){if(m.inst!==S.inst){msg('첫 칸과 종목이 달라서 계산기에 못 넣어요');return}calcPrice(m.kind,m.p)}
   else if(m.t==='hello'&&!PANE){calcK='';splitCalc();rpSent=undefined;rpSync();splitMark();mxMark()}};
 /* 스케일 반전 단추 — 분할이면 고른 칸(파란 테두리)만 뒤집음. 단추는 본 창에만 있고 켜짐 표시는 고른 칸을 따름 */
@@ -2939,7 +2971,7 @@ window.__inv=()=>INV;window.__invTog=()=>invSet(!INV);
 const invWin=()=>{if(PANE||!actK||!splitOn())return window;try{if(actK===hmKey())return window;const f=$('figs').querySelector(`iframe[data-k="${actK}"]`),w=f&&f.contentWindow;return w&&w.__invTog?w:window}catch(e){return window}};
 window.__invMark=()=>{if(PANE)return;let v=false;try{v=invWin().__inv()}catch(e){}const b=$('invBtn');b.classList.toggle('on',v);b.title=v?'뒤집힌 차트 — 누르면 보통 차트로 (Alt+I)':'스케일 반전 — 위아래 뒤집기 (Alt+I)'};
 if(!PANE)$('invBtn').onclick=()=>invWin().__invTog();
-window.__now=()=>NOW;window.__nowTog=()=>{NOW=!NOW;try{const o=JSON.parse(localStorage.getItem(NWK)||'{}')||{};o[PANE||0]=NOW?1:0;localStorage.setItem(NWK,JSON.stringify(o))}catch(e){}draw();try{(PANE?parent:window).__nowMark()}catch(e){}return nwHid};
+window.__now=()=>NOW;window.__nowTog=()=>{NOW=!NOW;try{const o=JSON.parse(localStorage.getItem(NWK)||'{}')||{};o[lyP(PANE||0)]=NOW?1:0;localStorage.setItem(NWK,JSON.stringify(o))}catch(e){}draw();try{(PANE?parent:window).__nowMark()}catch(e){}return nwHid};
 window.__nowMark=()=>{if(PANE)return;let v=false;try{v=invWin().__now()}catch(e){}const b=$('nwBtn');b.classList.toggle('on',v);b.title=v?'지금 필요한 것만 보는 중 — 누르면 지표 전부 보기':'지금 필요한 것만 — 지난 것·먼 것 숨기기'};
 if(!PANE)$('nwBtn').onclick=()=>{const w=invWin();w.__nowTog();msg(w.__now()?'지금 필요한 것만 보는 중 — 지난 것·먼 것은 숨김 (「지금」을 다시 누르면 전부)':'지표 전부 보는 중')};
 function splitMark(){topSync();try{window.__invMark()}catch(e){}try{window.__nowMark()}catch(e){}const F=$('figs');$('fig').classList.toggle('act',actK===0);F.querySelectorAll('iframe').forEach(f=>f.classList.toggle('act',+f.dataset.k===actK));
@@ -2957,8 +2989,8 @@ if(!PANE){
     for(let k=1;k<=3;k++){let f=F.querySelector(`iframe[data-k="${k}"]`);const ty=k===hk?'hm':'c';
       if(k<n){if(f&&(f.dataset.ty||'c')!==ty){f.remove();f=null}
         if(!f){if(ty==='hm'){f=document.createElement('iframe');f.dataset.k=k;f.dataset.ty='hm';f.className='hm';f.title='히트맵';f.src=hmSrc();f.onload=()=>hmMark()}
-          else{if(!S.panes[k-1]||!S.panes[k-1].bar){S.panes[k-1]={inst:S.inst,bar:SPDEF[k-1]};ch=true}else if(S.split.sym!==false&&S.panes[k-1].inst!==S.inst){S.panes[k-1].inst=S.inst;ch=true}
-            f=document.createElement('iframe');f.dataset.k=k;f.dataset.ty='c';f.title='차트 '+(k+1);f.src=location.pathname+'?pane='+k}
+          else{if(!S.panes[k-1]||!S.panes[k-1].bar){S.panes[k-1]={inst:S.inst,bar:SPDEF[k-1]};ch=true}else if(S.split.sym!==false&&S.panes[k-1].inst!==S.inst){S.panes[k-1].inst=S.inst;S.panes[k-1].sat=Date.now();ch=true}
+            f=document.createElement('iframe');f.dataset.k=k;f.dataset.ty='c';f.title='차트 '+(k+1);f.src=location.pathname+'?pane='+k+(lyBase?'':'&ly='+LYID)}
           const nx=[...F.querySelectorAll('iframe')].find(x=>+x.dataset.k>k);F.insertBefore(f,nx||null)}}   // 칸 순서 유지 (옮기면 다시 불러와서 끼워 넣음)
       else if(f)f.remove()}
     if(ch)save();if(actK>=n)actK=0;splitMark();$('splitBtn').classList.toggle('on',innerWidth>=SPW&&n>1);hmMark();
@@ -2966,11 +2998,12 @@ if(!PANE){
   const LAYS=[['1','1칸','<rect x="2" y="2" width="20" height="16" rx="2"/>'],['2v','좌우 2칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16"/>'],['2h','위아래 2칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M2 10h20"/>'],
     ['3','3칸 (왼쪽 큰 칸 + 오른쪽 위아래)','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16M12 10h10"/>'],['4','4칸','<rect x="2" y="2" width="20" height="16" rx="2"/><path d="M12 2v16M2 10h20"/>']];
   function paintSplitMenu(){const m=$('splitMenu');
-    m.innerHTML=`<div class="sh">차트 분할</div><div class="lays">${LAYS.filter(([k])=>innerWidth>=900||SPN[k]<=2).map(([k,t,svg])=>`<button data-l="${k}" title="${t}" class="${S.split.lay===k?'on':''}"><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.4">${svg}</svg></button>`).join('')}</div>
+    m.innerHTML=`<button id="lyIn" class="okxb" style="width:100%;margin-bottom:10px;text-align:left">▦ 레이아웃: ${lyNm(LYID).replace(/[<&]/g,'')} ▾</button><div class="sh">차트 분할</div><div class="lays">${LAYS.filter(([k])=>innerWidth>=900||SPN[k]<=2).map(([k,t,svg])=>`<button data-l="${k}" title="${t}" class="${S.split.lay===k?'on':''}"><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.4">${svg}</svg></button>`).join('')}</div>
       <div class="sh">모든 차트에 싱크</div>${[['sym','심볼'],['int','인터벌'],['cross','십자선'],['rp','리플레이']].map(([k,t])=>`<label><span>${t}</span><input type="checkbox" data-s="${k}" ${S.split[k]!==false&&S.split[k]?'checked':''}></label>`).join('')}
       <div class="sh">히트맵 칸</div><div class="lays hmk">${[0,1,2,3].filter(k=>k<SPN[S.split.lay||'1']).map(k=>`<button data-h="${k}" class="${hmKey()===k||(!hmKey()&&!k)?'on':''}" style="width:auto;padding:0 8px">${k?(k+1)+'번 칸':'없음'}</button>`).join('')}</div>
       ${SPN[S.split.lay||'1']<2?'<div class="nt">칸을 나누면 고를 수 있어요 — 윗줄 히트맵 단추를 누르면 좌우 2칸 오른쪽에 바로 열려요</div>':''}
       <div class="nt">칸을 눌러 고르면 밝은 파란 테두리 — 윗줄(시간봉·종목·ƒx 지표·템플릿)은 고른 칸에 적용 · 계산기 진입·손절은 첫 칸과 같은 종목인 칸에서 찍을 수 있어요${innerWidth<900?'<br>이 화면 폭에서는 2칸까지 (3·4칸은 PC에서)':''}</div>`;
+    $('lyIn').onclick=e=>{e.stopPropagation();m.hidden=true;lyAsk=null;lyMenu($('splitBtn'))};
     m.querySelectorAll('.lays button[data-l]').forEach(b=>b.onclick=()=>{S.split.lay=b.dataset.l;S.split.hmPrev=null;S.split.mx=-1;save();applySplit();paintSplitMenu()});
     m.querySelectorAll('.hmk button').forEach(b=>b.onclick=()=>{S.split.hm=+b.dataset.h;if(!S.split.hm)S.hm.full=false;save();applySplit();applySize();paintSplitMenu()});
     m.querySelectorAll('input[data-s]').forEach(c=>c.onchange=()=>{S.split[c.dataset.s]=c.checked;save();
@@ -3017,8 +3050,55 @@ document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.c
 function nwAsk(){let b=$('nwAsk');if(!b){b=document.createElement('button');b.id='nwAsk';b.textContent='⧉ 새 레이더 창 열기';
     b.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;padding:14px 22px;font-size:15px;font-weight:700;border-radius:10px;border:1px solid #2962ff;background:#1e222d;color:#d1d4dc;cursor:pointer;box-shadow:0 6px 24px #0009';
     b.onclick=()=>{b.remove();ctxNewWin()};document.body.appendChild(b);setTimeout(()=>b.remove(),8000)}}
-function nwOpen(){const u=location.origin+location.pathname,w=Math.min(1600,screen.availWidth||1600),h=Math.min(1000,screen.availHeight||1000);
-  let n=null;try{n=window.open(u,'_blank',`popup=yes,width=${w},height=${h}`)}catch(e){}if(!n)nwAsk()}
+function nwOpen(){lyNewWin(null,nwAsk)}
+/* ---------- 레이아웃 (12/22) ---------- */
+const lyNm=id=>(lyIdx()[id]||{}).nm||(id==='base'?'기본':'이름 없음');
+function lyAll(){const x=lyIdx(),a=['base'];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('qtyL:'))a.push(k.slice(5))}return a.map(id=>({id,nm:lyNm(id),u:(x[id]||{}).u||0})).sort((p,q)=>q.u-p.u)}
+function lyData(id){try{return id===LYID?lyDump():JSON.parse(localStorage.getItem(id==='base'?'qtyCalc':'qtyL:'+id)||'{}')||{}}catch(e){return{}}}
+function lySum(d){const n=(d.split&&SPN[d.split.lay])||1,hk=((d.split||{}).hm)|0,b=[d.bar||'5m'];for(let k=1;k<n;k++)b.push(k===hk?'hm':((d.panes||[])[k-1]||{}).bar||SPDEF[k-1]);return n+'칸 · '+b.map(x=>x==='hm'?'히트맵':TFL[x]||x).join('·')+' · '+short(d.inst||DEF.inst)}
+const lyUniq=nm=>{const a=new Set(lyAll().map(l=>l.nm));if(!a.has(nm))return nm;const b=nm.replace(/ \d+$/,'');let i=2;while(a.has(b+' '+i))i++;return b+' '+i};
+function lyMake(nm,d){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);localStorage.setItem('qtyL:'+id,JSON.stringify(d));lyIdxPut(id,{nm:lyUniq(nm.slice(0,24)),u:Date.now()-1});return id}   // 자리가 모자라면 오류
+function lyDumpOf(id){const o=lyData(id),d={};for(const k of LYKS)if(o[k]!==undefined)d[k]=o[k];return JSON.parse(JSON.stringify(d))}
+function lyBlank(){const w=topW(),T=w===window?null:w.__top,d=lyDumpOf(LYID);return{...d,...JSON.parse(JSON.stringify(T?T.ind():pikTake())),inst:T?T.inst():S.inst,bar:T?T.bar():S.bar,split:{...S.split,lay:'1',mx:-1,hm:0,hmPrev:null},panes:[],hm:{ph:false,full:false}}}   // 새로 만들기 = 고른 칸 하나만
+async function lyBusy(){try{return new Set((await navigator.locks.query()).held.filter(l=>l.name.startsWith('qtyLy:')).map(l=>l.name.slice(6)))}catch(e){return new Set([LYID])}}   // 어느 창에서든 열려 있는 레이아웃
+async function lyFree(){const b=await lyBusy();b.add(LYID);const f=lyAll().find(l=>!b.has(l.id));return f?f.id:lyMake(lyNm(LYID),lyDumpOf(LYID))}
+function lyGo(id,dup){if(!dup)save();lyDead=true;try{sessionStorage.qtyLyId=id;sessionStorage.removeItem('qtyAct');if(entry!=null||stop!=null)sessionStorage.qtyCar=JSON.stringify({inst:S.inst,entry,stop})}catch(e){}lyIdxPut(id,{u:Date.now()});location.reload()}
+async function lyNewWin(id,fail){try{id=id||await lyFree()}catch(e){msg('저장할 자리가 모자라 새 레이아웃을 만들지 못했어요');return}
+  const w=Math.min(1600,screen.availWidth||1600),h=Math.min(1000,screen.availHeight||1000),x=Math.max(0,((screen.availWidth||w)-w)>>1)+(screen.availLeft||0),y=Math.max(0,((screen.availHeight||h)-h)>>1)+(screen.availTop||0);
+  let n=null;try{n=window.open(location.origin+location.pathname+'?ly='+encodeURIComponent(id),'_blank',`popup=yes,width=${w},height=${h},left=${x},top=${y}`)}catch(e){}
+  if(!n)fail?fail():msg('새 창이 막혔어요 — 주소창 오른쪽의 팝업 차단 표시에서 이 사이트를 허용해 주세요')}
+window.__lyNewWin=()=>lyNewWin();
+// 이 창이 이 레이아웃을 맡음. 다른 창이 이미 열어 둔 것이면(앱을 하나 더 켰거나 탭을 복제) 안 열린 레이아웃으로, 없으면 사본으로 옮겨 감
+const lyLock=()=>new Promise(res=>{try{navigator.locks.request('qtyLy:'+LYID,{ifAvailable:true},l=>{if(!l){res(false);return}res(true);return new Promise(()=>{})}).catch(()=>res(true))}catch(e){res(true)}});
+if(!PANE)(async()=>{for(let i=0;i<4;i++){if(await lyLock()){const u=()=>lyIdxPut(LYID,{nm:lyNm(LYID),u:Date.now()});u();addEventListener('focus',()=>{if(!lyDead)u()});lyBtn();return}await new Promise(z=>setTimeout(z,400))}   // 새로고침 직후엔 앞 화면이 막 놓는 중일 수 있어 몇 번 더
+  try{const id=await lyFree();sessionStorage.qtyLyMsg='1';lyGo(id,true)}catch(e){msg('같은 레이아웃이 다른 창에도 열려 있어요 — 바꾸면 서로 섞일 수 있어요')}})();
+function lyTitle(){return Object.keys(lyIdx()).length>1?lyNm(LYID)+' · 플래그 레이더':'플래그 레이더'}   // 창 제목에 레이아웃 이름 (작업표시줄에서 구별)
+function lyBtn(){const b=$('lyBtn');if(!b||PANE)return;b.querySelector('b').textContent=lyNm(LYID);document.title=lyTitle()}
+let lyAsk=null;   // {k:'ren'|'del', id}
+async function lyMenu(at){const m=$('lyM'),B=await lyBusy(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=lyAll();
+  m.innerHTML=`<div class="sh">레이아웃 <small>— 바꾸면 저절로 저장돼요</small></div><div class="lyl">${A.map(l=>{const me=l.id===LYID,bz=!me&&B.has(l.id),ren=lyAsk&&lyAsk.k==='ren'&&lyAsk.id===l.id,del=lyAsk&&lyAsk.k==='del'&&lyAsk.id===l.id;
+      return`<div class="lyr${me?' on':''}" data-id="${esc(l.id)}">${ren?`<input class="lyi" maxlength="24" value="${esc(l.nm)}" aria-label="레이아웃 이름"><button data-a="ok">확인</button>`
+        :`<button class="lyn" data-a="go"><b>${me?'✓ ':''}${esc(l.nm)}</b><small>${esc(lySum(lyData(l.id)))}${bz?' · <i>다른 창에 열림</i>':''}</small></button><button data-a="ren" title="이름 바꾸기" aria-label="이름 바꾸기">✎</button>${me?'':bz?'<button data-a="cp" title="복사해서 이 창에 열기">복사</button>':`<button data-a="win" title="새 창으로 열기" aria-label="새 창으로 열기">⧉</button>${l.id==='base'?'':`<button data-a="del" class="${del?'red':''}" title="지우기" aria-label="지우기">${del?'지우기?':'✕'}</button>`}`}`}</div>`}).join('')}</div>
+    <div class="sh" style="margin-top:10px">새 레이아웃</div><input class="lyi" id="lyN" maxlength="24" placeholder="이름 (예: 정면 5분, 침대)"><div class="lyb"><button data-a="new" title="고른 칸 하나만 있는 레이아웃">＋ 새로 만들기 (1칸)</button><button data-a="dup">⧉ 지금 화면 복사</button></div>
+    <div class="nt">분할·시간봉·지표는 레이아웃마다 따로, 작도·알림·템플릿은 모든 레이아웃이 같이 써요</div>`;
+  if(at){m.hidden=false;const r=at.getBoundingClientRect(),w=m.offsetWidth;m.style.left=Math.max(6,Math.min(innerWidth-w-6,r.right-w))+'px';if(r.top>innerHeight/2){m.style.top='';m.style.bottom=innerHeight-r.top+6+'px'}else{m.style.bottom='';m.style.top=r.bottom+6+'px'}}
+  const ri=m.querySelector('.lyr .lyi');if(ri){ri.focus();ri.select();ri.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)m.querySelector('[data-a=ok]').click();if(e.key==='Escape'){e.stopPropagation();lyAsk=null;lyMenu()}}}
+  const mk=(d,def)=>{try{lyGo(lyMake($('lyN').value.trim()||def,d))}catch(e){msg('저장할 자리가 모자라 새 레이아웃을 만들지 못했어요')}};
+  $('lyN').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&$('lyN').value.trim())mk(lyBlank(),'')};
+  m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();const a=b.dataset.a,id=(b.closest('.lyr')||{dataset:{}}).dataset.id;
+    if(a==='new'){mk(lyBlank(),'레이아웃');return}if(a==='dup'){save();mk(lyDumpOf(LYID),lyNm(LYID));return}
+    if(a==='cp'){try{lyGo(lyMake(lyNm(id),lyDumpOf(id)))}catch(x){msg('저장할 자리가 모자라요')}return}
+    if(a==='win'){m.hidden=true;lyNewWin(id);return}
+    if(a==='ren'){lyAsk={k:'ren',id};lyMenu();return}
+    if(a==='ok'){const v=m.querySelector('.lyr .lyi').value.trim();lyAsk=null;if(v&&v!==lyNm(id))lyIdxPut(id,{nm:lyUniq(v)});lyBtn();lyMenu();return}
+    if(a==='del'){if(!(lyAsk&&lyAsk.k==='del'&&lyAsk.id===id)){lyAsk={k:'del',id};lyMenu();return}lyAsk=null;if((await lyBusy()).has(id)){msg('다른 창에서 열려 있어 지우지 않았어요');lyMenu();return}const nm=lyNm(id);localStorage.removeItem('qtyL:'+id);lyIdxPut(id,null);msg(`레이아웃 「${nm}」 지움`);lyMenu();return}
+    if(a==='go'){if(id===LYID){m.hidden=true;return}if((await lyBusy()).has(id)){msg(`「${lyNm(id)}」은(는) 다른 창에 열려 있어요 — 따로 쓰려면 「복사」`);lyMenu();return}lyGo(id)}}}
+if(!PANE){const tg=b=>e=>{e.stopPropagation();const m=$('lyM');if(!m.hidden){m.hidden=true;return}lyAsk=null;$('splitMenu').hidden=true;lyMenu(b)};$('lyBtn').onclick=tg($('lyBtn'));lyBtn();
+  document.addEventListener('pointerdown',e=>{const m=$('lyM');if(!m.hidden&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#lyBtn')))m.hidden=true},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('lyM').hidden=true});
+  addEventListener('storage',e=>{if(e.key==='qtyLyIdx'){lyBtn();if(!$('lyM').hidden&&!lyAsk&&document.activeElement!==$('lyN'))lyMenu()}});
+  try{if(sessionStorage.qtyLyMsg){sessionStorage.removeItem('qtyLyMsg');setTimeout(()=>msg(`같은 레이아웃이 다른 창에 열려 있어서 이 창은 「${lyNm(LYID)}」(으)로 열었어요`),2500)}
+    const c=JSON.parse(sessionStorage.qtyCar||'null');sessionStorage.removeItem('qtyCar');if(c&&c.inst===S.inst)setTimeout(()=>{if(RP||S.inst!==c.inst||entry!=null||stop!=null)return;entry=c.entry;stop=c.stop;paint();draw()},0)}catch(e){}}
 var nwSelf=/[?&]nw=1/.test(location.search);
 if(!PANE&&nwSelf)try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]nw=1/,'').replace(/^&/,'?'))}catch(e){}   // 새 창 자체로 열렸을 때(앱이 안 떠 있었음)는 이 창이 곧 새 창
 if(!PANE&&'launchQueue' in window)try{launchQueue.setConsumer(p=>{const tu=p&&p.targetURL||'';const nw=/[?&]nw=1/.test(tu);
@@ -3095,12 +3175,12 @@ function indTabs(){return `<div class="imtab"><button data-it="ind" class="${ind
 function wireTabs(m){m.querySelectorAll('.imtab button').forEach(b=>b.onclick=e=>{e.stopPropagation();if(indTab===b.dataset.it)return;indTab=b.dataset.it;tplDel=null;m.hidden=true;indMenu()})}
 const SYD=['tls','paths','tdel','sy'];
 // 설정이 바뀌면(다른 칸·다른 창에서) 따라감: 칸은 첫 칸의 설정 전부, 첫 칸은 작도와 칸 목록만
-window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'||!e.newValue)return;let B;try{B=JSON.parse(e.newValue)}catch(x){return}
-  if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);syPull(e.newValue);for(const k in B)if(!SYD.includes(k)&&!PIK.includes(k))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];
-    const pi=(B.panes||[])[PANE-1];if(pi&&pi.ind&&$('indSet').hidden){const r=JSON.stringify(pi.ind);if(r!==JSON.stringify(pikTake())){   // (12/20 형 영상) 설정 창을 연 채 고르는 중(확인 전)에 다른 창·칸이 저장하면 고르던 값이 저장돼 있던 값으로 되돌아갔음 → 창이 열려 있는 동안은 안 받음
+window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'&&e.key!==LYKEY||!e.newValue)return;const own=e.key===LYKEY,sh=e.key==='qtyCalc';let B;try{B=JSON.parse(e.newValue)}catch(x){return}   // own: 이 레이아웃 것, sh: 모든 창이 같이 쓰는 것 (기본은 둘 다)
+  if(PANE){const ki=S.inst,kb=S.bar,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(sh)syPull(e.newValue);for(const k in B)if(!SYD.includes(k)&&!PIK.includes(k)&&(LYKS.includes(k)?own:sh))S[k]=obj(S[k])&&obj(B[k])?{...S[k],...B[k]}:B[k];
+    const pi=own&&(B.panes||[])[PANE-1];if(pi&&pi.ind&&$('indSet').hidden){const r=JSON.stringify(pi.ind);if(r!==JSON.stringify(pikTake())){   // (12/20 형 영상) 설정 창을 연 채 고르는 중(확인 전)에 다른 창·칸이 저장하면 고르던 값이 저장돼 있던 값으로 되돌아갔음 → 창이 열려 있는 동안은 안 받음
       pikPut(pi.ind);pikRaw=r;try{syncInd();paintAl();paintCnt()}catch(x){}loadHT(false).then(()=>draw()).catch(()=>{})}}   // 묶음 설정은 합쳐서(기본값 유지)
     S.inst=ki;S.bar=kb;emaLink();IC={k:''};FLE.k='';S.rad={...(S.rad||{}),on:false};S.split={lay:'1',sym:true,int:false,cross:true,rp:true,...(S.split||{})};try{brkRefresh()}catch(x){}draw()}
-  else{syPull(e.newValue);if(B.panes)S.panes=B.panes;if(!alOwn&&Array.isArray(B.alog)){S.alog=B.alog;if(!$('alogBox').hidden)paintLog()}draw()}});
+  else{if(sh)syPull(e.newValue);if(own&&B.panes)S.panes=B.panes;if(sh&&!alOwn&&Array.isArray(B.alog)){S.alog=B.alog;if(!$('alogBox').hidden)paintLog()}draw()}});
 if(PANE&&paneInd0)setTimeout(()=>{try{save()}catch(e){}},1500);   // (12/20) 칸 지표를 처음 한 번 자기 것으로 저장
 if(!PANE&&S.calcOpen&&!calcOpen)setTimeout(()=>{if(!calcOpen&&!RP){window.calcBoot=1;$('calcT').onclick();window.calcBoot=0}},0);   // 접어 둔 칸은 그대로
 /* ---------- 리플레이 (12/15) — 브룩스 지표 검증용 ----------
@@ -4780,7 +4860,7 @@ function mmPanes(){if(PANE)return[];const A=[{k:0,bar:S.bar,on:mmOn()}];let n=1,
   for(let k=1;k<n;k++){if(k===hk)continue;const q=(S.panes||[])[k-1];if(q&&q.bar)A.push({k,bar:q.bar,on:!!(q.ind&&q.ind.pat&&q.ind.pat.mm==='1')})}return A}
 const mmAny=()=>mmOn()||mmPanes().some(p=>p.on);
 function mmSet(k,on){if(k===0){S.pat.mm=on?'1':'0';return}const q=S.panes&&S.panes[k-1];if(!q)return;
-  try{const r=(JSON.parse(localStorage.getItem('qtyCalc')||'{}').panes||[])[k-1];if(r&&r.ind&&(r.iat||0)>(q.iat||0)){q.ind=r.ind;q.iat=r.iat}}catch(e){}   // 그 칸이 방금 바꾼 설정을 덮지 않게
+  try{const r=(lyDisk().panes||[])[k-1];if(r&&r.ind&&(r.iat||0)>(q.iat||0)){q.ind=r.ind;q.iat=r.iat}}catch(e){}   // 그 칸이 방금 바꾼 설정을 덮지 않게
   if(!q.ind)q.ind=pikTake();q.ind.pat={...(q.ind.pat||{}),...mmKinds(),mm:on?'1':'0'};q.iat=Date.now()}
 function mmAfter(was){mmC.k='';mmSig='';save();draw();if(mmNeed().length&&!was){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}}
 function mmNeed(){return mmAny()?[...(TFMS[S.bar]<TFMS['5m']?['5m']:[]),...(TFMS[S.bar]<TFMS[RNG_HTF]?[RNG_HTF]:[])]:[]}   // 15분 상자는 거래범위 지표를 꺼 둔 칸에서도 재야 함
@@ -5037,11 +5117,11 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
    옮기기: 이름표를 누른 채 끌면 그 자리로 가고 원래 자리까지 사선이 이어짐. 원래 자리에서의 거리(px)로 기억 → 차트를 밀면 봉과 함께 움직임. 두 번 누르면 제자리로
    저장: 설정(qtyCalc)과 따로 'qtyLb'에 — 분할 칸끼리 서로 덮어쓰지 않게 자기 종목·시간봉 것만 바꿔 씀 */
 const LBA=new Map();let LW={on:1,open:0},LBG={},lwCur=null,lwSig='';
-{let o={};try{o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{}}catch(e){}LW={...LW,...((o.w||{})[PANE]||{})};if(o.on===0)LW.on=0;LBG=o.g||{}}
+{let o={};try{o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{}}catch(e){}LW={...LW,...((o.w||{})[lyP(PANE)]||{})};if(o.on===0)LW.on=0;LBG=o.g||{}}
 const LWON=()=>!!LW.on,lbPin=k=>!LW.on&&patPin.has(k),lbHov=k=>!LW.on&&patHov===k,tkey=(cc,i)=>cc[i]?cc[i].t:'+'+(i-cc.length);
 const lbK=()=>S.inst+'|'+S.bar;
 function lbGrp(mk){const k=lbK();return LBG[k]||(mk?LBG[k]={}:{})}
-function lwSave(){try{const o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{},k=lbK(),m=lbGrp();o.on=LW.on;o.w=o.w||{};const{on,...w}=LW;o.w[PANE]=w;o.g=o.g||{};delete o.g[k];
+function lwSave(){try{const o=JSON.parse(localStorage.getItem('qtyLb')||'{}')||{},k=lbK(),m=lbGrp();o.on=LW.on;o.w=o.w||{};const{on,...w}=LW;o.w[lyP(PANE)]=w;o.g=o.g||{};delete o.g[k];
   const ks=Object.keys(m);for(const q of ks.slice(0,Math.max(0,ks.length-80)))delete m[q];if(Object.keys(m).length)o.g[k]=m;   // 종목·시간봉마다 80개, 40묶음까지
   const gs=Object.keys(o.g);for(const q of gs.slice(0,Math.max(0,gs.length-40)))delete o.g[q];localStorage.setItem('qtyLb',JSON.stringify(o))}catch(e){}}
 window.addEventListener('storage',e=>{if(e.key!=='qtyLb')return;try{const o=JSON.parse(e.newValue||'{}')||{};LBG=o.g||{};LW.on=o.on===0?0:1;draw()}catch(x){}});
@@ -5707,8 +5787,8 @@ function sysNote(id,r){
   try{const n=new Notification(title,opt);n.onclick=()=>{window.focus();pick(id);n.close()}}
   catch(e){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>reg&&reg.showNotification(title,opt))}catch(_){}}
 }
-let titleT=null;const T0=document.title;
-function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:T0;if(!document.hidden){clearInterval(titleT);document.title=T0}},1000)}
+let titleT=null;
+function flashTitle(txt){clearInterval(titleT);if(!document.hidden)return;let on=0;titleT=setInterval(()=>{document.title=(on^=1)?'🔔 '+txt:lyTitle();if(!document.hidden){clearInterval(titleT);document.title=lyTitle()}},1000)}
 /* ---------- 알림 내역: 울린 알림을 저장해 두고, 누르면 그 종목 차트의 그 시각·가격으로 이동 ---------- */
 S.alog=S.alog||[];S.alMk=S.alMk||'1';
 var alF='all',alSel=null,alN=300;
@@ -6204,7 +6284,7 @@ async function syGo(){if(PANE||!syCode())return;if(SY.busy){SY.again=true;return
   SY.busy=false;SY.next=Date.now()+(SY.err?Math.min(60,5*2**Math.min(4,SY.fail-1))*1000:5000);syUI();if(more)syGo()}
 function syKick(){if(!syCode()||SY.busy&&(SY.again=true))return;if(SY.err)return;clearTimeout(SY.tm);SY.tm=setTimeout(()=>{if(Object.keys(syDirty()).length)syGo()},700)}
 function syStart(c,join){   // 연결: 먼저 이 기기 것을 백업하고, 이 기기와 서버의 선을 합침
-  save();const b=JSON.stringify({t:Date.now(),tls:S.tls||{},paths:S.paths||{},fav:S.fav,ind:Object.fromEntries(SYK.map(k=>[k,syGet(k)]))});
+  save();const b=JSON.stringify({t:Date.now(),tls:S.tls||{},paths:S.paths||{},fav:S.fav,ind:Object.fromEntries(SYK.map(k=>[k,lySy(k)?((S.syI||{})[k]||{}).v:syGet(k)]))});
   try{localStorage.setItem('qtyDrBk',b)}catch(e){S.sy={g:syGen(S)+1,off:1};save();syUI();alert('백업할 자리가 모자라 연동을 시작하지 않았어요');return false}
   S.sy={g:syGen(S)+1,c,s:{},r:0,o:(S.sy&&S.sy.o)||0};if(join)for(const k in S.syI)S.syI[k]={...S.syI[k],at:1};   // 지표 켜짐은 먼저 연결한 기기를 따름
   if(!S.cv.sc)S.cv.sc=c;SY.err='';SY.fail=0;save();syGo();return true}
@@ -6224,6 +6304,7 @@ function syUI(){try{svUI()}catch(e){}const b=$('syBox');if(!b||PANE)return;const
     +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${c?'<button class="sm2" data-y="go">지금 맞추기</button><button class="sm2" data-y="off">이 기기 끄기</button>':'<button class="sm2" data-y="new">새 코드</button><button class="sm2" data-y="in">코드 넣기</button>'}${bk?'<button class="sm2" data-y="file">백업 파일 받기</button><button class="sm2" data-y="back">연동 전으로</button>':''}</div>`;
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}const e=$('sySt');if(e&&e.dataset.h!==st){e.dataset.h=st;e.innerHTML=st}
   b.onclick=e=>{const k=e.target.dataset.y;if(k==='go'){SY.err='';syGo()}if(k==='off'&&confirm('이 기기의 연동을 끌까요? (그려 둔 작도는 그대로 남아요)'))syStop();if(k==='new')syStart(cvCode(),false);if(k==='in')syJoin(prompt('다른 기기의 연결 코드 (예: abcd-efgh-jkmn)')||'');if(k==='file')syFile();if(k==='back')syRestore()}}
+if(!PANE&&lyBase&&S.syI){let h=false;for(const k of SYK){const v=S.syI[k];if(PIK.includes(k.split('.')[0])&&v&&v.v!==undefined&&syGet(k)!==v.v){sySet(k,v.v);h=true}}if(h){IC={k:''};try{syncInd();brkRefresh()}catch(e){}}}   // 다른 레이아웃만 켜 둔 동안 다른 기기에서 바뀐 지표를 받음
 if(!S.syV)syConvert(S);syOn=true;syShadow();
 // (12/19) 연동 항목이 늘어난 판으로 처음 열 때: 새 항목(세부 설정)을 서버에서 처음부터 다시 받음 — 먼저 올린 기기의 값을 따름
 if(!PANE&&S.syKv!==4){if(S.sy&&S.sy.c){S.sy={...S.sy,g:syGen(S)+1,r:0,s:{...(S.sy.s||{})}};for(const k of S.syKv===3?['ip.vww']:S.syKv===2?['rng.bg','ip.vww']:SYD2)delete S.sy.s['i:'+k]}S.syKv=4}   // 3판: 거래범위 배경색(rng.bg)
