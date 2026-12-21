@@ -2796,7 +2796,8 @@ S.hm={ph:false,full:false,...(S.hm||{})};var HMTF={'1m':1,'5m':5,'15m':15,'1H':6
 const SIDE0=360,SIDEMIN=200;
 /* (12/21 11:34 형 "새로 고침하면 항상 히트맵이 떠 — 안 뜨게 하고 계산기하고 레이더가 뜨게") 폰·폴드(폭 900px 미만 터치 화면)는 켤 때마다 히트맵을 닫고 계산기를 폄. 히트맵은 가로 줄 단추로 */
 if(!PANE&&innerWidth<900&&matchMedia('(pointer:coarse)').matches){S.hm.ph=S.hm.full=false;S.calcOpen=1;const q=S.split;if(q&&q.hm){q.hm=0;q.mx=-1;q.lay=q.hmPrev||(SPN[q.lay]>2?q.lay:'1');q.hmPrev=null}}
-const phMark=()=>{const v=(PANE?(()=>{try{return parent.innerWidth}catch(e){return 9999}})():innerWidth)<900;document.documentElement.classList.toggle(PANE?'zbar':'ph',v)};phMark();addEventListener('resize',phMark);
+// − + 를 가로 줄로 내리는 화면 = 폭 900px 미만 + 손가락으로 쓰는 화면 전부(12/21 20:23 형: 탭에서 − + 가 포지션 흐름을 가림 — 탭은 폭이 넓어 빠져 있었음)
+const phMark=()=>{const v=(PANE?(()=>{try{return parent.innerWidth}catch(e){return 9999}})():innerWidth)<900||matchMedia('(any-pointer: coarse)').matches;document.documentElement.classList.toggle(PANE?'zbar':'ph',v)};phMark();addEventListener('resize',phMark);
 function sideFit(w){const side=document.querySelector('.side');if(w==null){side.style.width='';side.style.zoom='';return}
   const z=Math.max(SIDEMIN/SIDE0,Math.min(1,w/SIDE0));side.style.zoom=z<1?String(+z.toFixed(4)):'';side.style.width=(z<1?SIDE0:w)+'px'}
 function applySize(){
