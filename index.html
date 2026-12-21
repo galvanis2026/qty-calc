@@ -2323,6 +2323,7 @@ function snap(x,y){
 const COARSE=matchMedia('(hover: none), (pointer: coarse)').matches;
 const isMouse=e=>e.pointerType==='mouse'&&!COARSE;
 let lastPT='';
+const tlArea=l=>VPK(l.k)||l.k==='r'||l.tp!=null||(l.k==='x'||l.k==='c')&&!!l.fb;
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
   if(CV.pk.mode&&CV.open&&RP&&CV.cur&&!S.cv.d[cvKey(CV.cur)]&&e.offsetX<plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()&&(e.pointerType!=='mouse'||e.button===0)){e.preventDefault();cvPickY(e.offsetY);return}   // (12/19 형) 후보 연습: 손절·목표를 차트에 찍기
@@ -2358,7 +2359,11 @@ cv.addEventListener('pointerdown',e=>{
     tPrev={x:e.offsetX,y:e.offsetY};g={type:'tdraw',first,x0:e.offsetX,y0:e.offsetY,moved:false};tlHint();draw();return;
   }
   if(!pathOn){const h=tlHit(e.offsetX,e.offsetY,isMouse(e)?7:14);
-    if(h){let l=tls()[h.k];if(tsel!==h.k)selTL(h.k);
+    if(h){let l=tls()[h.k];
+      // (12/21 형: "차트 가운데 커서 놓고 좌우로 움직이려 할 때 잘 안 움직였다") 넓은 작도(거래량 프로파일·채운 사각형·가격범위·포지션)는 차트 한가운데를 넓게 덮어서, 그 위를 누르고 끌면 차트 대신 작도가 잡혔음
+      // → 안 고른 넓은 작도 위에서 끌면 차트 이동, 한 번 누르면(안 끌고) 고름, 고른 뒤에 끌어야 옮겨짐. 선·수평선처럼 가는 작도와 끝점 손잡이는 전처럼 바로 끌림
+      if(tsel!==h.k&&h.j<0&&!l.lock&&!e.ctrlKey&&tlArea(l)){g=mkPan(e,{view:1,selK:h.k});draw();return}
+      if(tsel!==h.k)selTL(h.k);
       if(l.lock){g=mkPan(e,{view:1});return}
       if(e.ctrlKey&&h.j<0){cloneTL(false);h.k=tsel;l=tls()[tsel];msg('클론 — 끌어서 옮기세요')}   // Ctrl+끌기 = 클론 (트레이딩뷰와 같음)
       g=h.j>=0?{type:'tend',k:h.k,j:h.j,x0:e.offsetX,y0:e.offsetY,moved:false}
@@ -2442,6 +2447,7 @@ function up(e){
   if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
   if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel'){rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),gx)}else draw();return}   // (12/16) 고른 봉을 2초 동안 표시 — 폰에서 눌렸는지 알 수 있게
   if(g.type==='psep'){g=null;save();draw();return}
+  if(g.selK!=null&&!g.moved){const k=g.selK;g=null;if(e.type!=='pointercancel'&&tls()[k]){selTL(k);if(!isMouse(e))window._tTap={k,at:Date.now()}}draw();return}   // 넓은 작도를 안 끌고 누르기만 함 = 고르기
   if(g.type==='leg'){const h=g.h,mvd=g.moved;g=null;if(mvd){lwSave();cv.style.cursor='pointer';draw();return}legAct(h);return}
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
   if(g.type==='xh'){if(!g.moved)xh=null;g=null;draw();return}
