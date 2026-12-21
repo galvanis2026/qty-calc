@@ -493,6 +493,9 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
         <span class="lbl">1분 조기 경보</span><select id="rEw"><option value="1">켜기</option><option value="0">끄기</option></select>
         <span class="lbl">조기 경보 거래량</span><select id="rEwV"><option value="2">평소의 2배</option><option value="2.5">평소의 2.5배</option><option value="3">평소의 3배</option></select>
         <span class="lbl">알림 소리</span><select id="aSnd"><option value="1">켜기</option><option value="0">끄기</option></select>
+        <span class="lbl">돌파 소리</span><select id="aBkS"><option value="0">무음 (카드·기록만)</option><option value="1">켜기</option></select>
+        <span class="lbl">플래그 시작 소리</span><select id="aFlS"><option value="1">켜기</option><option value="0">무음</option></select>
+        <span class="lbl">밤 0~7시 레이더 소리</span><select id="aNgt"><option value="1">무음 (🔔 수평선은 울림)</option><option value="0">켜기</option></select>
         <span class="lbl">소리 크기</span><span style="display:flex;gap:6px;align-items:center"><input type="range" id="aVol" min="0" max="100" step="1" style="flex:1"><b id="aVolP" style="min-width:42px;text-align:right"></b></span>
         <span class="lbl">알림창 (창이 접혀도)</span><select id="aSys"><option value="0">끄기</option><option value="1">켜기</option></select>
         <span class="lbl">화면 꺼짐 방지</span><select id="aWake"><option value="0">끄기</option><option value="1">켜기</option></select>
@@ -5476,7 +5479,7 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
     let bm=new Map();const BM5={};
     try{const d=await get(`/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=${lim}`,3);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4]);BM5.BTC=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
     try{const d=await get(`/api/v5/market/candles?instId=QQQ-USDT-SWAP&bar=5m&limit=${lim}`,3);BM5.QQQ=toBMap(d.filter(x=>x[8]==='1'))}catch(e){}
-    const fresh=[];let qi=0;
+    const fresh=[],freshF=[];let qi=0;
     const work=async()=>{
       while(qi<radWatch.length){const w=radWatch[qi++];
         try{
@@ -5488,6 +5491,7 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
           {const bn=benchOf(w.id);if(r&&bn){const k=c.findIndex(x=>x.t===r.t);if(k>0){const m=mktStat(c,k,BM5[bn],24);r.bn=bn;if(mktDriven(r.dir,m,bn==='BTC'))r.btc=true}}}
           radState[w.id]=r;radFail[w.id]=failRecent(c,bm);
           if(w.fixed&&!RAD_MUTE.has(w.id))try{alScan(w.id,c)}catch(e){}
+          if(r&&old&&r.st==='flag'&&!r.btc&&!RAD_MUTE.has(w.id)&&old.t===r.t&&(old.st==='bk'||old.st==='run'))freshF.push({id:w.id,r:{...r,px:c[c.length-1].c,msg:'플래그 시작 — 15분봉 먼저 보기 → 5분 신호봉 마감 → Claude에게 묻고 진입'}});
           if(r&&radLast&&r.st==='bk'&&!r.btc&&!RAD_MUTE.has(w.id)&&(!old||old.t!==r.t)){
             const la=radLastAl[w.id],busy=old&&old.st!=='cold'&&old.dir===r.dir;           // 이미 같은 방향으로 관찰 중이면 조용히 갱신
             if(!busy&&!(la&&la.dir===r.dir&&Date.now()-la.at<30*6e4)){radLastAl[w.id]={dir:r.dir,at:Date.now()};fresh.push({id:w.id,r:{...r,px:c[c.length-1].c}})}}
@@ -5496,13 +5500,14 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
       }};
     await Promise.all([work(),work(),work()]);   // 3개씩 나눠 받기 (OKX 요청 한도 안)
     radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · 고정 ${fixed.length}${radTopN()?` + 변동률 상위 ${radWatch.length-fixed.length}`:''}`;
-    notifyMany(fresh);
+    notifyMany(fresh);notifyMany(freshF);   // 플래그 카드가 위에 오게 나중에
   }catch(e){$('radSt').textContent='시세 실패'}
   radBusy=false;paintRad();radShareState();
   if(radAgain){radAgain=false;radState={};radFail={};radLast=0;setTimeout(radScan,50)}
 }
 /* ---------- 1분 조기 경보 (5분 마감 전에 먼저 알림) ---------- */
-S.rad.ew=S.rad.ew||'1';S.rad.ewVol=S.rad.ewVol||2.5;
+S.rad.ew=S.rad.ew||'0';S.rad.ewVol=S.rad.ewVol||2.5;
+if(!S.rad.ew1221){S.rad.ew='0';S.rad.ew1221=1;save();}   // (12/21 형 23:02) 1분 조기 경보 끔 — 304건 중 알림 방향 136 · 반대 138 (저장된 설정에 한 번만)
 let radRange={},early={},ewBusy=false,ewReady=false;
 const fp=v=>String(+(+v).toPrecision(6));
 async function ewScan(){if(PANE||!alOwn)return;   // 분할 칸·감시를 안 맡은 창은 감시·알림 없음
@@ -5541,7 +5546,7 @@ async function ewScan(){if(PANE||!alOwn)return;   // 분할 칸·감시를 안 �
 }
 function bellHtml(id){
   const b=rang[id];if(!b)return'';const m=(Date.now()-b.at)/6e4;if(m>15){delete rang[id];return''}
-  const tm=new Date(b.at),col=b.st==='pb'?'#22b573':b.st==='ew'?'#f5c400':b.st==='ln'?'#00bcd4':'#e5191f';
+  const tm=new Date(b.at),col=b.st==='flag'?'#2962ff':b.st==='pb'?'#22b573':b.st==='ew'?'#f5c400':b.st==='ln'?'#00bcd4':'#e5191f';
   return `<span class="bell${m<1?' ring':''}" style="color:${col}" title="${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 알림">🔔<small>${pad2(tm.getHours())}:${pad2(tm.getMinutes())}</small></span>`;
 }
 /* ---------- 종목 구분 (OKX 분류: 1 코인 · 3 주식 · 4 상품) ---------- */
@@ -5584,6 +5589,11 @@ function paintRad(){
 let rcTimer=null,rcId=null;
 /* ---------- 알림 소리 · 시스템 알림 ---------- */
 S.al={snd:'1',vol:0.6,sys:'0',wake:'0',...(S.al||{})};
+/* (12/21 형 23:02) 소리는 플래그 시작만 — 돌파·자동선은 카드·기록만, 밤 0~7시(한국)는 레이더 소리 없음. 형이 그은 🔔 수평선은 이 설정과 상관없이 울림 */
+S.al.bkS=S.al.bkS||'0';S.al.flS=S.al.flS||'1';S.al.ngt=S.al.ngt||'1';
+if(!S.al.v1221){S.al.v1221=1;if(S.alA&&(S.alA.tgt==='btc'||S.alA.tgt==='all'))S.alA.tgt='log';save();try{paintAl()}catch(e){}}
+const kstH=()=>new Date(Date.now()+9*36e5).getUTCHours();
+const radLoud=st=>!(S.al.ngt==='1'&&kstH()<7)&&(st==='bk'?S.al.bkS==='1':st==='flag'?S.al.flS==='1':true);
 /* (12/20 형: "서버 알림은 설정에서 하나씩 추가") 서버(flag-radar radar.py)가 텔레그램으로 보내는 알림 — 항목마다 켜기. 기기 연동(sv.hl → 서버 저장소 'i:sv.hl')으로 서버가 읽음
    hl = 수평선 가격 알림: 🔔 켠 수평선(가격 칸)을 서버가 10초마다 OKX 현재가로 봄, 지나면 텔레그램. 같은 선은 5분에 한 번 */
 S.sv={hl:'0',...(S.sv||{})};
@@ -5606,7 +5616,7 @@ function strike(f,t0,vol){
 }
 function beep(kind){
   if(S.al.snd!=='1')return;unlockAudio();if(!AC)return;
-  const kk=kind==='pb'?'pb':kind==='ew'||kind==='ln'?'ew':'bk',g=x=>Math.pow(Math.max(0,Math.min(100,+x||0))/100,3),v=.42*g(S.al.vp)*g(S.al.vk[kk]??100);if(v<=0)return;   // 귀는 로그로 들음 → 세제곱 곡선이라 50% ≈ 체감 절반
+  if(kind==='flag')kind='pb';const kk=kind==='pb'?'pb':kind==='ew'||kind==='ln'?'ew':'bk',g=x=>Math.pow(Math.max(0,Math.min(100,+x||0))/100,3),v=.42*g(S.al.vp)*g(S.al.vk[kk]??100);if(v<=0)return;   // 귀는 로그로 들음 → 세제곱 곡선이라 50% ≈ 체감 절반
   const play=()=>{const t=AC.currentTime+.03;
     const seq=kind==='pb'?[[784,0],[988,.35],[1175,.7]]:kind==='ew'?[[1319,0]]:kind==='ln'?[[1047,0],[1397,.28]]:[[880,0],[880,.45],[880,.9]];
     seq.forEach(([f,dt])=>strike(f,t+dt,v))};
@@ -5618,7 +5628,7 @@ function sndState(){const el=$('sndLock');if(!el)return;el.hidden=!(alOwn&&S.al.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume().then(sndState).catch(()=>{})});
 function sysNote(id,r){
   if(S.al.sys!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
-  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':r.st==='ln'?'자동선':'돌파'}`;
+  const title=`${short(id)} ${r.dir>0?'▲':'▼'} ${r.st==='flag'?'플래그':r.st==='pb'?'되돌림':r.st==='ew'?'주목 (1분봉)':r.st==='ln'?'자동선':'돌파'}`;
   const opt={body:r.msg,tag:'radar-'+id,renotify:true};
   try{const n=new Notification(title,opt);n.onclick=()=>{window.focus();pick(id);n.close()}}
   catch(e){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>reg&&reg.showNotification(title,opt))}catch(_){}}
@@ -5637,7 +5647,7 @@ function svMap(e){
   const at=(st==='bk'||st==='st'||st==='mood')&&e.bt?e.bt+3e5:e.ts*1000;
   const msg=st==='bk'?`돌파 — 거래량 ${(+e.vr||0).toFixed(1)}배 · 봉 길이 ${(+e.rr||0).toFixed(1)}배${e.top?' · 변동률 상위':''}`
     :st==='st'?`계단 ${e.dir>0?'상승':'하락'} — 이동 ${e.mv??'?'}배${e.mood?' · BTC 판단용':''}`
-    :st==='flag'?'플래그 시작 — 신호봉은 직접 확인':st==='mood'?'분위기 돌파 — BTC 판단용':(e.msg||'1분 조기 경보')+(e.sent?' · 텔레그램 보냄':'');
+    :st==='flag'?'플래그 시작 — 15분봉 먼저 보기 → 5분 신호봉 마감 → Claude에게 묻고 진입':st==='mood'?'분위기 돌파 — BTC 판단용':(e.msg||'1분 조기 경보')+(e.sent?' · 텔레그램 보냄':'');
   return{id:e.id,st,dir:e.dir,px:e.px==null?null:+e.px,at,msg,t:e.bt||null,srv:1,k:`${e.ts}|${e.kind}|${e.id}`};
 }
 async function svFetch(){if(PANE)return;   // 분할 칸은 감시·알림 없음
@@ -5817,17 +5827,17 @@ function notifyMany(L){if(PANE)return;   // 분할 칸은 감시·알림 없음
   if(L.length===1){notify(L[0].id,L[0].r);return}
   L.forEach(x=>{logAlert(x.id,x.r);rang[x.id]={at:Date.now(),st:x.r.st}});
   const a=L[0],names=L.map(x=>short(x.id)).join(' · ');
-  notify(a.id,{...a.r,msg:`${L.length}종목 동시 돌파 — ${names}`,_nolog:1});
+  notify(a.id,{...a.r,msg:`${L.length}종목 동시 ${a.r.st==='flag'?'플래그 시작 — 15분봉 먼저 보기 · ':'돌파 — '}${names}`,_nolog:1});
   $('rcSym').textContent=`${short(a.id)} 외 ${L.length-1}`+(a.r.dir>0?' ▲':' ▼');
 }
 function notify(id,r,quiet){if(PANE)return;   // 분할 칸은 감시·알림 없음 · quiet = 다른 창이 울린 알림의 카드만
   if(!quiet){radShare({k:'al',id,r});if(!r._nolog)logAlert(id,r)}
   rang[id]={at:Date.now(),st:r.st};setTimeout(paintRad,50);
-  if(!quiet){beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'))}
+  const loud=!quiet&&radLoud(r.st);if(loud){beep(r.st);sysNote(id,r);flashTitle(short(id)+(r.st==='flag'?' 플래그':r.st==='pb'?' 되돌림':r.st==='ew'?' 주목':r.st==='ln'?' 자동선':' 돌파'))}
   rcId=id;$('rcSym').textContent=short(id)+(r.dir>0?' ▲':' ▼');
   const tm=new Date();$('rcTime').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}`;
-  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':r.st==='ln'?'#00838f':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':r.st==='ln'?'#00bcd4':'#e5191f');
-  $('rcard').hidden=false;rcPlace();if(!quiet)try{navigator.vibrate&&navigator.vibrate(r.st==='pb'?[80,60,80]:60)}catch(e){}
+  $('rcMsg').textContent=r.msg;$('rcMsg').style.color=r.st==='flag'?'#1e4fd8':r.st==='pb'?'#11804a':r.st==='ew'?'#8a6d00':r.st==='ln'?'#00838f':'#d00f14';$('rcard').style.borderLeft='8px solid '+(r.st==='flag'?'#2962ff':r.st==='pb'?'#22b573':r.st==='ew'?'#f5c400':r.st==='ln'?'#00bcd4':'#e5191f');
+  $('rcard').hidden=false;rcPlace();if(loud)try{navigator.vibrate&&navigator.vibrate(r.st==='pb'||r.st==='flag'?[80,60,80]:60)}catch(e){}
   clearTimeout(rcTimer);rcTimer=setTimeout(()=>{$('rcard').hidden=true},20000);
 }
 // 알림 카드 자리 (12/16 형): 차트 바로 아래, 작도 도구줄 오른쪽 빈칸에 작게. 빈칸이 좁으면(160px 미만) 차트 안 오른쪽 아래(시간축 위)에
@@ -5854,7 +5864,7 @@ function radHelpHtml(){
    <dt>범위 고점</dt><dd>그 ${rng}봉의 고가 중 가장 높은 값.</dd>
    <dt>범위 저점</dt><dd>그 ${rng}봉의 저가 중 가장 낮은 값.</dd>
    <dd style="grid-column:1/3">설정 '돌파 기준 범위'(1·2·3시간)를 바꾸면 이 범위가 바뀌어요.</dd></dl></details>
-  <details><summary>돌파 (빨간 카드, 딩딩딩 3번)</summary><p>5분봉이 마감할 때 아래를 <em>모두</em> 맞추면 돌파예요.</p><dl>
+  <details><summary>돌파 (빨간 카드, ${S.al.bkS==='1'?'딩딩딩 3번':'무음'})</summary><p>5분봉이 마감할 때 아래를 <em>모두</em> 맞추면 돌파예요.</p><dl>
    <dt>① 범위 밖 마감</dt><dd>범위 고점 위(상향) 또는 범위 저점 아래(하향)에서 종가가 마감.</dd>
    <dt>② 거래량</dt><dd>그 봉 거래량이 직전 ${rng}봉 평균의 <em>${vol}배</em> 이상.</dd>
    <dt>③ 봉 길이</dt><dd>고가−저가가 직전 ${rng}봉 평균 길이의 <em>${rx}배</em> 이상.</dd>
@@ -5862,7 +5872,7 @@ function radHelpHtml(){
    <dt>⑤ 거래 있는 시간</dt><dd>직전 범위 안에 거래 없는 빈 봉이 2개 이상이면 제외.</dd>
    <dt>⑥ 시장 따라감 아님</dt><dd>아래 'BTC·QQQ 따라감'에 걸리지 않아야 해요.</dd></dl>
    <p>같은 종목·같은 방향은 30분 안에 다시 안 울려요.</p></details>
-  <details><summary>주목 (노란 카드, 띵 1번)</summary><p>1분마다 확인하는 <em>미리 보기</em>예요. 5분봉 마감 전이라 확정이 아니에요.</p><dl>
+  <details><summary>주목 (노란 카드, ${R.ew==='1'?'띵 1번':'꺼 둠'})</summary><p>1분마다 확인하는 <em>미리 보기</em>예요. 5분봉 마감 전이라 확정이 아니에요.</p><dl>
    <dt>1분 급증</dt><dd>방금 마감한 1분봉 거래량이 최근 30분 평균의 <em>${ewv}배</em> 이상이고, 몸통이 평소 1분봉 길이의 2배 이상.</dd>
    <dt>범위 장중 돌파</dt><dd>지금 진행 중인 봉이 5분봉 범위 고점/저점을 장중에 넘음. 5분봉이 그 밖에서 마감해야 '돌파'가 돼요.</dd>
    <dd style="grid-column:1/3">대상은 고정 종목과 지금 돌파가 진행 중인 종목이에요. 그 1분에 BTC·QQQ가 같이 움직인 거면 안 울려요.</dd></dl></details>
@@ -5893,13 +5903,14 @@ function radHelpHtml(){
    <dt>지난 24시간 다시 찾기</dt><dd>앱이 꺼져 있던 동안의 돌파를 지난 시세로 다시 계산해 내역에 추가.</dd>
    <dt>계단</dt><dd>서버(텔레그램) 레이더만 찾는 알림. 작은 봉이 5개 연속 한 방향으로 밀리는 구간.</dd></dl></details>
   <details><summary>감시 범위 · 앱과 텔레그램</summary><p>감시 대상 = <em>고정 종목${top?` + 24시간 변동률 상위 ${top}위`:'만'}</em>${top?'':' (12/21부터 — 그날 튀는 종목 감시는 끔)'}. QQQ는 분위기를 보려고 목록에만 두고 알림은 안 울려요.</p>
-   <p>24시간 서버 레이더도 같은 규칙으로 돌며 텔레그램으로 보내요. 다만 1분 주목은 텔레그램으로 BTC와 봇에게 <em>/ew 종목</em>으로 고른 종목만 와요.</p></details>`;
+   <p>24시간 서버 레이더도 같은 규칙으로 돌며 텔레그램으로 보내요. 소리는 <em>플래그 시작</em>만 나고(밤 0~7시는 무음) 돌파·계단은 소리 없이 와요. 1분 주목은 봇에게 <em>/ew 종목</em>으로 고른 종목만 와요.</p></details>`;
 }
 function radHelpToggle(show){const el=$('radHelp');if(show==null)show=el.hidden;el.hidden=!show;if(show){el.innerHTML=radHelpHtml();$('radHelpX').onclick=()=>radHelpToggle(false);$('radHelpBtn').textContent='❓ 설명 닫기'}else $('radHelpBtn').textContent='❓ 설명'}
 $('radHelpBtn').onclick=()=>radHelpToggle();
 $('aSnd').value=S.al.snd;$('aSys').value=S.al.sys;$('aWake').value=S.al.wake;$('aWm').value=S.wm===0?'0':'1';
 $('aWm').onchange=()=>{S.wm=+$('aWm').value;save();draw()};
 $('aSnd').onchange=()=>{S.al.snd=$('aSnd').value;save();sndUI()};
+for(const[id,k]of[['aBkS','bkS'],['aFlS','flS'],['aNgt','ngt']]){$(id).value=S.al[k];$(id).onchange=()=>{S.al[k]=$(id).value;save()}}
 // 소리 크기 조절: 설정 밀대 + 레이더 머리줄 🔔 단추(작은 창)
 function sndUI(){const on=S.al.snd==='1',p=+S.al.vp||0;
   $('sndBtn').textContent=(on&&p>0?(p>=70?'🔊':p>=35?'🔉':'🔈'):'🔇')+' '+(on?p+'%':'끔');$('sndBtn').classList.toggle('on',on&&p>0);
