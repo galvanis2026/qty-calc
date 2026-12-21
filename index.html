@@ -930,7 +930,7 @@ function draw(){
   dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}try{drawMM()}catch(e){console.log('측정 움직임 그리기 오류',e)}dgm('패턴');
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
-  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');
+  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');try{drawNrLb()}catch(e){console.log('좁은 거래범위 이름표 오류',e)}
   try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}dgm('판정');
   drawAlerts();dgm('알림표시');
   drawRadMark();
@@ -1411,7 +1411,7 @@ function brkRefresh(){alCache.k='';patCache.k='';rngCache.k='';rngXC.k='';gapCac
 function openBrk(k){
   const m=$('indSet'),sel=(id,opts,v)=>`<select id="${id}" class="sm2">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`,row=(l,c)=>`<div class="tr"><span>${l}</span>${c}</div>`;let h='';
   if(k==='bAl')h=row('지지·저항 모양',sel('bsHz',[['band','옅은 띠 (트레이딩뷰와 같음)'],['dash','점선']],S.alA.hz||'band'))+row('띠 두께 <span style="color:#787b86">(평소 봉 길이 배수)</span>',`<input type="number" id="bsHzT" min="0.05" max="3" step="0.05" value="${S.alA.hzT}" style="width:70px">`)+row('띠 투명도 <span style="color:#787b86">(0 진함 ~ 95 거의 안 보임)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHzA" min="0" max="95" step="1" value="${S.alA.hzA}" style="width:110px"><b id="bsHzAv" style="width:24px;text-align:right">${S.alA.hzA}</b></span>`)+row('상위 시간봉 지지·저항',sel('bsHtf',[['both','1시간·4시간'],['4H','4시간만'],['1H','1시간만'],['off','끔']],S.alA.htf||'both'))+row('└ 상위 시간봉 띠 투명도 <span style="color:#787b86">(위 띠 투명도와 따로)</span>',`<span style="display:flex;gap:6px;align-items:center"><input type="range" id="bsHtA" min="0" max="95" step="1" value="${alHtfA()}" style="width:110px"><b id="bsHtAv" style="width:24px;text-align:right">${alHtfA()}</b></span>`)+row('이름표',sel('bsLb',[['full','전체'],['short','짧게 (이름·가격)'],['off','숨김 (선만)']],S.alA.lb||'full'))+row('약한 선',`<input type="checkbox" id="bsWk" ${S.alA.weak==='1'?'checked':''}>`)+row('좁은 채널 후보 말풍선 <span style="color:#787b86">(급한 추세선 + 작은 되돌림)</span>',`<input type="checkbox" id="bsTc" ${S.alA.tc!=='0'?'checked':''}>`)+row('선 닿음 경고 말풍선 <span style="color:#787b86">(좁게 옴 · 돌파 리테스트 · 채널선 · 추세 쪽 선 · 범위 끝)</span>',sel('bsLt',[['1','모두'],['m','역추세 금지·채널선만'],['0','끔']],S.alA.lt||'1'))+row('알림',sel('bsTgt',[['btc','BTC만 소리'],['all','고정 종목 모두 소리'],['log','기록만 (소리 없음)'],['off','끄기']],S.alA.tgt))+'<div class="tr" style="color:#9598a1">선마다 👍/👎 검증은 차트 아래 「자동선 검증」에서</div>';
-  else if(k==='bRng')h=row('15분 거래범위를 5분·1분 차트에도 <span style="color:#787b86">(굵은 상자)</span>',`<input type="checkbox" id="bsRngH" ${S.rng.h15!=='0'?'checked':''}>`)+row('좁은 거래범위 띠 <span style="color:#787b86">(5분 20봉 · 높이 ≤ 평소 봉 3배)</span>',`<input type="checkbox" id="bsRngN" ${S.rng.nr!=='0'?'checked':''}>`)+row('배경색 (끄면 테두리와 가운데 점선만)',`<input type="checkbox" id="bsRngB" ${S.rng.bg!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1;display:block;line-height:1.45;max-width:300px">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙. 15분 상자도 같은 규칙을 15분 마감봉에 돌린 것(5분·3분·1분 차트에 보임).<br>분할 화면은 칸마다 따로 — 이 설정은 이 칸에만 적용되고, 15분 상자는 「브룩스 거래범위」를 켠 칸에만 보임.<br>좁은 띠는 레이더에만 있음 — 5분 마감봉으로 계산해 5분·3분·1분 차트에 같은 띠 · 진입 신호 아님 · 알림 없음</div>';
+  else if(k==='bRng')h=row('15분 거래범위를 5분·1분 차트에도 <span style="color:#787b86">(굵은 상자)</span>',`<input type="checkbox" id="bsRngH" ${S.rng.h15!=='0'?'checked':''}>`)+row('좁은 거래범위 띠 <span style="color:#787b86">(5분 20봉 · 높이 ≤ 평소 봉 3배)</span>',`<input type="checkbox" id="bsRngN" ${S.rng.nr!=='0'?'checked':''}>`)+row('배경색 (끄면 테두리와 가운데 점선만)',`<input type="checkbox" id="bsRngB" ${S.rng.bg!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsRngF" ${S.rng.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1;display:block;line-height:1.45;max-width:300px">파인스크립트 \'브룩스 거래범위\' 4판과 같은 규칙. 15분 상자도 같은 규칙을 15분 마감봉에 돌린 것(5분·3분·1분 차트에 보임).<br>분할 화면은 칸마다 따로 — 이 설정은 이 칸에만 적용되고, 15분 상자는 「브룩스 거래범위」를 켠 칸에만 보임.<br>좁은 띠(연두, 진행 중이면 빗금)는 레이더에만 있음 — 5분 마감봉으로 계산해 5분·3분·1분 차트에 같은 띠 · 진입 신호 아님 · 알림 없음</div>';
   else if(k==='bPat')h='<div style="display:grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:center;margin:4px 0"><span></span><span style="color:#787b86">보기</span><span style="color:#787b86">안내 항상 펼침</span>'+[['dt','db','이중 천장·바닥'],['sdt','sdt','작은 이중 천장·바닥'],['mtr','mtr','MTR'],['wg','wg','웻지'],['wc','wc','웻지 후보선·중첩'],['tri','tri','삼각형'],['ff','ff','최종 깃발?'],['bf','bf','돌파 뒤 깃발·미세 이중 바닥'],['mm','mm','측정 움직임 기준선 (MM)']].map(([a,f,n])=>`<span>${n}</span><input type="checkbox" data-bps="${a}" ${S.pat[a]==='1'?'checked':''}><input type="checkbox" data-bpf="${f}" ${S.pat.full[f]?'checked':''}>`).join('')+'</div>'+'<div style="margin:6px 0 2px;color:#9598a1">MM 종류: '+MMK.map(([k,n])=>`<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-mmk="${k}" ${S.pat['mm'+k]!=='0'?'checked':''}> ${n}</label>`).join('')+'</div>'+'<div class="tr" style="color:#9598a1">말풍선에 마우스(폰은 십자선)를 대면 안내 · 누르면 고정</div>';
   else if(k==='bGap')h=row('돌파 감시 (거래범위·채널선·삼각형·넥라인을 추세봉으로 넘으면 실패·유지 판정)',`<input type="checkbox" id="bsGbw" ${S.gap.bw==='1'?'checked':''}>`)+row('└ 추세선 이탈·수평 띠 돌파도 (잦음 — 강한 돌파봉만)',`<input type="checkbox" id="bsGbwx" ${S.gap.bwx==='1'?'checked':''}>`)+row('돌파 갭 (돌파 지점–되돌림, 몸통 갭·큰 돌파봉의 갭 포함)',`<input type="checkbox" id="bsGbp" ${S.gap.bp==='1'?'checked':''}>`)+row('마이크로 갭',`<input type="checkbox" id="bsGmic" ${S.gap.mic==='1'?'checked':''}>`)+row('MAG (이동평균 갭 봉)',`<input type="checkbox" id="bsGmag" ${S.gap.mag==='1'?'checked':''}>`)+row('└ MAG 설명 펼침 (끄면 MAG 이름표만 — 설명이 늘 같아서)',`<input type="checkbox" id="bsGmagT" ${S.gap.magT!=='0'?'checked':''}>`)+row('안내 항상 펼침',`<input type="checkbox" id="bsGapF" ${S.gap.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">갭은 파인스크립트 \'브룩스 갭\' 3판과 같은 규칙 · 열린 갭만 보임 · 폰은 십자선을 대면 안내<br>돌파 감시는 레이더에만 있음 — 자동선·패턴의 선은 그 지표가 켜져 있을 때만 봄(거래범위는 꺼져 있어도 봄). 판정 뒤 몇 봉(실패 4·유지 6·중립 2) 지나면 사라짐 · 알림 없음</div>';
   else if(k==='bSs')h=row('안내 항상 펼침',`<input type="checkbox" id="bsSsF" ${S.ss.full?'checked':''}>`)+'<div class="tr" style="color:#9598a1">뉴욕 09:30~16:00(한국 23:30~06:00, 서머타임 자동) · 봉 번호는 5분봉 기준 · 숫자에 마우스를 대면 안내</div>';
@@ -4101,6 +4101,19 @@ function drawLt(){if(hidK('bAl'))return;let o;try{o=ltCalc()}catch(e){console.lo
   const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
   if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
   PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:o.key,t:o.full,c:col});ctx.restore();ctx.textBaseline='middle'}
+// (12/21) 좁은 거래범위 이름표 — 다른 이름표가 다 놓인 뒤, 띠의 아래·위 왼쪽 → 오른쪽 → 가운데 중 이름표·캔들과 덜 겹치는 자리. 진행 중은 연두로 채운 글자표, 끝난 것은 테두리만
+function drawNrLb(){if(!NRL.length)return;const pw=plotW();ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
+  for(const b of NRL){const{key,short,full}=b,open=S.rng.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
+    const sz=t=>{const L=t.split('\n');return[L,Math.max(...L.map(q=>ctx.measureText(q).width))+10,L.length*14+4]},[L0,w0,h0]=sz(short),xc=(x,w)=>Math.max(2,Math.min(pw-w-4,x)),yc=(y,h)=>Math.max(PT()+2,Math.min(PB()-h-2,y));
+    const ov=(x,y)=>{let s=0;for(const r of PATLB)if(x<r.x1+2&&x+w0>r.x0-2&&y<r.y1+1&&y+h0>r.y0-1)s+=1e4;
+      for(let i=Math.max(0,xToIdx(x)-1),z=Math.min(C.length-1,xToIdx(x+w0)+1);i<=z;i++){const k=C[i];if(!k||k.ph)continue;const y0=pToY(k.h),y1=pToY(k.l);if(y1>=y&&y0<=y+h0)s+=Math.min(y1,y+h0)-Math.max(y0,y)+2}return s};
+    const l=Math.max(0,b.x0),rx=Math.min(pw,b.x1),Xs=[l,rx-w0,(l+rx-w0)/2];let bx=0,by=0,best=Infinity;
+    out:for(const st of[0,1,2])for(const up of[0,1])for(const x of Xs){const X=xc(x,w0),Y=yc(up?b.y0-(h0+3)*(st+1):b.y1+3+(h0+3)*st,h0),q=ov(X,Y)+st*30;if(q<best){best=q;bx=X;by=Y}if(!q)break out}
+    const[lines,w,hh]=open||hov?sz(full):[L0,w0,h0];bx=xc(bx,w);by=yc(by,hh);[bx,by]=lbMv(key,key,bx,by,w,hh,Math.max(0,b.x0),by>b.y0?b.y1:b.y0,NRC,1);
+    const fill=!b.done&&lines.length===1,dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=fill?NRC:lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=NRC;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle=fill?'#14180a':NRC;lbTxt(lines,bx,by)};dr();
+    if(hov&&!open)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
+    PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:NRC})}
+  ctx.restore();ctx.textBaseline='middle'}
 // 신호봉 강도: 3 강함(반전 방향 몸통·끝 근처 마감·반대쪽 꼬리 작음·직전 종가 너머) / 2 보통(반전 방향 몸통 + 중간 너머 마감) / 1 약함(최소 요건만 — 도지, 반대 몸통) / 0 미달
 function cntSig(X,r,buy){const{H,L,Cl,O}=X,rg=H[r]-L[r];if(!(rg>0)||r<1)return{g:0,why:'봉 높이 없음'};
   const body=Math.abs(Cl[r]-O[r]),same=buy?Cl[r]>O[r]:Cl[r]<O[r],cp=buy?(Cl[r]-L[r])/rg:(H[r]-Cl[r])/rg,tail=buy?(H[r]-Math.max(O[r],Cl[r]))/rg:(Math.min(O[r],Cl[r])-L[r])/rg,doji=body<CAP.doji*rg,bd=buy?'양봉':'음봉',ob=buy?'음봉':'양봉';
@@ -4959,7 +4972,8 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
       나간 뒤에도 20봉이 계속 좁게 겹치면(앞 띠와 합친 높이가 평소 봉 4배 이하) 같은 띠를 넓혀 이어 감. 1분봉은 계산에 안 씀(1분 범위는 시간의 88% — 정보 없음). 5분·3분·1분 차트에 같은 띠
       20봉·3배는 18D-3·18D-19, 0.25배·4배는 Claude가 정한 값
    실시간 = 리플레이, 시간봉마다 같은 상자가 나오게: 계산 시작을 100봉 단위로 맞춘 시각에 고정(15분·5분 모두 700봉 전 — 받아 두는 899봉 안) */
-const RNG_HTF='15m',NRP={n:20,k:3,tol:.25,mk:4/3},NRC='#f2a65a';
+const RNG_HTF='15m',NRP={n:20,k:3,tol:.25,mk:4/3},NRC='#c6f135';   // (12/21 형: "이 색깔로는 구별이 안 돼, 복잡한 데서는 마우스로 잡기 힘들어") 주황은 EMA·삼각형·작도 노랑에 묻힘 → 다른 표시가 안 쓰는 연두 + 빗금 + 끝난 띠에도 이름표
+let NRL=[];
 function rngHtfOn(){return!!(S.rng&&S.rng.on==='1'&&S.rng.h15!=='0'&&TFMS[S.bar]<TFMS[RNG_HTF])}
 function rngNrOn(){return!!(S.rng&&S.rng.on==='1'&&S.rng.nr!=='0'&&TFMS[S.bar]<=TFMS['5m'])}
 function rngNeed(){return[...(rngHtfOn()?[RNG_HTF]:[]),...(rngNrOn()&&S.bar!=='5m'?['5m']:[])]}
@@ -4983,7 +4997,7 @@ function rngXCur(){const hOn=rngHtfOn(),nOn=rngNrOn();if(!hOn&&!nOn||C.length<3)
   try{if(A15&&j15>=62){const cc=anc(A15,j15,RNG_HTF,700),bm=TFMS[RNG_HTF];for(const b of rngCalc(cc)||[])r.h.push({...b,t0:cc[b.s].t,t1:b.done?cc[b.end].t+bm:null})}}catch(e){console.log('15분 거래범위 계산 오류',e)}
   try{if(A5&&j5>=72){const cc=anc(A5,j5,'5m',700);for(const b of nrCalc(cc))r.n.push({...b,t0:cc[b.s].t,t1:cc[b.e].t+3e5,nb:b.e-b.s+1})}}catch(e){console.log('좁은 거래범위 계산 오류',e)}
   rngXC={k,r};return r}
-function drawRngX(){if(hidK('bRng'))return;const R=rngXCur();if(!R)return;const pw=plotW(),bm=TFMS[S.bar]||3e5,n=C.length-1,xr=Math.min(pw,idxToX(n)+barW*3),px=C[n].c;
+function drawRngX(){NRL=[];if(hidK('bRng'))return;const R=rngXCur();if(!R)return;const pw=plotW(),bm=TFMS[S.bar]||3e5,n=C.length-1,xr=Math.min(pw,idxToX(n)+barW*3),px=C[n].c;
   const xL=t=>idxToX(tToIdx(t))-barW/2,xR=t=>idxToX(tToIdx(t-bm))+barW/2;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   const label=(key,short,full,col,x0,ya,below,dim)=>{const open=S.rng.full||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short).split('\n');
@@ -4992,16 +5006,16 @@ function drawRngX(){if(hidK('bRng'))return;const R=rngXCur();if(!R)return;const 
     const dr=()=>{ctx.globalAlpha=dim?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1};dr();
     if(hov&&!open)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';dr();ctx.restore()};
     PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:col})};
-  // 좁은 거래범위 띠 — 끝난 띠는 더 옅게, 이름표 없이(선에 대면 이름). 진행 중인 띠의 이름표는 아래 끝 밑
+  // 좁은 거래범위 띠 — 진행 중 = 빗금 + 실선, 끝난 띠 = 네 변 점선(빗금 없음 — 캔들이 지저분해짐). 이름표는 끝난 띠에도 (다른 이름표를 다 그린 뒤 drawNrLb에서 빈자리에)
   for(const b of R.n){const x0=xL(b.t0),x1=b.done?xR(b.t1):xr,y0=pToY(b.top),y1=pToY(b.bot);if(x1<0||x0>pw)continue;
-    const short='좁은 거래범위 · 5분 '+b.nb+'봉'+(b.done?' · '+(b.dir>0?'위로':'아래로')+' 나감':''),key='nr|'+b.t0;
-    ctx.globalAlpha=b.done?.07:.15;ctx.fillStyle=NRC;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=b.done?.35:.75;ctx.strokeStyle=NRC;ctx.lineWidth=1;ctx.setLineDash(b.done?[2,3]:[]);
-    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.moveTo(x0,y1);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
-    for(const[ys,nm]of[[y0,short+' · 위 끝 '+fp(rt(b.top))],[y1,short+' · 아래 끝 '+fp(rt(b.bot))]])hitL([x0,x1],[ys,ys],PT(),PB(),nm,NRC);
-    if(b.done)continue;
-    if(lbOn(key))hiBox(x0,y0,x1-x0,y1-y0,NRC);
-    const full=short+'\n너무 좁으면 거래하지 말고 돌파를 기다림 (18D-11)\n높이가 평소 봉의 3배는 돼야 지정가 스캘프라도 가능 (18D-19)\n돌파 방향은 50:50 (18B-11) · 강한 돌파와 후속을 확인한 뒤 되돌림에서 (18D-6)\n안의 미세한 저점 올림·고점 내림을 보고 들어가지 않기 (12/17 복기)'+(b.ext?'\n나간 뒤에도 계속 좁게 겹쳐 띠를 넓혀 이어 감 · '+b.ext+'번':'')+'\n진입 신호 아님';
-    label(key,short,full,NRC,x0,y1,true,false)}
+    const short='좁은 거래범위 '+b.nb+'봉'+(b.done?' · '+(b.dir>0?'위로':'아래로')+' 나감':''),key='nr|'+b.t0,bw=x1-x0,bh=y1-y0;
+    ctx.fillStyle=ctx.strokeStyle=NRC;ctx.globalAlpha=b.done?.05:.1;ctx.fillRect(x0,y0,bw,bh);
+    if(!b.done){const l=Math.max(0,x0),rx=Math.min(pw,x1);ctx.save();ctx.beginPath();ctx.rect(l,y0,rx-l,bh);ctx.clip();ctx.globalAlpha=.3;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();for(let q=x0+Math.floor((l-x0-bh)/10)*10;q<rx;q+=10){ctx.moveTo(q,y1);ctx.lineTo(q+bh,y0)}ctx.stroke();ctx.restore()}
+    ctx.globalAlpha=b.done?.7:1;ctx.lineWidth=b.done?1.2:1.8;ctx.setLineDash(b.done?[5,3]:[]);ctx.beginPath();if(b.done)ctx.rect(x0,y0,bw,bh);else{ctx.moveTo(x1,y0);ctx.lineTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1)}ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    for(const[ys,nm]of[[y0,short+' · 위 끝 '+fp(rt(b.top))],[y1,short+' · 아래 끝 '+fp(rt(b.bot))]])hitL([x0,x1],[ys,ys],PT(),PB(),nm,NRC);hitL([x0,x0+.01],[y0,y1],PT(),PB(),short,NRC);if(b.done)hitL([x1,x1+.01],[y0,y1],PT(),PB(),short,NRC);
+    if(lbOn(key))hiBox(x0,y0,bw,bh,NRC);
+    const full=short+' · 5분봉 기준'+'\n너무 좁으면 거래하지 말고 돌파를 기다림 (18D-11)\n높이가 평소 봉의 3배는 돼야 지정가 스캘프라도 가능 (18D-19)\n돌파 방향은 50:50 (18B-11) · 강한 돌파와 후속을 확인한 뒤 되돌림에서 (18D-6)\n안의 미세한 저점 올림·고점 내림을 보고 들어가지 않기 (12/17 복기)'+(b.ext?'\n나간 뒤에도 계속 좁게 겹쳐 띠를 넓혀 이어 감 · '+b.ext+'번':'')+'\n진입 신호 아님';
+    NRL.push({key,short,full,x0,x1,y0,y1,done:b.done})}
   // 15분 거래범위 — 굵은 테두리, 이름표는 아래 끝 밑(지금 시간봉 상자의 이름표는 위 끝 위)
   const col='#b39ddb',hn=TFL[RNG_HTF];
   for(const b of R.h){const x0=xL(b.t0),x1=b.done?xR(b.t1):xr,y0=pToY(b.top),y1=pToY(b.bot),ym=(y0+y1)/2;if(x1<0||x0>pw)continue;
