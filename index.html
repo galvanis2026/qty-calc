@@ -3435,7 +3435,7 @@ async function start(){
 }
 
 /* ---------- 레이더 ---------- */
-const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','ETH','SOL','XRP','SOXL','SNDK','NVDA','MU','SOXS','ANTHROPIC','SPCX','SKHYNIX','KORU','XAU','XAG','QQQ']};
+const RDEF={on:true,hot:3,vol:2,rng:24,fixed:['BTC','SNDK','NVDA','ANTHROPIC','ZEC','QQQ']};   // (12/21 형) 5종목으로 좁힘 + QQQ는 알림 없이 분위기용
 S.rad={...RDEF,...(S.rad||{})};if(!S.rad.xag1){if(Array.isArray(S.rad.fixed)&&!S.rad.fixed.includes('XAG'))S.rad.fixed.push('XAG');S.rad.xag1=1}   // (12/18 형) 은 추가 — OKX 7일 거래대금 10위 (저장된 목록에도 한 번 넣음)
 const STOCKS=new Set(['NVDA','TSLA','AAPL','MSTR','COIN','QQQ','SPY','TQQQ','SQQQ','AMZN','MSFT','GOOGL','META','AMD','NFLX','PLTR','HOOD','CRCL','GME']);
 let radWatch=[],radState={},radBusy=false,radLast=0,radAgain=false;
@@ -3484,6 +3484,10 @@ if(!S.rad.fix1210b){S.rad.fixed=RDEF.fixed.slice();S.rad.fix1210b=1;save();}
 if(!S.rad.fix1210c){S.rad.fixed=[...new Set((S.rad.fixed||[]).map(x=>String(x).toUpperCase()==='SKHY'?'SKHYNIX':x))];S.rad.fix1210c=1;save();}
 // 12/10 (4): 제외 종목 비우기 — 아예 빼지 않고 BTC 상관 필터로만 거름 (저장된 설정에 한 번만)
 if(!S.rad.fix1210d){S.rad.exc=[];S.rad.fix1210d=1;save();}
+// (12/21 형) 거래 종목을 5개로 좁힘: BTC·SNDK·NVDA·앤트로픽·ZEC. 변동률 상위 감시는 끔(0), QQQ는 목록에만 (저장된 설정에 한 번만)
+if(!S.rad.fix1221){S.rad.fixed=RDEF.fixed.slice();S.rad.topN=0;S.rad.fix1221=1;save();}
+const RAD_MUTE=new Set(['QQQ-USDT-SWAP']);   // 목록에는 보이지만 알림은 안 울리는 종목
+const radTopN=()=>{const n=+(S.rad.topN??0);return n>0?n:0};
 let radLastAl={};   // 종목별 마지막 돌파 알림 (같은 방향 30분 안에는 다시 안 울림)
 let radUni=[],radUniAt=0,radTop=new Set();
 async function refreshUni(){
@@ -3495,7 +3499,7 @@ async function refreshUni(){
     .filter(x=>x.turn>=(x.cat==='coin'?+S.rad.minC:+S.rad.minS)*1e6)
     .sort((a,b)=>b.turn-a.turn).slice(0,150);
   // (12/10) 항상 볼 종목이 아닌 종목은 24시간 변동률(절댓값) 상위 topN만 감시 — 서버와 같은 규칙
-  radTop=new Set([...radUni].sort((a,b)=>b.ch-a.ch).slice(0,+S.rad.topN||5).map(x=>x.id));
+  radTop=new Set([...radUni].sort((a,b)=>b.ch-a.ch).slice(0,radTopN()).map(x=>x.id));
   radUni=radUni.map(x=>x.id);
   radUniAt=Date.now();
 }
@@ -5476,15 +5480,15 @@ async function radScan(){if(PANE)return;   // 분할 칸은 감시·알림 없�
           if(r&&w.id==='BTC-USDT-SWAP'){r.corr=null;r.btc=false}
           {const bn=benchOf(w.id);if(r&&bn){const k=c.findIndex(x=>x.t===r.t);if(k>0){const m=mktStat(c,k,BM5[bn],24);r.bn=bn;if(mktDriven(r.dir,m,bn==='BTC'))r.btc=true}}}
           radState[w.id]=r;radFail[w.id]=failRecent(c,bm);
-          if(w.fixed)try{alScan(w.id,c)}catch(e){}
-          if(r&&radLast&&r.st==='bk'&&!r.btc&&(!old||old.t!==r.t)){
+          if(w.fixed&&!RAD_MUTE.has(w.id))try{alScan(w.id,c)}catch(e){}
+          if(r&&radLast&&r.st==='bk'&&!r.btc&&!RAD_MUTE.has(w.id)&&(!old||old.t!==r.t)){
             const la=radLastAl[w.id],busy=old&&old.st!=='cold'&&old.dir===r.dir;           // 이미 같은 방향으로 관찰 중이면 조용히 갱신
             if(!busy&&!(la&&la.dir===r.dir&&Date.now()-la.at<30*6e4)){radLastAl[w.id]={dir:r.dir,at:Date.now()};fresh.push({id:w.id,r:{...r,px:c[c.length-1].c}})}}
         }catch(e){}
         await new Promise(z=>setTimeout(z,60));
       }};
     await Promise.all([work(),work(),work()]);   // 3개씩 나눠 받기 (OKX 요청 한도 안)
-    radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · 고정 ${fixed.length} + 변동률 상위 ${radWatch.length-fixed.length}`;
+    radLast=Date.now();const tm=new Date();$('radSt').textContent=`${pad2(tm.getHours())}:${pad2(tm.getMinutes())} 확인 · 고정 ${fixed.length}${radTopN()?` + 변동률 상위 ${radWatch.length-fixed.length}`:''}`;
     notifyMany(fresh);
   }catch(e){$('radSt').textContent='시세 실패'}
   radBusy=false;paintRad();radShareState();
@@ -5497,7 +5501,7 @@ const fp=v=>String(+(+v).toPrecision(6));
 async function ewScan(){if(PANE||!alOwn)return;   // 분할 칸·감시를 안 맡은 창은 감시·알림 없음
 
   if(!S.rad.on||S.rad.ew!=='1'||ewBusy||!radWatch.length)return;ewBusy=true;
-  const ewList=radWatch.filter(w=>{const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
+  const ewList=radWatch.filter(w=>{if(RAD_MUTE.has(w.id))return false;const r=radState[w.id];return r&&r.btc?false:(w.fixed||(r&&['bk','run','flag'].includes(r.st)))});
   const BM1={};   // (12/10) 기준 종목 1분봉 — 그 1분에 시장(BTC·QQQ)이 뭘 했는지 비교
   for(const[k,id]of[['BTC','BTC-USDT-SWAP'],['QQQ','QQQ-USDT-SWAP']]){try{BM1[k]=toBMap(await get(`/api/v5/market/candles?instId=${id}&bar=1m&limit=130`,3))}catch(e){}}
   for(const w of ewList){
@@ -5693,7 +5697,7 @@ async function backfill(){
   try{
     while(radBusy)await new Promise(z=>setTimeout(z,1000));   // 5분 스캔과 겹치지 않게 (OKX 요청 한도)
     if(Date.now()-radUniAt>6e5||!radUni.length)await refreshUni();
-    const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30),ids=[...fixed,...radUni.filter(id=>!fixed.includes(id)&&radTop.has(id))];
+    const fixed=[...new Set(S.rad.fixed.map(norm))].slice(0,30),ids=[...fixed,...radUni.filter(id=>!fixed.includes(id)&&radTop.has(id))].filter(id=>!RAD_MUTE.has(id));
     const bm=new Map();
     {const d=await get('/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=300',3);for(const x of d)if(x[8]==='1')bm.set(+x[0],+x[4])}
     const add=[];let qi=0,done=0;
@@ -5834,7 +5838,7 @@ $('rEw').value=S.rad.ew;$('rEwV').value=String(S.rad.ewVol);$('rMinC').value=Str
 $('radOn').textContent=S.rad.on?'끄기':'켜기';
 /* (12/11) 레이더 설명서 — 지금 설정값을 넣어서 보여 줌 */
 function radHelpHtml(){
-  const R=S.rad,rng=+R.rng||24,hrs=rng*5/60,vol=+R.vol||2,rx=+R.rngX||2,ewv=+R.ewVol||2.5,sh=+R.shr,top=+R.topN||15;
+  const R=S.rad,rng=+R.rng||24,hrs=rng*5/60,vol=+R.vol||2,rx=+R.rngX||2,ewv=+R.ewVol||2.5,sh=+R.shr,top=radTopN();
   const H=v=>Number.isInteger(v)?v:v.toFixed(1);
   return `<div class="hh"><b>❓ 레이더 설명서</b><button class="sm2" id="radHelpX">✕ 닫기</button></div>
   <p>레이더는 <em>강한 돌파 → 첫 되돌림(플래그) → 신호봉 → 스탑 진입</em> 순서를 기다리게 도와줘요. 알림은 "보라"는 신호이고 진입 신호가 아니에요. 아래 숫자는 지금 레이더 설정값이에요.</p>
@@ -5869,7 +5873,7 @@ function radHelpHtml(){
    <dt>돌파봉 a–b</dt><dd>돌파봉의 저가–고가.</dd></dl></details>
   <details><summary>줄 앞 태그</summary><dl>
    <dt><span class="t">고정</span></dt><dd>설정의 '항상 볼 종목'. 움직임과 상관없이 감시.</dd>
-   <dt>표시 없음</dt><dd>그날 24시간 변동률(절댓값) 상위 <em>${top}위</em> 안에 든 종목. 고정이 아닌 종목은 이 안에 들어야 감시해요.</dd>
+   ${top?`<dt>표시 없음</dt><dd>그날 24시간 변동률(절댓값) 상위 <em>${top}위</em> 안에 든 종목. 고정이 아닌 종목은 이 안에 들어야 감시해요.</dd>`:''}
    <dt><span class="t">BTC 따라감</span><br><span class="t">QQQ 따라감</span></dt><dd>그 봉에서 기준 종목(코인=BTC, 주식=QQQ)이 평소 몸통의 1.5배 이상 같은 방향으로 움직였고, 그걸로 이 종목 움직임의 <em>${sh<=1?Math.round(sh*100)+'%':'—'}</em> 이상이 설명되면 붙어요. 알림 안 울리고 흐리게. 기준이 조용했는데 혼자 튀면 평소 상관이 높아도 알림이 와요.</dd>
    <dt><span class="t">동시 n</span></dt><dd>같은 종류(코인끼리·주식끼리)에서 같은 5분봉·같은 방향으로 n개가 함께 돌파. 숫자가 크면 시장 전체 움직임. '따라감' 종목은 안 세요.</dd>
    <dt><span class="t">프리마켓</span> 등</dt><dd>미국 주식의 지금 세션 (23/5, 한국 겨울 기준): 프리 18:00~23:30 · 정규 23:30~06:00(표시 없음) · 애프터 06:00~10:00 · 정비 휴식 10:00~11:00 · 야간 11:00~18:00 · 주말 휴장. 야간·정비·주말은 흐리게.</dd>
@@ -5881,7 +5885,7 @@ function radHelpHtml(){
    <dt>차트 표시</dt><dd>알림 내역의 알림을 차트 위에 '주목 17:27'처럼 표시. 켬/끔.</dd>
    <dt>지난 24시간 다시 찾기</dt><dd>앱이 꺼져 있던 동안의 돌파를 지난 시세로 다시 계산해 내역에 추가.</dd>
    <dt>계단</dt><dd>서버(텔레그램) 레이더만 찾는 알림. 작은 봉이 5개 연속 한 방향으로 밀리는 구간.</dd></dl></details>
-  <details><summary>감시 범위 · 앱과 텔레그램</summary><p>감시 대상 = <em>고정 종목 + 24시간 변동률 상위 ${top}위</em>. 24시간 거래대금이 코인 ${(+R.minC||50)*100}만·주식/상품 ${(+R.minS||1)*100}만 USDT 미만인 종목은 처음부터 빼요. 맨 위 '고정 15 + 변동률 상위 12'처럼 나오는 건 상위 15위 중 고정과 겹치는 종목을 뺀 숫자예요.</p>
+  <details><summary>감시 범위 · 앱과 텔레그램</summary><p>감시 대상 = <em>고정 종목${top?` + 24시간 변동률 상위 ${top}위`:'만'}</em>${top?'':' (12/21부터 — 그날 튀는 종목 감시는 끔)'}. QQQ는 분위기를 보려고 목록에만 두고 알림은 안 울려요.</p>
    <p>24시간 서버 레이더도 같은 규칙으로 돌며 텔레그램으로 보내요. 다만 1분 주목은 텔레그램으로 BTC와 봇에게 <em>/ew 종목</em>으로 고른 종목만 와요.</p></details>`;
 }
 function radHelpToggle(show){const el=$('radHelp');if(show==null)show=el.hidden;el.hidden=!show;if(show){el.innerHTML=radHelpHtml();$('radHelpX').onclick=()=>radHelpToggle(false);$('radHelpBtn').textContent='❓ 설명 닫기'}else $('radHelpBtn').textContent='❓ 설명'}
