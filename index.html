@@ -839,7 +839,7 @@ const pad2=n=>String(n).padStart(2,'0');
 // (12/17 형 영상: 트레이딩뷰처럼 캔들·지표 선·막대 위에서는 손가락, 빈 곳은 십자선) 그린 선·막대를 기억해 두고 마우스 위치로 맞춰 봄
 let HIT={l:[],r:[]};
 // (12/17 13:34 형: 자동선도 손가락 + 선에 대면 이름이 뜨게) nm = 이름(글자 또는 봉 번호 → 글자), c = 이름표 색. 가벼움: 마우스 움직일 때 화면에 보이는 것만 맞춰 봄
-const hitL=(xs,ys,y0,y1,nm,c)=>{if(xs.length>1)HIT.l.push({xs,ys,y0,y1,nm,c})},hitR=(x0,y0,x1,y1,c0,c1,nm,c,z)=>{y0=Math.max(y0,c0);y1=Math.min(y1,c1);if(y1>=y0)HIT.r.push([x0,y0,x1,y1,nm,c,z])};
+const hitL=(xs,ys,y0,y1,nm,c,id)=>{if(xs.length>1)HIT.l.push({xs,ys,y0,y1,nm,c,id})},hitR=(x0,y0,x1,y1,c0,c1,nm,c,z)=>{y0=Math.max(y0,c0);y1=Math.min(y1,c1);if(y1>=y0)HIT.r.push([x0,y0,x1,y1,nm,c,z])};
 let HOVN=null;   // 지금 마우스가 닿은 것 {nm,c} (이름 없으면 nm=null)
 const hitNm=(o,x)=>{const n=typeof o.nm==='function'?o.nm(xToIdx(x)):o.nm;return n?{nm:n,c:o.c||'#d1d4dc'}:{nm:null}};
 function serHit(x,y,tol){if(!C.length||x>=plotW())return false;   // tol: 폰 십자선은 손가락이라 넉넉하게
@@ -850,6 +850,14 @@ function serHit(x,y,tol){if(!C.length||x>=plotW())return false;   // tol: 폰 �
   if(best)return hitNm(best,x);
   if(y>=PT()&&y<=PB()){const i0=xToIdx(x),hw=Math.max(barW*0.4,2)+1;for(let j=i0-1;j<=i0+1;j++){const k=C[j];if(!k||k.ph)continue;const cx=idxToX(j);if(Math.abs(x-cx)<=hw&&y>=pToY(k.h)-2&&y<=pToY(k.l)+2)return{nm:null}}}   // 캔들은 선 다음 (선 이름이 먼저)
   return zone?hitNm({nm:zone[4],c:zone[5]},x):false}
+/* (12/21 형: "VWAP·이평선도 한 번 클릭하면 밝은 선으로 쭉 보이게" — 트레이딩뷰에서 선을 누르면 '선택됨') 누른 선 하나만 밝고 굵게. 빈 곳·Esc = 해제. 이 화면에서만, 저장·연동 안 함
+   lnSel = 'vwap' | 'ema<S.ip.ema 순서>' */
+let lnSel=null;
+function lnHit(x,y,R){if(x>=plotW())return null;let best=null,bd=R+.01;
+  for(const L of HIT.l){if(!L.id||y<L.y0||y>L.y1)continue;const X=L.xs,Y=L.ys;for(let j=0;j<X.length-1;j++){const ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1];if(ay==null||by==null||bx<x-R||ax>x+R)continue;
+    const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)):0,d=Math.hypot(ax+t*dx-x,ay+t*dy-y);if(d<bd){bd=d;best=L.id}}}
+  return best}
+const lite=(c,f)=>{const m=/^#([0-9a-f]{6})/i.exec(c);if(!m)return c;const n=parseInt(m[1],16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*f)).join(',')+')'};
 var DGM=null;function dgm(k){if(DGM){const n=performance.now();DGM.a.push([k,n-DGM.t]);DGM.t=n}}
 function draw(){
   if(window.__pHid)return;   // (12/20 형) 다른 칸을 크게 보는 동안 가려진 칸은 그리지 않음 — 시세·알림·십자선 받기는 그대로, 돌아오면 최신으로 다시 그림
@@ -1205,7 +1213,7 @@ function ind(){   // 지표 계산 (캔들이 바뀔 때만)
   // VWAP (세션 = UTC 하루)
   const vw=new Array(C.length).fill(null);{let d=null,pv=0,vv=0;for(let i=0;i<C.length;i++){const x=C[i],dd=Math.floor(x.t/864e5);if(dd!==d){d=dd;pv=0;vv=0}const tp=(x.h+x.l+x.c)/3;pv+=tp*x.vb;vv+=x.vb;vw[i]=vv?pv/vv:tp}}
   // Multi EMA — 다른 시간봉이면 그 봉 캔들로 계산해서, 차트 봉이 끝나는 시각까지 마감된 봉 값
-  const em=EMAS.filter(x=>x.on).map(x=>{
+  const em=EMAS.map((x,ix)=>({...x,ix})).filter(x=>x.on).map(x=>{
     if(x.tf===S.bar||x.tf==='chart'||!TFMS[x.tf])return{...x,v:emaOf(cl,x.n)};   // '차트' = 지금 차트 시간봉
     const A=HT[x.tf];if(!A||!A.length)return{...x,v:null};
     const E=emaOf(A.map(q=>q.c),x.n),hm=TFMS[x.tf]||3e5,v=new Array(C.length).fill(null);let j=-1;
@@ -1220,12 +1228,13 @@ function ind(){   // 지표 계산 (캔들이 바뀔 때만)
 function drawOverlays(){   // 가격 창 위 선: VWAP, EMA
   const I=ind(),pw=plotW(),[b,e]=visRange();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-1,PB()-PT());ctx.clip();
-  const line=(L,col,w,pts,nm)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();let st=false;const hx=[],hy=[];
+  let selD=null;const line=(L,col,w,pts,nm,id)=>{if(id===lnSel&&!selD){selD=[L,col,w,pts,nm,id];return}const on=id===lnSel;ctx.strokeStyle=on?lite(col,.45):col;if(on)w=Math.max(w+1,2.5);ctx.lineWidth=w;ctx.beginPath();let st=false;const hx=[],hy=[];
     for(let i=Math.max(0,b-(pts?8:1));i<=Math.min(C.length-1,e+(pts?8:1));i++){const v=L[i];if(v==null){if(!pts){st=false;hx.push(idxToX(i));hy.push(null)}continue}const x=idxToX(i),y=pToY(v);
-      st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,PT(),PB(),nm,col)};
+      st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;hx.push(x);hy.push(y)}if(on){ctx.save();ctx.lineJoin='round';ctx.globalAlpha=.28;ctx.strokeStyle=col;ctx.lineWidth=w+4.5;ctx.stroke();ctx.restore()}ctx.stroke();ctx.lineWidth=1;hitL(hx,hy,PT(),PB(),nm,col,id)};
   const vAt=(L,i)=>{if(i>=L.length)i=L.length-1;while(i>0&&L[i]==null)i--;return L[i]!=null?comma(fx(L[i])):'—'};
-  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',+S.ip.vww||1,false,i=>'VWAP '+vAt(I.vw,i));
-  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,+x.w||1.5,x.pts,i=>`EMA ${x.n}${x.tf&&x.tf!=='chart'&&x.tf!==S.bar?' · '+x.tf:''} `+vAt(x.v,i));
+  if(I.vw&&!hidK('vwap'))line(I.vw,S.ip.vwc||'#b39ddb',+S.ip.vww||1,false,i=>'VWAP '+vAt(I.vw,i),'vwap');
+  if(!hidK('ema'))for(const x of I.em)if(x.v)line(x.v,x.c,+x.w||1.5,x.pts,i=>`EMA ${x.n}${x.tf&&x.tf!=='chart'&&x.tf!==S.bar?' · '+x.tf:''} `+vAt(x.v,i),'ema'+x.ix);
+  if(selD)line(...selD);   // 고른 선은 다른 선 위에
   ctx.restore();
 }
 function paneLabel(y){for(const p of PANES)if(y>=p.y0&&y<p.y1)return p.f(y);return comma(rt(yToP(y)))}
@@ -2091,7 +2100,7 @@ function setTL(on,kind){
   if(on){if(pathOn)setPath(false);sel=-1;pathUI()}
   tlOn=on;tA=null;tB=null;tPrev=null;bCur=null;if(on)tsel=-1;$('tpop').hidden=true;tlUI();tlHint();draw();
 }
-function selTL(k){tsel=k;if(k>=0&&sel>=0){sel=-1;pathUI()}$('tpop').hidden=true;tlUI();draw()}
+function selTL(k){tsel=k;if(k>=0)lnSel=null;if(k>=0&&sel>=0){sel=-1;pathUI()}$('tpop').hidden=true;tlUI();draw()}
 function finishTL(q){
   const pk=tA.pn||null;if(pk)tA={t:tA.t,p:tA.p};
   const[[x1,y1],[x2,y2]]=inPn(pk,()=>[ptXY(tA),ptXY(q)]);if(pk&&Math.hypot(x2-x1,y2-y1)<4)tA.pn=pk;
@@ -2293,7 +2302,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='c'&&tsel>=0){copyTL();return}
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='v'&&tClip){e.preventDefault();pasteTL();return}
   if(e.key==='Escape'&&!$('tmore').hidden){$('tmore').hidden=true;return}
-  if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(pathOn)finishPath();else if(sel>=0){sel=-1;pathUI();draw()}}
+  if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(lnSel&&!pathOn&&sel<0){lnSel=null;draw();return}if(pathOn)finishPath();else if(sel>=0){sel=-1;pathUI();draw()}}
   if((e.key==='Delete'||e.key==='Backspace')&&tsel>=0&&!tlOn&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('tbX').click();return}
   if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
 });
@@ -2458,6 +2467,8 @@ function up(e){
   if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
   if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel'){rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),gx)}else draw();return}   // (12/16) 고른 봉을 2초 동안 표시 — 폰에서 눌렸는지 알 수 있게
   if(g.type==='psep'){g=null;save();draw();return}
+  if(!g.moved&&!g.rp&&!armed&&!pathOn&&!tlOn&&e.type!=='pointercancel'&&(g.type==='pan'||g.type==='xh')){   // 톡 = VWAP·EMA 선 고르기, 빈 곳 = 해제 (폰 십자선은 전처럼 켜지고 꺼짐)
+    const wide=g.selK!=null;lnSel=lnHit(g.x0,g.y0,isMouse(e)?5:wide?7:12);if(lnSel&&wide)g.selK=null}   // 넓은 작도 위라도 선을 누르면 선이 먼저
   if(g.selK!=null&&!g.moved){const k=g.selK;g=null;if(e.type!=='pointercancel'&&tls()[k]){selTL(k);if(!isMouse(e))window._tTap={k,at:Date.now()}}draw();return}   // 넓은 작도를 안 끌고 누르기만 함 = 고르기
   if(g.type==='leg'){const h=g.h,mvd=g.moved;g=null;if(mvd){lwSave();cv.style.cursor='pointer';draw();return}legAct(h);return}
   if(g.type==='tone'){g=null;createOne(e.offsetX,e.offsetY);return}
