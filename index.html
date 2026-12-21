@@ -30,6 +30,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .seg button{height:30px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-size:14px;font-weight:600}
 .seg button.on{background:#2a2f3a;color:var(--ink)}
 /* (12/15) 지표 메뉴 탭·템플릿 */
+@media (max-width:999px){#tplBtn{display:none}}.tpla.on{border-color:#2962ff}.tplo{font-size:12px;white-space:nowrap}
 .imtab{display:flex;gap:4px;background:#131722;border-radius:7px;padding:3px;margin:-2px 0 10px}.imtab button{flex:1;height:28px;border:0;border-radius:5px;background:transparent;color:#9598a1;font-weight:600;cursor:pointer}.imtab button.on{background:#2a2e39;color:#fff}
 .tplsv{display:flex;gap:6px;margin-bottom:10px}.tplsv input{flex:1;min-width:0;height:30px;border-radius:6px;border:1px solid #363a45;background:#131722;color:#d1d4dc;padding:0 8px}.tplsv button{height:30px;padding:0 10px;border-radius:6px;border:1px solid #2962ff;background:#2962ff33;color:#fff;cursor:pointer;white-space:nowrap}
 .tplh{color:#787b86;font-size:12px;margin:2px 0 6px}.tplr{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}.tpla{flex:1;text-align:left;background:#131722;border:1px solid #2a2e39;border-radius:6px;color:#d1d4dc;padding:6px 8px;cursor:pointer;max-width:300px}.tpla:hover{border-color:#2962ff}.tpla b{display:block;font-size:13px}.tpla small{display:block;color:#787b86;font-size:11.5px;line-height:1.4;margin-top:2px}
@@ -341,7 +342,7 @@ body.side-hid .side,body.side-hid .split{display:none!important}
 .splm .lays button.on{background:#2962ff33;border-color:#2962ff;color:#fff}.splm .sh{color:#787b86;font-size:12px;margin:2px 0 6px}
 .splm label{display:flex;align-items:center;justify-content:space-between;padding:5px 0;cursor:pointer}.splm .nt{color:#787b86;font-size:11.5px;margin-top:6px;line-height:1.45}
 /* 분할 칸(iframe) 안: 차트만 */
-html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #lwBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #capBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
+html.pane .side,html.pane .split,html.pane #rpb,html.pane #okxGo,html.pane #propGo,html.pane #alBtn,html.pane #tplBtn,html.pane #cntBtn,html.pane #mkBtn,html.pane #lwBtn,html.pane #rpBtn,html.pane #reBtn,html.pane #capBtn,html.pane #sideBtn,html.pane #splitBtn,html.pane #hmBtn,html.pane #calcT,html.pane #splitMenu{display:none!important}
 html.pane .wrap{padding:3px 3px 3px;max-width:none}html.pane .top{margin-bottom:3px}html.pane .fig{border:0;border-radius:0}html.pane body{background:#0f0f0f}#sideBtn.on{border-color:var(--en);color:var(--en)}
 .rpb.fl .rpgr{display:flex;align-items:center;justify-content:center;width:18px;height:36px;color:#c98a1e;cursor:grab;touch-action:none;flex:none}
 .rpb.fl .rpt{font-size:14px;margin-right:6px;flex:0 0 auto}
@@ -399,7 +400,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
       <button data-b="1m">1분</button><button data-b="5m">5분</button><button data-b="15m">15분</button><select id="barMore" title="다른 시간봉"><option value="">▾</option><option value="3m">3분</option><option value="30m">30분</option><option value="1H">1시간</option><option value="2H">2시간</option><option value="4H">4시간</option><option value="1Dutc">일</option><option value="1Wutc">주</option><option value="1Mutc">월</option></select>
     </div>
     <button class="sym" id="instL"></button><button class="okxb" id="okxGo" title="OKX 주문창에서 열기">OKX<span class="nw"> ↗</span></button><button class="okxb tvb" id="tvGo" title="트레이딩뷰 OKX 선물 차트">TV<span class="nw"> ↗</span></button><button class="okxb prb" id="propGo" title="Breakout 프랍 터미널 열기">프랍<span class="nw"> ↗</span></button>
-    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="capBtn" title="차트 캡처 — PC는 복사(Ctrl+V로 붙이기)와 파일 저장, 폰·탭은 공유 창" aria-label="차트 캡처"><span class="cpm">📷</span><svg class="cpd" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2h3.6L7.2 3.6h5.6l1.6 2.6H18v10.2H2z"/><circle cx="10" cy="11" r="3.1"/></svg><span class="cpd">캡처</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg><span class="hmn">히트맵</span></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
+    <button class="okxb" id="alBtn" style="display:none" title="자동선 — 브룩스 규칙으로 지지·저항·추세선 자동으로 긋기">／<span class="nw"> 자동선</span></button><button class="okxb" id="cntBtn" style="display:none" title="H·L 카운팅 — 지금 진행 중인 되돌림 하나만 셈 (브룩스 9강). 누를 때마다 꺼짐 → 양방향 → 상승(H만) → 하락(L만)">H·L</button><button class="okxb" id="mkBtn" title="알림 표시 — 차트 위의 레이더 알림 표시(주목·플래그 등) 켜고 끄기">🔔</button><button class="okxb" id="indBtn" title="지표 넣기·빼기">ƒx<span class="nw"> 지표</span></button><button class="okxb" id="tplBtn" title="지표 템플릿 — 켜 둔 지표와 설정을 이름 붙여 저장하고 불러오기">템플릿</button><button class="okxb" id="lwBtn" title="설명 창 열기·닫기 — 이름표에 대면 설명이 이 창에 나옴">💬<span class="nw"> 설명</span></button><button class="okxb" id="rpBtn" title="리플레이 — 지난 시점으로 돌아가 한 봉씩 보기">⏪<span class="nw"> 리플레이</span></button><button class="okxb" id="capBtn" title="차트 캡처 — PC는 복사(Ctrl+V로 붙이기)와 파일 저장, 폰·탭은 공유 창" aria-label="차트 캡처"><span class="cpm">📷</span><svg class="cpd" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2h3.6L7.2 3.6h5.6l1.6 2.6H18v10.2H2z"/><circle cx="10" cy="11" r="3.1"/></svg><span class="cpd">캡처</span></button><button class="okxb" id="reBtn" title="새로고침 (최신 버전 받기)">↻</button><button class="okxb" id="sideBtn" title="오른쪽 칸(계산기·레이더) 접기·펴기 — 차트만 넓게">◨</button><button class="okxb" id="splitBtn" title="차트 분할 (넓은 화면에서)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 1.5v13M1.5 8h13"/></svg></button><div class="splm" id="splitMenu" hidden></div><button class="okxb" id="hmBtn" title="호가 히트맵 칸 열기·닫기 (BTC) — 넓은 화면은 분할 칸, 폰은 차트 아래"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h7M2 8h12M2 12h9"/></svg><span class="hmn">히트맵</span></button><span class="last" id="last">—</span><button class="sym" id="calcT">계산기 ▾</button>
   </div>
 
   <div class="rpb" id="rpb" hidden>
@@ -582,10 +583,10 @@ const syBody=l=>{const{id,at,alt,done,...r}=l;return r};   // alt(알림 울린 
 const syTxt=l=>JSON.stringify(syBody(l));
 const SYF={iVol:1,iRsi:1,iMacd:1,iVwap:1,iEma:1,iPf:1,iDc:1},SYO={'alA.on':0,'rng.on':0,'gap.on':0,'ss.on':0,'cnt.side':0,'pat.on':0,'pat.dt':0,'pat.sdt':0,'pat.mtr':0,'pat.wg':0,'pat.tri':0,'pat.wc':0,'pat.ff':0,'pat.bf':0,'pat.mm':0},SYH=['vol','vwap','ema','rsi','macd','pf','dc','bAl','bRng','bPat','bGap','bSs','bCnt'].map(k=>'hid.'+k),
   // (12/19 형) 톱니 안의 세부 설정도 — 빼 둔 것: 안내 항상 펼침(화면 크기마다 다름)·자동선 알림 소리·칸 높이와 순서
-  SYD2=['alA.weak','alA.tc','alA.lt','alA.ec','alA.xc','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.hzAH','alA.htf','cnt.adv','rng.bg','rng.h15','rng.nr','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','pat.mmB','pat.mmF','pat.mmL','pat.mmP','pat.mmR','pat.mmG','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl','sv.hl'],
+  SYD2=['alA.weak','alA.tc','alA.lt','alA.ec','alA.xc','alA.nH','alA.lb','alA.hz','alA.hzT','alA.hzA','alA.hzAH','alA.htf','cnt.adv','rng.bg','rng.h15','rng.nr','gap.bp','gap.mic','gap.mag','gap.bw','gap.bwx','gap.magT','pat.mmB','pat.mmF','pat.mmL','pat.mmP','pat.mmR','pat.mmG','ip.vma','ip.vu','ip.rsi','ip.mf','ip.ms','ip.msig','ip.vwc','ip.vww','ip.arv','ip.arm','ip.ar5','ip.ar15','ip.ema','arf','fl.ex','fl.bl','sv.hl','tpl'],
   SYK=[...Object.keys(SYF),...Object.keys(SYO),...SYH,...SYD2,...SYH.map(k=>'iv.'+k.slice(4))];   // iv.* = 인터벌 가시성 (12/20)
-const syGet=k=>{if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
-const sySet=(k,v)=>{if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
+const syGet=k=>{if(k==='tpl')return tplTxt();if(SYF[k])return S[k]==='0'?'0':'1';if(k==='ip.ema')return JSON.stringify(EMAS);if(k==='arf')return JSON.stringify(S.arf||{});const[a,b]=k.split('.'),o=S[a];if(a==='hid')return!!(o&&o[b]);return o&&o[b]!==undefined?o[b]:undefined};
+const sySet=(k,v)=>{if(k==='tpl'){try{tplPut(JSON.parse(v))}catch(e){}return}if(SYF[k]){S[k]=v;return}if(k==='ip.ema'||k==='arf'){let o;try{o=JSON.parse(v)}catch(e){return}if(k==='arf')S.arf=o;else if(Array.isArray(o)){S.ip.ema=o;emaLink()}return}const[a,b]=k.split('.');S[a]=S[a]||{};S[a][b]=v;if(k==='cnt.side'&&v!=='off')S.cnt.last=v};
 // 설정 묶음이 통째로 바뀌어도 EMAS(화면이 쓰는 배열)가 S.ip.ema와 같은 것을 가리키게
 function emaLink(){const a=S.ip&&S.ip.ema;if(a===EMAS)return;EMAS.length=0;if(Array.isArray(a))EMAS.push(...a);S.ip.ema=EMAS}
 let SH=new Map(),syRaw=null,syPend=false,syOn=false;   // SH: id → {h 내용, at}
@@ -780,11 +781,12 @@ const DI={
   av:'<svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 21c3-8 6-10 9-9s6 2 9-3"/><circle cx="5" cy="21" r="2" fill="currentColor"/><path d="M5 5v12" stroke-dasharray="2 2"/></svg>',
   bell:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12.5V8a4 4 0 0 1 8 0v4.5l1.2 1.5H3.8z"/><path d="M7.5 15.5a1.6 1.6 0 0 0 3 0"/></svg>'
 };
-$('indBtn').onclick=e=>{e.stopPropagation();$('indSet').hidden=true;
+const indGo=tab=>e=>{e.stopPropagation();$('indSet').hidden=true;
   /* (12/20 형: 4시간 칸을 크게 보고 윗줄 「ƒx 지표」를 누르니 가려진 첫 칸(5분) 지표가 뜸) 다른 칸을 크게 보는 중이면 그 칸의 지표 메뉴를 엶 */
-  if(!PANE){let f=null;try{const k=mxK();if(k>0)f=$('figs').querySelector(`iframe[data-k="${k}"]`)}catch(x){}if(f&&f.contentWindow&&f.contentWindow.indMenu){$('indMenu').hidden=true;try{f.contentDocument.getElementById('indSet').hidden=true;f.contentWindow.indMenu();return}catch(x){}}}
-  indMenu()};
-document.addEventListener('pointerdown',e=>{const m=$('indMenu');if(!m.hidden&&!m.contains(e.target)&&e.target.id!=='indBtn')m.hidden=true});
+  if(!PANE){let f=null;try{const k=mxK();if(k>0)f=$('figs').querySelector(`iframe[data-k="${k}"]`)}catch(x){}if(f&&f.contentWindow&&f.contentWindow.indOpen){$('indMenu').hidden=true;try{f.contentWindow.indOpen(tab());return}catch(x){}}}
+  indOpen(tab())};
+$('indBtn').onclick=indGo(()=>!PANE&&$('tplBtn').offsetWidth?'ind':'');$('tplBtn').onclick=indGo(()=>'tpl');   // 윗줄에 「템플릿」 단추가 있으면 ƒx는 늘 지표 탭
+document.addEventListener('pointerdown',e=>{const m=$('indMenu');if(!m.hidden&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#indBtn,#tplBtn')))m.hidden=true});
 $('dtG').innerHTML=DI.grip;$('tOn').innerHTML=DI.tl;$('hOn').innerHTML=DI.hl;$('xOn').innerHTML=DI.rc;$('fOn').innerHTML=DI.fb;$('LOn').innerHTML=DI.lg;$('SOn').innerHTML=DI.sh;$('cOn').innerHTML=DI.ch;$('wOn').innerHTML=DI.av;$('vpOn').innerHTML=DI.vp;$('avOn').innerHTML=DI.vpa;$('rOn').innerHTML=DI.rg;$('bOn').innerHTML=DI.br;$('pOn').innerHTML=DI.pa;
 $('pUndo').innerHTML=DI.undo;$('pNew').innerHTML=DI.add;$('pDel').innerHTML=DI.del;$('pDone').innerHTML=DI.ok;
 // 기본 위치: 위아래 배치면 차트 아래 빈 줄(크기 조절 막대 왼쪽), 좌우 배치면 차트 왼쪽 아래(확대 버튼 옆)
@@ -3025,24 +3027,44 @@ async function goToTime(t){if(RP||!C.length)return;const bm=TFMS[S.bar]||3e5;
 $('goDBtn').onclick=e=>{e.stopPropagation();goDOpen()};$('goDX').onclick=$('goDC').onclick=()=>{$('goD').hidden=true};
 $('goDG').onclick=()=>{const t=new Date(($('goDd').value||'')+'T'+($('goDt').value||'00:00')).getTime();if(!isFinite(t)){msg('날짜를 넣어 주세요');return}$('goD').hidden=true;goToTime(t)};
 ['goDd','goDt'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('goDG').onclick();if(e.key==='Escape')$('goD').hidden=true}));
-// 지표 템플릿: 지금 켜 둔 지표와 설정을 이름 붙여 저장 → 불러오기 (S.tpls)
-const TPLK=['iVol','iRsi','iMacd','iVwap','iEma','ip','alA','pat','rng','gap','ss','cnt','lay','hid','iv','legFold'];let indTab='ind',tplDel=null;
-function tplTake(){const d={};for(const k of TPLK){const v=S[k]===undefined&&/^i[A-Z]/.test(k)?'1':S[k];if(v!==undefined)d[k]=JSON.parse(JSON.stringify(v))}return d}   // 거래량·RSI 등 켜기 값이 비어 있으면 '켬'
-function tplSum(d){const a=[];for(const k of Object.keys(INAME))if(d[IFLAG[k]]!=='0')a.push(INAME[k]);
+/* 지표 템플릿: 지금 켜 둔 지표와 설정을 이름 붙여 저장 → 불러오기
+   (12/22 05:25 형 "지표 템플릿 할 수 있게") 전에는 S.tpls(설정 묶음 안)라 ① 분할 칸에서 저장하면 안 남고 ② 레이더 창이 둘이면 다른 창이 저장할 때 지워졌음
+   → 따로 localStorage 'qtyTpl' = {이름:{d,at} 또는 {del:1,at}}. 창·칸이 같이 씀. 이름마다 나중에 저장한 쪽, 지운 것도 시각으로. 기기 연동은 'tpl' 항목(통째로 받아 이름마다 합침)
+   최근 쓴 때는 기기마다 따로 'qtyTplU' */
+const TPLK=['iVol','iRsi','iMacd','iVwap','iEma','iPf','iDc','ip','alA','pat','rng','gap','ss','cnt','lay','hid','iv','legFold'];let indTab='ind',tplDel=null;
+function tplAll(){try{const o=JSON.parse(localStorage.getItem('qtyTpl')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
+function tplTxt(){const o=tplAll(),n=Object.keys(o).sort();return n.length?JSON.stringify(Object.fromEntries(n.map(k=>[k,o[k]]))):undefined}
+function tplWrite(o){const old=Date.now()-90*864e5;for(const k in o)if(o[k].del&&o[k].at<old)delete o[k];try{localStorage.setItem('qtyTpl',JSON.stringify(o));return true}catch(e){return false}}
+function tplPut(b){if(!b||typeof b!=='object')return;const o=tplAll();let ch=false;for(const[n,v]of Object.entries(b)){if(!v||typeof v!=='object'||!(v.d||v.del))continue;const c=o[n];if(!c||(v.at||1)>(c.at||1)||(v.at||1)===(c.at||1)&&JSON.stringify(v)>JSON.stringify(c)){o[n]=v;ch=true}}
+  if(ch){tplWrite(o);tplSeen()}}
+function tplSeen(){try{const m=$('indMenu');if(!m.hidden&&indTab==='tpl'&&document.activeElement!==$('tplN'))tplMenu(m)}catch(e){}}   // 열려 있는 목록 새로 그림 (이름 쓰는 중이면 그대로)
+if(S.tpls){tplPut(S.tpls);delete S.tpls}   // 옛 자리에서 옮김
+addEventListener('storage',e=>{if(e.key!=='qtyTpl')return;tplSeen();if(!PANE)save()});   // 칸에서 저장한 것도 본 창이 다른 기기로 보냄
+const tplU=()=>{try{return JSON.parse(localStorage.qtyTplU||'{}')||{}}catch(e){return{}}},tplUse=n=>{const u=tplU();u[n]=Date.now();try{localStorage.qtyTplU=JSON.stringify(u)}catch(e){}};
+function tplTake(){const d={};for(const k of TPLK){const v=S[k]===undefined?(/^i[A-Z]/.test(k)?'1':k==='iv'||k==='hid'?{}:undefined):S[k];if(v!==undefined)d[k]=JSON.parse(JSON.stringify(v))}if(d.alA)delete d.alA.tgt;return d}   // 켜기 값이 비어 있으면 '켬'. 자동선 알림 소리(tgt)는 템플릿에 안 넣음
+function tplSum(d){const a=[],h=d.hid||{};for(const k of Object.keys(INAME))if((k==='pf'||k==='dc'?d[IFLAG[k]]==='1':d[IFLAG[k]]!=='0')&&!h[k])a.push(INAME[k]);
   const on={bAl:d.alA&&d.alA.on==='1',bRng:d.rng&&d.rng.on==='1',bPat:d.pat&&d.pat.on==='1',bGap:d.gap&&d.gap.on==='1',bSs:d.ss&&d.ss.on==='1',bCnt:d.cnt&&d.cnt.side&&d.cnt.side!=='off'};
-  for(const k in on)if(on[k])a.push(BRK[k].replace('브룩스 ',''));return a.join(', ')}
-function tplApply(d){for(const k of TPLK){if(d[k]===undefined)continue;const v=JSON.parse(JSON.stringify(d[k]));
+  for(const k in on)if(on[k]&&!h[k])a.push(BRK[k].replace('브룩스 ',''));return a.join(', ')||'지표 없음 (캔들만)'}
+// 지금 화면과 같은 템플릿인지: 템플릿에 든 값만 견줌 (눈으로 숨긴 것은 숨김만, 창 배치는 뺌)
+function tplSame(d){const N=tplTake(),eq=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;return Object.keys(a).every(k=>eq(a[k],b[k]))};
+  const hs=o=>Object.keys(o||{}).filter(k=>o[k]).sort().join(),vs=o=>Object.keys(o||{}).filter(k=>o[k]&&o[k]!=='all').sort().map(k=>k+o[k]).join();
+  return TPLK.every(k=>k==='lay'||k==='legFold'||d[k]===undefined||(k==='hid'?hs(d.hid)===hs(N.hid):k==='iv'?vs(d.iv)===vs(N.iv):k==='alA'?eq({...d.alA,tgt:undefined},{...N.alA,tgt:undefined}):k==='ip'&&d.ip.ema&&d.ip.ema.length!==N.ip.ema.length?false:eq(d[k],N[k])))}
+function tplApply(d){for(const k of TPLK){if(d[k]===undefined||PANE&&(k==='lay'||k==='legFold'))continue;const v=JSON.parse(JSON.stringify(d[k]));   // 창 배치는 본 창 것 — 칸에서는 안 바꿈
     if(k==='ip'){const em=v.ema;delete v.ema;Object.assign(S.ip,v);if(Array.isArray(em)){EMAS.length=0;em.forEach(x=>EMAS.push(x))}}
-    else if(v&&typeof v==='object'&&!Array.isArray(v)&&S[k]&&typeof S[k]==='object')S[k]={...S[k],...v};else S[k]=v}
-  IC={k:''};save();syncInd();brkRefresh();try{paintAl()}catch(e){}try{paintCnt()}catch(e){}loadHT(true).then(()=>draw()).catch(()=>{});draw()}
-function tplMenu(m){S.tpls=S.tpls||{};const L=Object.entries(S.tpls).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  m.innerHTML='<div class="imh">템플릿</div>'+indTabs()+`<div class="tplsv"><input id="tplN" maxlength="30" placeholder="이름 (예: 브룩스 5분 기본)"><button id="tplS">지금 지표 저장</button></div>`
-    +(L.length?'<div class="tplh">최근 씀</div>'+L.map(([n,v])=>`<div class="tplr"><button class="tpla" data-n="${esc(n)}"><b>${esc(n)}</b><small>${esc(tplSum(v.d))}</small></button><button class="tplx${tplDel===n?' on':''}" data-n="${esc(n)}" title="지우기">${tplDel===n?'지우기?':'✕'}</button></div>`).join(''):'<div class="tplh">아직 저장한 템플릿이 없어요</div>');
+    else if(k==='hid'||k==='iv')S[k]=v;   // 통째로 — 합치면 저장 뒤에 숨긴 지표가 불러와도 계속 숨어 있었음
+    else{if(k==='alA')delete v.tgt;if(v&&typeof v==='object'&&!Array.isArray(v)&&S[k]&&typeof S[k]==='object')S[k]={...S[k],...v};else S[k]=v}}
+  IC={k:''};FLE.k='';LY=null;save();syncInd();brkRefresh();if(RP)rpLoad(RP.T);else loadHT(true).then(()=>draw()).catch(()=>{});draw()}
+function tplMenu(m){const T=tplAll(),U=tplU(),L=Object.entries(T).filter(([,v])=>v.d).sort((a,b)=>Math.max(U[b[0]]||0,b[1].at||0)-Math.max(U[a[0]]||0,a[1].at||0)),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  m.innerHTML='<div class="imh">지표 템플릿'+(splitOn()?` <small style="font-weight:400;color:#9598a1">· ${(PANE||0)+1}번 칸 · ${TFL[S.bar]||S.bar}</small>`:'')+'</div>'+indTabs()+`<div class="tplsv"><input id="tplN" maxlength="30" placeholder="이름 (예: 5분 기본)"><button id="tplS">지금 지표 저장</button></div>`
+    +(L.length?'<div class="tplh">누르면 불러옴</div>'+L.map(([n,v])=>{const on=tplSame(v.d);return`<div class="tplr"><button class="tpla${on?' on':''}" data-n="${esc(n)}"><b>${on?'✓ ':''}${esc(n)}</b><small>${esc(tplSum(v.d))}</small></button>${on?'':`<button class="tplx tplo${tplDel==='o:'+n?' on':''}" data-n="${esc(n)}" title="지금 켜 둔 지표로 바꿔 저장">${tplDel==='o:'+n?'덮을까?':'덮기'}</button>`}<button class="tplx tpld${tplDel===n?' on':''}" data-n="${esc(n)}" title="지우기">${tplDel===n?'지우기?':'✕'}</button></div>`}).join(''):'<div class="tplh">아직 저장한 템플릿이 없어요 — 지표를 원하는 대로 켠 뒤 이름을 쓰고 「지금 지표 저장」</div>');
   m.hidden=false;placeMenu(m,'indMenu');wireTabs(m);
-  const sv=()=>{const n=$('tplN').value.trim();if(!n){$('tplN').focus();return}const had=!!S.tpls[n];S.tpls[n]={d:tplTake(),at:Date.now()};save();msg(`템플릿 「${n}」 ${had?'덮어씀':'저장'}`);tplMenu(m)};
-  $('tplS').onclick=sv;$('tplN').addEventListener('keydown',e=>{if(e.key==='Enter')sv()});
-  m.querySelectorAll('.tpla').forEach(b=>b.onclick=()=>{const v=S.tpls[b.dataset.n];if(!v)return;v.at=Date.now();tplApply(v.d);save();msg(`템플릿 「${b.dataset.n}」 불러옴`);tplMenu(m)});
-  m.querySelectorAll('.tplx').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(tplDel!==n){tplDel=n;tplMenu(m);return}tplDel=null;delete S.tpls[n];save();msg(`템플릿 「${n}」 지움`);tplMenu(m)})}
+  const put=(n,x,t)=>{const o=tplAll(),c=o[n];o[n]={...x,at:Math.max(Date.now(),((c&&c.at)||0)+1)};tplDel=null;if(!tplWrite(o)){msg('저장할 자리가 모자라 템플릿을 저장하지 못했어요');return}if(x.d)tplUse(n);save();msg(t);tplMenu(m)};
+  const sv=()=>{const n=$('tplN').value.trim();if(!n){$('tplN').focus();return}if(n==='__proto__')return;const c=tplAll()[n];if(c&&c.d&&tplDel!=='o:'+n){tplDel='o:'+n;tplMenu(m);$('tplN').value=n;msg(`「${n}」이(가) 이미 있어요 — 한 번 더 저장하면 덮어써요`);return}put(n,{d:tplTake()},`템플릿 「${n}」 ${c&&c.d?'덮어씀':'저장'}`)};
+  $('tplS').onclick=sv;$('tplN').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)sv()});
+  m.querySelectorAll('.tpla').forEach(b=>b.onclick=()=>{const v=tplAll()[b.dataset.n];if(!v||!v.d)return;tplDel=null;tplUse(b.dataset.n);tplApply(v.d);msg(`템플릿 「${b.dataset.n}」 불러옴`);tplMenu(m)});
+  m.querySelectorAll('.tplo').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(tplDel!=='o:'+n){tplDel='o:'+n;tplMenu(m);return}put(n,{d:tplTake()},`템플릿 「${n}」 덮어씀`)});
+  m.querySelectorAll('.tpld').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(tplDel!==n){tplDel=n;tplMenu(m);return}put(n,{del:1},`템플릿 「${n}」 지움`)})}
+function indOpen(tab){const m=$('indMenu');$('indSet').hidden=true;if(!m.hidden&&(!tab||indTab===tab)){m.hidden=true;return}if(tab){indTab=tab;tplDel=null}m.hidden=true;indMenu()}
 function indTabs(){return `<div class="imtab"><button data-it="ind" class="${indTab==='ind'?'on':''}">지표</button><button data-it="tpl" class="${indTab==='tpl'?'on':''}">템플릿</button></div>`}
 function wireTabs(m){m.querySelectorAll('.imtab button').forEach(b=>b.onclick=e=>{e.stopPropagation();if(indTab===b.dataset.it)return;indTab=b.dataset.it;tplDel=null;m.hidden=true;indMenu()})}
 const SYD=['tls','paths','tdel','sy'];
