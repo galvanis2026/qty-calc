@@ -359,6 +359,27 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 .rpto[hidden]{display:none}
 #capBtn.ax{position:absolute;left:31px;bottom:2px;width:32px;height:22px;padding:0;border:0;border-radius:5px;background:#0f0f0f;font-size:13px;line-height:1;z-index:5}#figs>#capBtn.ax{visibility:visible!important;z-index:31}#capBtn.ax::after{content:'';position:absolute;inset:-8px -8px -2px -2px}   /* 윗줄이 꽉 차는 폰·폴드: 시간축 왼쪽 달력 단추 옆 */
 #capT{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #3a4150;background:#11141af7;color:#e9ecf1;font-size:13px;line-height:1.4;box-shadow:0 6px 24px #0009}#capT[hidden]{display:none}#capT span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#capT{width:max-content}#capT img{height:46px;max-width:92px;object-fit:cover;border-radius:5px;border:1px solid #3a4150;flex:none}#capT button{height:34px;padding:0 11px;border-radius:7px;border:1px solid #3a3d45;background:#1b1f27;color:#e9ecf1;font-size:13px;font-weight:700;white-space:nowrap;flex:none}#capT button.pri{background:#1d6f4a;border-color:#2fa36b}
+/* (12/21 형 영상) 차트 아래 얇은 가로 줄 — 트레이딩뷰처럼 작도 도구 줄은 여기(캔들을 안 가림), 오른쪽 끝은 화면 배치 단추(히트맵·분할·오른쪽 칸·크게 보기). 폰은 설명·캡처·새로고침도 여기로 */
+.chc{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.bbar{flex:none;height:34px;display:flex;align-items:center;gap:6px;margin-top:3px;position:relative;z-index:30;min-width:0;border:1px solid var(--line);border-radius:8px;background:#0f0f0f;padding:0 3px}
+.bbl{flex:1 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden}
+.bbr{flex:none;display:flex;align-items:center;gap:6px}
+.bbg{display:flex;align-items:center;gap:2px;position:relative}
+.bbg:empty{display:none}
+#bbB:not(:only-child){border-left:1px solid #2a2e39;padding-left:6px}
+.bbar .pbar{border:0;background:transparent;box-shadow:none;padding:0;border-radius:0}
+.bbar .dgrip{display:none!important}
+.bbar .bbg>button{width:30px;height:28px;padding:0;border:0!important;border-radius:4px;background:transparent;color:#d1d4dc;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.bbar .bbg>button:hover{background:#2a2e39}
+.bbar .bbg>button.on{background:#2962ff22}
+.bbar .bbg>button[hidden]{display:none!important}
+.bbar .nw{display:none}
+.bbar .splm{top:auto;bottom:calc(100% + 6px);right:0}
+@media (max-width:420px){.bbar .bbg>button{width:26px}.bbr{gap:3px}}
+html.pane .bbar{display:none!important}
+html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
+#dtbM [data-f=pDone]{color:#ffb020}#dtbM [data-f=tHid]{color:#9598a1}#dtbM [data-f=tHid] b{font-size:10px;margin-left:1px}#dtbM [data-f=hidOn].hid{color:#f5a623!important;background:#f5a62322!important}
+#dtbM [data-f=pSty] i{display:block;width:16px;height:var(--sw,3px);border-radius:3px;background:var(--sc,#e2c044)}
 </style>
 </head>
 <body>
@@ -386,7 +407,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="vpOn" title="고정 범위 볼륨 프로필 — 시작 봉·끝 봉 두 번 찍기"></button><button id="avOn" title="고정 거래량 프로파일 — 시작 봉 한 번 찍기 (지금까지)"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div>
+  <div class="main"><div class="chc" id="chc"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="vpOn" title="고정 범위 볼륨 프로필 — 시작 봉·끝 봉 두 번 찍기"></button><button id="avOn" title="고정 거래량 프로파일 — 시작 봉 한 번 찍기 (지금까지)"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div><div class="bbar" id="bbar"><div class="bbl" id="bbL"><div class="pbar dock" id="dtbM" hidden></div></div><div class="bbr" id="bbR"><div class="bbg" id="bbA"></div><div class="bbg" id="bbB"></div></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
   <div class="sideL">
@@ -751,14 +772,10 @@ $('dtG').innerHTML=DI.grip;$('tOn').innerHTML=DI.tl;$('hOn').innerHTML=DI.hl;$('
 $('pUndo').innerHTML=DI.undo;$('pNew').innerHTML=DI.add;$('pDel').innerHTML=DI.del;$('pDone').innerHTML=DI.ok;
 // 기본 위치: 위아래 배치면 차트 아래 빈 줄(크기 조절 막대 왼쪽), 좌우 배치면 차트 왼쪽 아래(확대 버튼 옆)
 // 끌어서 차트 위 아무 데나 옮기면 그 자리 기억(S.dtPos), 차트 아래로 끌어 놓거나 ⋮⋮ 두 번 누르면 기본 위치로
-function placeDT(){
-  const b=$('dtb'),f=$('fig'),sp=$('split'),q=S.dtPos,row=isRow();
-  const dock=!q&&!row&&!PANE;   // (12/20 형 "작도 툴바가 왜 안 보이지") 분할 칸에는 차트 아래 막대(.split)가 없음 — 좁은 칸(720px 미만)에서 거기에 넣으면 도구 줄이 통째로 안 보였음 → 칸은 늘 차트 안 왼쪽 아래
-  sp.classList.toggle('dock',dock);
-  if(dock){if(b.parentNode!==sp)sp.prepend(b);b.classList.add('dock');b.style.left=b.style.top=b.style.bottom='';return}
-  if(b.parentNode!==f)f.appendChild(b);b.classList.remove('dock');
-  if(!q){b.style.top='';b.style.left='64px';b.style.bottom='28px';return}
-  b.style.bottom='';b.style.left=Math.max(0,Math.min(f.clientWidth-b.offsetWidth,q.x))+'px';b.style.top=Math.max(0,Math.min(f.clientHeight-b.offsetHeight,q.y))+'px'}
+function placeDT(){   // (12/21 형) 본 창은 늘 차트 아래 가로 줄(#bbL)에 — 차트를 안 가림. 분할 칸(iframe)의 도구 줄은 안 보이게 두고, 본 창 가로 줄이 고른 칸의 도구 줄을 비춰 줌(dtMirror)
+  const b=$('dtb'),f=$('fig');$('split').classList.remove('dock');
+  if(!PANE){const L=$('bbL');if(b.parentNode!==L)L.prepend(b);b.classList.add('dock');b.style.left=b.style.top=b.style.bottom='';return}
+  if(b.parentNode!==f)f.appendChild(b);b.classList.remove('dock');b.style.top='';b.style.left='64px';b.style.bottom='28px'}
 {
   const b=$('dtb'),g=$('dtG');let lastTap=0;
   const home=()=>{delete S.dtPos;save();placeDT()};
@@ -2829,7 +2846,7 @@ function splitMark(){const F=$('figs');$('fig').classList.toggle('act',actK===0)
   /* (12/20 형: "4분할 창에 작도 도구가 창마다 떠, 그럴 필요 없잖아") 작도 도구 줄은 고른 칸(파란 테두리) 하나에만 — 칸을 누르면 그 칸으로 옮겨 감 */
   let dk=actK;try{if(dk&&dk===hmKey())dk=0}catch(e){}   // 히트맵 칸을 골랐으면 도구 줄은 첫 칸에
   const multi=!PANE&&splitOn();document.documentElement.classList.toggle('dtOff',multi&&dk!==0);
-  F.querySelectorAll('iframe').forEach(f=>{try{const d=f.contentDocument;if(d&&d.documentElement)d.documentElement.classList.toggle('dtOff',+f.dataset.k!==dk)}catch(e){}})}
+  F.querySelectorAll('iframe').forEach(f=>{try{const d=f.contentDocument;if(d&&d.documentElement)d.documentElement.classList.toggle('dtOff',+f.dataset.k!==dk)}catch(e){}});try{dtMirror(multi&&dk!==0?dk:0)}catch(e){}}
 if(PANE)window.__pHide=v=>{v=!!v;if(v===!!window.__pHid)return;window.__pHid=v;if(!v)requestAnimationFrame(()=>{try{resize()}catch(e){}try{draw()}catch(e){}})};
 if(PANE)$('mxOn').onclick=()=>{try{parent.__mxTog&&parent.__mxTog(PANE)}catch(e){}};   // 칸의 「크게 보기」 — 처리는 본 창이
 if(!PANE){
@@ -5812,8 +5829,9 @@ function capShot(){   // → {canvas, name}
   x.fillStyle='#e9ecf1';x.font=`700 12.5px ${F}`;const a=`${now.l} · ${hd?lb(hd):it[0].l}${rp?` · 리플레이 ${rp.l}까지`:''}`;x.fillText(a,8,HD/2+.5,w-16);
   const aw=x.measureText(a).width;x.fillStyle='#7d8290';x.font=`600 11.5px ${F}`;if(aw+110<w){x.textAlign='right';x.fillText('플래그 레이더',w-8,HD/2+.5)}
   return{cv:o,name:[now.f,...(hd?[capNm(hd.inst),TFL[hd.bar]||hd.bar]:['BTC','히트맵']),it.length>1?it.length+'칸':'',rp?'리플레이':''].filter(Boolean).join('_')+'.png'}}
-function capPlace(){const b=$('capBtn'),F=$('figs'),ax=innerWidth<1000,cov=F.classList.contains('hmfull')||F.classList.contains('mx')&&!$('fig').classList.contains('mxk'),to=!ax?$('reBtn').parentElement:cov?F:$('fig');   // 다른 칸이 첫 차트를 덮으면 전체 왼쪽 아래로
-  if(b.parentElement===to)return;b.classList.toggle('ax',ax);!ax?$('reBtn').before(b):cov?F.appendChild(b):$('goDBtn').after(b)}
+function capPlace(){const b=$('capBtn');if(!b||PANE)return;b.classList.remove('ax');   // (12/21) 좁은 화면은 차트 아래 가로 줄로
+  if(innerWidth<1000){const A=$('bbA'),r=$('reBtn');if(r.parentElement===A){if(b.nextSibling!==r)r.before(b)}else if(b.parentElement!==A)A.append(b)}
+  else{const mk=$('topMk');if(mk){if(mk.nextSibling!==b)mk.after(b)}else if(b.nextSibling!==$('reBtn'))$('reBtn').before(b)}}
 if(!PANE){capPlace();addEventListener('resize',capPlace);new MutationObserver(capPlace).observe($('figs'),{attributes:true,attributeFilter:['class']})}
 let capTm=0,capUrl='',capBusy=false;
 function capSave(b,nm){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
@@ -5925,6 +5943,29 @@ setInterval(()=>{if(document.hidden)return;const t0=performance.now();const pf=d
     diag(slow?'slow':'ok',`켠 지 ${((Date.now()-DG0)/36e5).toFixed(1)}시간 · 한 장 ${fr.toFixed(0)}ms · 그리기 ${dr.toFixed(0)}ms${dgHot?' ('+dgHot+')':''} · 봉 ${C.length} · 메모리 ${m?Math.round(m.usedJSHeapSize/1e6):'?'}MB · 요소 ${document.getElementsByTagName('*').length} · 화면 ${W}x${H}x${dpr}`)})},30000);
 if(!PANE&&$('dgBtn'))$('dgBtn').onclick=async()=>{const L=dgLoad();await copyText(L.map(x=>x.join(' | ')).join('\n')||'기록 없음',$('dgBtn'),'');if(/^복사됨/.test($('msg').textContent))msg(`상태 기록 ${L.length}줄을 복사했어요 — Claude 대화에 붙여넣으면 돼요`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dataAt=Math.max(dataAt,Date.now()-6000)},true);
+
+/* ---------- (12/21 형 영상) 차트 아래 가로 줄 ---------- */
+{const F=$('figs'),c=$('chc');const sync=()=>{c.style.flex=F.style.flex==='none'?'none':''};new MutationObserver(sync).observe(F,{attributes:true,attributeFilter:['style']});sync()}
+var dtmK=0,dtmObs=null,dtmRaf=0;
+function dtmSrc(){try{const f=$('figs').querySelector(`iframe[data-k="${dtmK}"]`);return f&&f.contentDocument&&f.contentDocument.getElementById('dtb')}catch(e){return null}}
+function dtMirror(k){if(PANE)return;const M=$('dtbM');if(dtmObs){dtmObs.disconnect();dtmObs=null}dtmK=k;
+  const src=k?dtmSrc():null;if(!src){M.hidden=true;M.replaceChildren();return}
+  const copy=()=>{dtmRaf=0;const s=dtmSrc();if(!s){M.hidden=true;return}const c=s.cloneNode(true);
+    c.querySelectorAll('[id]').forEach(e=>{e.dataset.f=e.id;e.removeAttribute('id')});c.querySelectorAll('[data-f=dtG],[data-f=mxOn]').forEach(e=>e.remove());
+    M.replaceChildren(...c.childNodes);M.hidden=false};
+  copy();dtmObs=new MutationObserver(()=>{if(!dtmRaf)dtmRaf=requestAnimationFrame(copy)});dtmObs.observe(src,{subtree:true,childList:true,attributes:true,characterData:true})}
+if(!PANE){
+  const M=$('dtbM'),tgt=e=>{const b=e.target.closest('[data-f]');if(!b||!dtmK)return null;try{const f=$('figs').querySelector(`iframe[data-k="${dtmK}"]`);return f.contentDocument.getElementById(b.dataset.f)}catch(x){return null}};
+  M.addEventListener('click',e=>{const t=tgt(e);if(!t)return;e.stopPropagation();t.click()});
+  M.addEventListener('contextmenu',e=>{const t=tgt(e);if(!t)return;e.preventDefault();e.stopPropagation();const r=t.getBoundingClientRect();t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))});
+  const A=$('bbA'),B=$('bbB'),mk=document.createElement('span');mk.hidden=true;mk.id='topMk';$('rpBtn').after(mk);
+  B.append($('hmBtn'),$('splitBtn'),$('splitMenu'),$('sideBtn'),$('mxOn'));   // 화면 배치 단추 — 맨 오른쪽 끝이 크게 보기·분할로 돌아가기
+  const bbPlace=()=>{const n=innerWidth<720,lw=$('lwBtn'),re=$('reBtn');   // 폰·좁은 창: 설명·캡처·새로고침도 가로 줄로 (윗줄이 꽉 차서)
+    if(n){if(lw.parentElement!==A)A.prepend(lw);if(re.parentElement!==A)A.append(re)}
+    else{if(lw.parentElement===A)$('rpBtn').before(lw);if(re.parentElement===A)mk.after(re)}
+    capPlace()};
+  bbPlace();addEventListener('resize',bbPlace);try{placeDT();mxMark();splitMark()}catch(e){}
+}
 }
 </script>
 </body>
