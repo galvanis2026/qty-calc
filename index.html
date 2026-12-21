@@ -5925,7 +5925,7 @@ else setInterval(()=>{if(syPend&&!syBusy()){syPend=false;syRaw=null;syPull(local
 /* ---------- (12/19) 멈춤·느려짐 기록 — 다음에 또 그러면 원인을 바로 찾으려고. 이 기기에만 남고(최근 200줄) 설정 → 「상태 기록 복사」로 꺼냄 ---------- */
 const DG0=Date.now();
 function dgLoad(){try{return JSON.parse(localStorage.getItem('qtyDiag'))||[]}catch(e){return[]}}
-function diag(k,d){try{const a=dgLoad();a.push([new Date().toLocaleString('sv-SE'),PANE,k,d]);localStorage.setItem('qtyDiag',JSON.stringify(a.slice(-200)))}catch(e){}}
+function diag(k,d){try{const a=dgLoad();a.push([new Date().toLocaleString('sv-SE'),PANE,k,d]);localStorage.setItem('qtyDiag',JSON.stringify(a.slice(-300)))}catch(e){}}
 // 시세가 12초 넘게 안 들어오면 차트 위에 표시하고 연결을 새로 이음
 function drawStale(){const n=Math.round((Date.now()-dataAt)/1000);if(RP||!C.length||n<12){if(staleOn){staleOn=false;diag('stale','풀림')}return}
   if(!staleOn){staleOn=true;diag('stale',`시작 · 막힘 ${RQ.hit} 대기 ${RQ.q.length} 웹소켓 ${rtWS?rtWS.readyState:'-'}`);rtOpen()}
@@ -5941,6 +5941,17 @@ setInterval(()=>{if(document.hidden)return;const t0=performance.now();const pf=d
   requestAnimationFrame(function st(n){if(c++)f.push(n-p);p=n;if(c<12){requestAnimationFrame(st);return}f.sort((a,b)=>a-b);const fr=f[5],slow=fr>120||dr>120;
     if(document.hidden||!(slow&&Date.now()-dgSlow>3e5)&&dgN++%20)return;if(slow)dgSlow=Date.now();const m=performance.memory;
     diag(slow?'slow':'ok',`켠 지 ${((Date.now()-DG0)/36e5).toFixed(1)}시간 · 한 장 ${fr.toFixed(0)}ms · 그리기 ${dr.toFixed(0)}ms${dgHot?' ('+dgHot+')':''} · 봉 ${C.length} · 메모리 ${m?Math.round(m.usedJSHeapSize/1e6):'?'}MB · 요소 ${document.getElementsByTagName('*').length} · 화면 ${W}x${H}x${dpr}`)})},30000);
+// (12/21 형: 상태 기록을 보냈는데 "버벅거린다" — 기록엔 ok뿐) 위 기록은 30초에 한 번, 가만히 있을 때만 재서 끌거나 만지는 순간의 버벅임은 못 잡음.
+// 그래서 브라우저가 직접 알려 주는 '긴 화면 한 장'(0.1초 넘게 걸린 것)을 늘 받아 두었다가 1분에 한 번 'lag' 줄로 적음 — 몇 번, 가장 긴 것, 무엇이 오래 걸렸는지(누른 것·타이머·그리기 등), 그때 하던 일
+let lgA=[],lgAt=0,lgVis=Date.now();
+document.addEventListener('visibilitychange',()=>{lgVis=Date.now()},true);
+function lgFlush(){const a=lgA;lgA=[];if(!a.length||document.hidden)return;const mx=Math.max(...a.map(x=>x.d));if(a.length<3&&mx<400||Date.now()-lgAt<12e4)return;lgAt=Date.now();
+  const m={};let ns=0,rn=0;for(const x of a){if(x.s)m[x.s]=(m[x.s]||0)+x.sd;else ns++;rn+=x.r}
+  const top=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]+' '+Math.round(x[1])+'ms').join(' / ');
+  diag('lag',`1분에 ${a.length}번 · 가장 긴 것 ${Math.round(mx)}ms · ${top||'스크립트 없음'}${ns?` · 스크립트 없이 긴 것 ${ns}번(브라우저·그래픽 쪽)`:''} · 화면 칠하기 합 ${Math.round(rn)}ms · 하던 일 ${[...new Set(a.map(x=>x.g))].join(',')} · ${S.bar}${RP?' 리플레이':''} · 봉 ${C.length} · 작도 ${(tls()||[]).length} · 화면 ${W}x${H}x${dpr}${(()=>{try{const t=performance.now(),h=dgProf();return` · 지금 그리기 ${Math.round(performance.now()-t)}ms${h?' ('+h+')':''}`}catch(e){return''}})()}`)}
+try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration<100||document.hidden||Date.now()-lgVis<3000||Date.now()-DG0<2e4)continue;
+  const sc=(e.scripts||[]).slice().sort((x,y)=>y.duration-x.duration)[0],big=sc&&sc.duration>=e.duration*.3;
+  if(lgA.length<200)lgA.push({d:e.duration,s:big?(sc.invoker||sc.invokerType||'?')+(sc.sourceFunctionName?'→'+sc.sourceFunctionName:'')+'@'+(sc.sourceCharPosition|0):'',sd:big?sc.duration:0,r:e.renderStart?Math.max(0,e.startTime+e.duration-e.renderStart):0,g:g?g.type||'누름':'가만히'})}}).observe({type:'long-animation-frame'});setInterval(lgFlush,6e4)}catch(e){}
 if(!PANE&&$('dgBtn'))$('dgBtn').onclick=async()=>{const L=dgLoad();await copyText(L.map(x=>x.join(' | ')).join('\n')||'기록 없음',$('dgBtn'),'');if(/^복사됨/.test($('msg').textContent))msg(`상태 기록 ${L.length}줄을 복사했어요 — Claude 대화에 붙여넣으면 돼요`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dataAt=Math.max(dataAt,Date.now()-6000)},true);
 
