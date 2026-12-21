@@ -5364,7 +5364,7 @@ function drawRngX(){NRL=[];if(hidK('bRng'))return;const R=rngXCur();if(!R)return
   ctx.restore();ctx.textBaseline='middle'}
 /* ---------- 브룩스 갭 (12/14): 파인스크립트 '브룩스 갭' 3판과 같은 규칙 ----------
    11강: 돌파 지점–되돌림 갭(몸통 갭 포함), 마이크로 갭, MAG(이동평균 갭 봉). 열린 갭만 상자로, 닫히면 지움
-   Claude가 정한 값(강의에 숫자 없음): 돌파 지점 = 좌우 3봉 고점·저점, 최소 갭 0.1배, 추세봉 몸통 50%, MAG 20봉·70%, 최대 8개, 200봉
+   Claude가 정한 값(강의에 숫자 없음): 돌파 지점 = 좌우 3봉 고점·저점, 최소 갭 0.1배, 추세봉 몸통 50%, MAG 20봉·70%, 최대 8개(돌파 갭·마이크로 갭 따로), 200봉
    하지 않는 것: 측정 갭·소진 갭 단정, 진입 신호, 알림
    (12/18 형: 큰 돌파봉 밑 빈 공간에 상자가 안 뜨는 자리가 있음) 레이더만 고침, 파인스크립트는 그대로:
      · 돌파 지점을 '가장 최근 고점·저점 하나'가 아니라 아직 종가로 안 넘은 고점·저점 모두(100봉 안)로 봄. 가장 최근 것이 아닌 옛 고점·저점만 넘은 봉은 종가가 직전 20봉을 다 넘었을 때만(범위 안의 자잘한 고점마다 상자가 생기지 않게). 한 봉이 여럿을 넘으면 갭은 하나 — 가장 바깥 것부터 GAPP.maxE개를 기억하고,
@@ -5372,7 +5372,7 @@ function drawRngX(){NRL=[];if(hidK('bRng'))return;const R=rngXCur();if(!R)return
      · 꼬리 갭이 최소 갭 크기(0.1배)보다 좁으면 상자는 몸통 갭 범위로 그림(1~2px 상자는 안 보여서) — 돌파 지점 봉·되돌림 봉의 꼬리가 평소 봉 길이보다 길면 그대로 둠(몸통이 너무 멀어 상자가 엉뚱해짐)
      · 큰 돌파봉(20봉 중 가장 큰 봉 + 평소 봉의 GAPP.boR배 이상)의 앞 봉·뒤 봉이 안 겹치면 '마이크로 갭'을 꺼 둬도 '돌파봉 갭'으로 보임 — 그 봉이 돌파 갭을 이미 만들었으면 겹쳐 그리지 않음 */
 S.gap={on:'0',full:false,bp:'1',mic:'1',mag:'1',bw:'1',bwx:'0',magT:'1',...(S.gap||{})};
-const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,maxMic:4,keepN:200,keepB:100,maxE:3,boR:2,boN:20};   // (12/17 형) maxMic·keepB는 Claude가 정한 값: 마이크로 갭은 따로 4칸, 돌파·몸통 갭은 생긴 지 100봉 안의 것만
+const GAPP={minG:.1,bodyR:.5,pvN:3,ema:20,magN:20,maxShow:8,maxMic:8,keepN:200,keepB:100,maxE:3,boR:2,boN:20};   // (12/17 형) maxMic·keepB는 Claude가 정한 값: 마이크로 갭은 따로 8칸(12/22 형: 그냥 갭만 금방 없어짐 → 4칸이면 없어진 것 5개 중 1개가 안 메워졌는데 밀려난 것), 돌파·몸통 갭은 생긴 지 100봉 안의 것만
 let gapCache={k:'',r:null};
 function gapCalc(cc){
   const P=GAPP,N=cc.length;if(N<60)return null;const H=cc.map(x=>x.h),L=cc.map(x=>x.l),Cl=cc.map(x=>x.c),O=cc.map(x=>x.o),f=v=>comma(fx(v));
