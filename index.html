@@ -4759,7 +4759,7 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
       ctx.restore()}
     ctx.globalAlpha=L.a||1;ctx.strokeStyle=L.col;ctx.lineWidth=L.w||1;ctx.setLineDash(L.dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();hitL(x1<=x2?[x1,x2]:[x2,x1],x1<=x2?[y1,y2]:[y2,y1],PT(),PB(),L.nm||'브룩스 패턴 선',L.col)}
   ctx.setLineDash([]);ctx.globalAlpha=1;ctx.textBaseline='middle';ctx.textAlign='left';
-  const big=[],used=new Set();
+  const big=[],used=new Set(),PLB=[];
   for(const B of R.B){const x=idxToX(B.i),y=pToY(B.p);
     if(B.cat==='wc'&&x<-4)continue;   // 화면 왼쪽 밖으로 나간 지난 '3번' 이름표는 가장자리에 붙이지 않음
     if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=B.sty==='above'?y-14:y+4;
@@ -4771,6 +4771,14 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
     let bx=B.sty==='right'?x+6:x-w/2,by=B.sty==='above'?y-hh-8:B.sty==='below'?y+8:y-hh/2;
     bx=Math.max(2,Math.min(pw-w-4,bx));
     if(B.cat==='wc'&&!full&&!hov)by=Math.max(PT()+2,Math.min(PB()-hh-2,by));   // 맨 아래·맨 위 봉의 '3번' 이름표가 칸 밖으로 잘리지 않게
+    /* (12/21 형 "MTR 후보는 안 나오더라고") 두 가지로 안 보였음: ① 같은 봉의 'LL MTR 후보'와 '웻지 바닥?'이 똑같은 자리라 뒤에 그린 것이 덮음 ② 맨 아래·맨 위 봉이면 가격 칸 밖으로 잘려 테두리만 보임
+       → 겹치면 바깥쪽으로 한 줄 쌓고, 칸 밖이면 그 봉 왼쪽(자리가 없으면 오른쪽) 안쪽 빈자리로 */
+    if(B.cat!=='wc'&&!B.nudge&&!full&&!hov&&y>=PT()&&y<=PB()){const lo=PT()+2,hi=PB()-hh-2,dn=B.sty!=='above',cl=v=>Math.max(lo,Math.min(hi,v)),hitP=(q,v)=>PLB.find(r=>q<r[2]&&q+w>r[0]&&v<r[3]&&v+hh>r[1]);
+      let v=by;for(let z=0,r;z<3&&(r=hitP(bx,v));z++)v=B.sty==='right'?r[3]+2:dn?r[3]+2:r[1]-hh-2;
+      if(v>=lo&&v<=hi)by=v;
+      else{const v0=cl(by),hb=barW/2+5,xs=[x-w-hb,x+hb].filter(q=>q>=2&&q+w<=pw-4);if(!xs.length)xs.push(bx);let ok=false;
+        for(let z=0;z<5&&!ok;z++){const yy=cl(v0+(v>hi?-1:1)*z*(hh+3));for(const q of xs)if(!hitP(q,yy)&&!PATLB.some(r=>q<r.x1&&q+w>r.x0&&yy<r.y1&&yy+hh>r.y0)){bx=q;by=yy;ok=true;break}}
+        if(!ok){bx=xs[0];by=v0}}}
     if(B.nudge&&!full&&!hov){const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0),r=hit();   // 같은 봉의 '3 · 웻지'·MTR 이름표와 겹치면 옆으로(자리가 없으면 바깥쪽으로) 비킴
       if(r){const bx0=bx;bx=r.x1+3;if(bx+w>pw-4||hit()){bx=r.x0-w-3;if(bx<2||hit()){bx=bx0;by=B.sty==='above'?(r.y0-hh-2>=PT()+2?r.y0-hh-2:r.y1+2):(r.y1+2+hh<=PB()-2?r.y1+2:r.y0-hh-2)}}}}
     const ex=lines.length>1;
@@ -4781,7 +4789,7 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
       const a0=LBR.get(B.key)||{x0:x-30,y0:y-10,x1:x+30,y1:y+10};PATLB.push({...a0,key:B.key,t:B.full,c:B.col})}   // 접혀 있던 이름표 자리도 계속 '댄 것'으로 (상자가 옮겨가도 깜빡이지 않게)
     if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));
     {const k0=/^wc\|live/.test(B.key)?B.key:B.cat+'|'+tkey(C,B.i)+'|'+B.sty;let mk=k0;for(let z=2;used.has(mk);z++)mk=k0+'#'+z;used.add(mk);[bx,by]=lbMv(mk,B.key,bx,by,w,hh,x,y,B.col)}
-    if(!ex)LBR.set(B.key,{x0:bx,y0:by,x1:bx+w,y1:by+hh});
+    if(!ex)LBR.set(B.key,{x0:bx,y0:by,x1:bx+w,y1:by+hh});if(!ex)PLB.push([bx,by,bx+w,by+hh]);
     if(B.mk&&(patHov===B.key||patPin.has(B.key)))patMk(B.mk,B.col);
     const draw1=()=>{ctx.globalAlpha=B.a||1;ctx.fillStyle=B.fill&&!ex?B.col:lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(!ex){ctx.strokeStyle=B.col;ctx.lineWidth=1;ctx.stroke()}
       ctx.fillStyle=B.fill&&!ex?(B.dark?'#111':'#fff'):B.col;lbTxt(lines,bx,by);ctx.globalAlpha=1};
