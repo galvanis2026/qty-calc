@@ -49,13 +49,13 @@ html.emb #indM{top:40px}
 #set .foot button{background:#11151d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 #set .chk{display:flex;align-items:center;gap:6px}
 #set .chk input{width:auto}
-html.emb #bar{height:34px;gap:6px;padding:0 8px}html.emb #bar button{padding:3px 7px}html.emb #wrap{top:34px}html.emb #set{top:40px;right:8px}#fullB{display:none}html.emb #fullB{display:inline-block}html.emb .embHide{display:none}
+html.emb #bar{height:34px;gap:6px;padding:0 8px}html.emb #bar button{padding:3px 7px}html.emb #wrap{top:34px}html.emb #set{top:40px;right:8px}#fullB{display:none}html.emb #fullB{display:inline-block}#closeB{display:none}html.emb #closeB{display:inline-block}html.emb .embHide{display:none}
 </style>
 </head>
 <body>
 <div id="bar">
   <b>히트맵</b><span id="dot"></span>
-  <button id="fullB" title="차트 자리 전체를 히트맵으로 (다시 누르면 레이더 차트로)">⛶ 전체</button>
+  <button id="fullB" title="차트 자리 전체를 히트맵으로 (다시 누르면 레이더 차트로)">⛶ 전체</button><button id="closeB" title="히트맵 닫기 — 다시 열려면 차트 아래 줄의 히트맵 단추">✕ 닫기</button>
   <span id="sym" class="embHide">BTC 무기한</span>
   <span id="tfs"><button data-tf="1">1분</button> <button data-tf="5">5분</button> <button data-tf="15">15분</button> <button data-tf="60">1시간</button></span>
   <span class="sep"></span>
@@ -1303,6 +1303,7 @@ if (EMB) {
   window.__qcRecv = m => { if (m && m.t === 'x') { if (m.sp && m.sp.cross === false) return; extX = m.time; if (!mouse.in) draw(); } };
   window.__hmTf = tf => setTf(tf);
   window.__hmFullMark = on => { const b = $('#fullB'); b.textContent = on ? '↩ 차트로' : '⛶ 전체'; b.classList.toggle('on', !!on); setTimeout(resize, 50); };
+  $('#closeB').onclick = () => { try { parent.__hmClose && parent.__hmClose(); } catch (e) {} };
   $('#fullB').onclick = () => { try { parent.__hmFull && parent.__hmFull(); } catch (e) {} };
 }
 function markEx() { document.querySelectorAll('#exs button').forEach(b => b.classList.toggle('on', b.dataset.ex === S.ex)); }
