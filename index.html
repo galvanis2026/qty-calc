@@ -341,7 +341,7 @@ body.side-hid .side,body.side-hid .split{display:none!important}
 #figs:not(.l1)>.act{position:relative;z-index:2;border-color:#6db3ff!important;box-shadow:0 0 0 1.5px #6db3ff,0 0 14px 2px #2962ffcc}
 #splitBtn.on{border-color:var(--en);color:var(--en)}#splitBtn svg{display:block}#hmBtn svg{display:block}#hmBtn.on{border-color:#f5b301;color:#f5b301}
 @media (max-width:599px){#splitBtn,#splitMenu{display:none!important}}   /* 일반 폰은 분할이 1칸뿐이라 ⊞ 대신 히트맵 단추 자리. (12/16) 폴드처럼 600px 이상이면 2칸까지 */
-#figs.mx>.mxk{position:absolute;inset:0;z-index:25;width:100%;height:100%;border-color:var(--line)!important;box-shadow:none!important}#figs.mx>:not(.mxk){visibility:hidden}#figs.mx #dtb{visibility:visible;z-index:26}   /* (12/16) 고른 칸만 크게 — 나머지 칸은 뒤에서 그대로 돌아감 */
+#figs.mx>.mxk{position:absolute;inset:0;z-index:25;width:100%;height:100%;border-color:var(--line)!important;box-shadow:none!important}#figs.mx>:not(.mxk){visibility:hidden}#figs.mx #dtb{visibility:visible;z-index:26}#figs.mx #rpb{visibility:visible;z-index:27}   /* (12/22 형 영상: 크게 보기에서 리플레이 막대가 안 보였음) */   /* (12/16) 고른 칸만 크게 — 나머지 칸은 뒤에서 그대로 돌아감 */
 #mxOn{margin-left:6px}#mxOn.on{color:var(--en)}
 #figs{position:relative}#figs.hmfull>iframe.hm{position:absolute;inset:0;z-index:30;width:100%;height:100%}#figs>iframe.hm{background:#0b0d12}
 .splm{position:absolute;top:36px;right:0;z-index:60;background:#1e222d;border:1px solid #363a45;border-radius:10px;padding:10px 12px;min-width:250px;box-shadow:0 8px 24px #000a;font-size:13px;color:#d1d4dc}
@@ -2445,6 +2445,8 @@ let lastPT='';
 const tlArea=l=>VPK(l.k)||l.k==='r'||l.tp!=null||(l.k==='x'||l.k==='c')&&!!l.fb;
 const mkPan=(e,x)=>({type:'pan',x0:e.offsetX,y0:e.offsetY,off0:off,lo0:lo,hi0:hi,auto0:autoY,moved:false,tr:[[performance.now(),e.offsetX]],...(x||{})});
 cv.addEventListener('pointerdown',e=>{
+  if(PANE&&(e.pointerType!=='mouse'||e.button===0)&&e.offsetX<plotW()&&e.offsetY<H-BOT){let pp=false;try{pp=!!(parent.__rpPick&&parent.__rpPick())}catch(_){}   // (12/22 형 영상) 분할·크게 보기: 리플레이 봉 고르기를 첫 칸에서만 받아서, 다른 칸을 누르면 아무 일도 없었음 → 어느 칸을 눌러도 그 봉부터
+    if(pp){e.preventDefault();const i=Math.max(0,Math.min(LI(),xToIdx(e.offsetX)));if(C[i])try{parent.__rpPickAt(C[i].t+(BMS[S.bar]||3e5))}catch(_){}return}}
   if(CV.pk.mode&&CV.open&&RP&&CV.cur&&!S.cv.d[cvKey(CV.cur)]&&e.offsetX<plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()&&(e.pointerType!=='mouse'||e.button===0)){e.preventDefault();cvPickY(e.offsetY);return}   // (12/19 형) 후보 연습: 손절·목표를 차트에 찍기
   if(e.pointerType==='mouse'&&e.button===0&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=10){openPxm(PXP);return}
   if(!isMouse(e)&&xh&&PXP&&Math.hypot(e.offsetX-PXP.x,e.offsetY-PXP.y)<=PXP.r+12){e.preventDefault();window._pxmT=Date.now();openPxm(PXP);return}   // 폰: 십자선 ⊕를 손가락으로 누름 (넉넉하게)
@@ -3039,7 +3041,7 @@ if(!PANE){
   window.__hmFull=()=>{if(!hmFrame())return;S.hm.full=!S.hm.full;save();applySize();hmMark()};
   const mxTog=k=>{if(k!=null)actSet(k);if(hmFrame()&&S.hm.full)S.hm.full=false;else if(mxK()>=0)S.split.mx=-1;else if(actK&&actK===hmKey())S.hm.full=true;else S.split.mx=actK|0;
     save();applySize();requestAnimationFrame(()=>{try{resize();placeDT()}catch(e){}})};
-  $('mxOn').onclick=()=>mxTog();window.__mxTog=mxTog;
+  $('mxOn').onclick=()=>{mxTog();try{placeRp()}catch(e){}};window.__mxTog=k=>{mxTog(k);try{placeRp()}catch(e){}};
   $('splitBtn').onclick=e=>{e.stopPropagation();const m=$('splitMenu');m.hidden=!m.hidden;if(!m.hidden)paintSplitMenu()};
   document.addEventListener('pointerdown',e=>{const m=$('splitMenu');if(!m.hidden&&!m.contains(e.target)&&e.target!==$('splitBtn')&&!$('splitBtn').contains(e.target))m.hidden=true});
   $('fig').addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#mxOn,#rpb'))return;actSet(0)},true);   // 리플레이 막대를 눌러도 고른 칸 그대로.   // 크게 보기 단추는 첫 칸 안 도구줄에 있을 때도 고른 칸을 안 바꿈
@@ -3376,7 +3378,7 @@ function rpSay(t){msg(t);const b=$('rpTo');b.textContent=t;b.hidden=false;clearT
 // 막대 자리: PC는 차트 안에 떠 있음 (옮긴 자리는 S.rpPos에 비율로 기억), 폰은 차트 위 한 줄
 const rpNar=()=>$('fig').clientWidth<600;   // 차트 폭이 좁으면(폰·좁은 창) 차트 위 한 줄
 function placeRp(){
-  const b=$('rpb'),f=$('fig'),m=document.querySelector('.main');
+  const b=$('rpb'),m=document.querySelector('.main'),FG=$('figs'),f=FG&&FG.classList.contains('mx')&&!$('fig').classList.contains('mxk')?FG:$('fig');   // (12/22) 다른 칸을 크게 보는 중이면 막대를 크게 본 칸 아래쪽에
   const sm=rpNar();b.classList.toggle('sm',sm);if(sm){if(b.parentNode===f)m.parentNode.insertBefore(b,m);b.classList.remove('fl');b.style.left=b.style.top=b.style.bottom=b.style.transform='';return}
   if(b.parentNode!==f)f.appendChild(b);b.classList.add('fl');const q=S.rpPos;
   if(!q||b.hidden){b.style.left=b.style.top=b.style.bottom=b.style.transform='';return}
@@ -3402,6 +3404,7 @@ function rpKey(e,typing){   // → 한 봉 앞으로, ← 뒤로, 스페이스 �
   if(e.key==='ArrowLeft'){e.preventDefault();rpBtn(-1);return true}
   if(e.key===' '){e.preventDefault();rpPlay();return true}
   return false}
+window.__rpPick=()=>!PANE&&rpPick;window.__rpPickAt=T=>{if(PANE||!rpPick)return;rpMark={t:T-(BMS[S.bar]||3e5),until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(T,null)};
 $('rpBtn').onclick=()=>{$('rpBtn').blur();if(RP||rpPick)rpEnd();else rpPickOn()};
 $('rpCut').onclick=()=>{$('rpCut').blur();if(rpPick){rpPick=false;rpUI();draw()}else rpPickOn()};
 $('rpX').onclick=()=>{$('rpX').blur();rpEnd()};
