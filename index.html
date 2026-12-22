@@ -408,6 +408,15 @@ html.pane .bbar{display:none!important}
 html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
 #dtbM [data-f=pDone]{color:#ffb020}#dtbM [data-f=tHid]{color:#9598a1}#dtbM [data-f=tHid] b{font-size:10px;margin-left:1px}#dtbM [data-f=hidOn].hid{color:#f5a623!important;background:#f5a62322!important}
 #dtbM [data-f=pSty] i{display:block;width:16px;height:var(--sw,3px);border-radius:3px;background:var(--sc,#e2c044)}
+#tmb{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:0 0 5px;padding:5px 8px;border-radius:10px;border:1px solid #2f3540;background:#141920;font-size:13px}#tmb[hidden],html.pane #tmb{display:none}
+#tmb .tg{font-weight:800;border-radius:6px;padding:2px 7px;color:#fff;background:#3a3f4a;white-space:nowrap}#tmb .tg.u{background:#1c8a5a}#tmb .tg.d{background:#b83a3f}#tmb .ts{color:#cfd8dc;font-weight:700;white-space:nowrap}#tmb .tt{flex:1 1 240px;min-width:0;line-height:1.35;color:#aeb6c2;font-weight:600}#tmb .tn i{font-style:normal;color:#ffb74d;font-size:12px}
+#tmb button{font:inherit;font-weight:700;font-size:12.5px;height:30px;padding:0 10px;border-radius:8px;border:1px solid #3a3f4a;background:#11141a;color:#e9ecf1;white-space:nowrap}#tmb button.on{border-color:#22b573;color:#22b573}#tmb button.pri{background:#ff9800;border-color:#ff9800;color:#111}
+#tmb.exit{border-color:#e5484d;background:#3a1518}#tmb.exit .tt{color:#fff;font-weight:800;font-size:14px}#tmb.exit [data-a=end]{background:#e5484d;border-color:#e5484d;color:#fff}#tmb.move{border-color:#ff9800;background:#2e2110}#tmb.move .tt{color:#ffd9a0;font-weight:800}#tmb.wall{border-color:#22b573}#tmb.wall .tt{color:#8fe3b8;font-weight:800}#tmb.warn{border-color:#7a6a2a}#tmb.warn .tt{color:#ffe082}
+.tmp{margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px}.tmp[hidden]{display:none}.tmh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.tmh span{color:var(--dim);font-size:11.5px}
+.tmr{display:flex;gap:6px;align-items:flex-start;margin-top:5px}.tmr>span{flex:0 0 52px;color:var(--dim);line-height:28px}.tmc{display:flex;flex-wrap:wrap;gap:4px;flex:1 0 100%}.tmc:empty{display:none}.tmr>div{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+.tmr button{font:inherit;font-weight:700;font-variant-numeric:tabular-nums;min-height:28px;padding:2px 8px;border-radius:7px;border:1px solid #3a3f4a;background:#11141a;color:var(--ink)}.tmr button i{font-style:normal;font-weight:400;color:var(--dim);font-size:11px;margin-left:4px}.tmr button.on{border-color:#ff9800;background:#2e2110;color:#ffd9a0}.tmr button[data-arm]{border-style:dashed;color:#9cc4ff}
+.tmr input{width:82px;height:28px;border-radius:7px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font:inherit;font-weight:700;text-align:right;padding:0 6px}
+.tmp .n{color:var(--dim);font-size:12px;margin-top:5px;font-style:normal}.tmp .n.ok{color:#8fe3b8}.tmp .n.bad{color:#ff8a80}#tmGoB{width:100%;height:38px;margin-top:8px;border-radius:9px;border:0;background:#1c8a5a;color:#fff;font:inherit;font-size:14px;font-weight:800}
 </style>
 </head>
 <body>
@@ -435,6 +444,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
+  <div id="tmb" hidden></div>
   <div class="main"><div class="chc" id="chc"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="vpOn" title="고정 범위 볼륨 프로필 — 시작 봉·끝 봉 두 번 찍기"></button><button id="avOn" title="고정 거래량 프로파일 — 시작 봉 한 번 찍기 (지금까지)"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="otOn" title="작도·지표 목록 — 하나씩 숨기기·지우기 (트레이딩뷰 오브젝트 트리)"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div><div class="bbar" id="bbar"><div class="bbg" id="bbZ"><button id="zO2" aria-label="축소">−</button><button id="zI2" aria-label="확대">+</button></div><div class="bbl" id="bbL"><div class="pbar dock" id="dtbM" hidden></div></div><div class="bbr" id="bbR"><div class="bbg" id="bbI"><button id="nwBtn" aria-label="지금 필요한 것만 보기" title="지금 필요한 것만 — 지난 것·먼 것 숨기기">지금</button><button id="invBtn" aria-label="차트 뒤집기" title="스케일 반전 — 위아래 뒤집기 (Alt+I)">⇅</button></div><div class="bbg" id="bbA"></div><div class="bbg" id="bbB"></div></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
@@ -482,6 +492,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
     <div class="psr"><label>수수료 <i>진입·청산 각각 (Breakout 0.04%)</i></label><input type="number" id="propFee" min="0" max="0.5" step="0.005"> %</div>
     <div class="psn">수량 = 손절 금액 ÷ (손절폭 + 진입·손절 수수료) — 손절되면 수수료까지 합쳐 손절 금액. 목록에 없는 계좌는 잔고의 0.5%로 채워요</div>
   </div>
+  <div id="tmP" class="tmp" hidden></div>
   </div>
   <div id="msg"></div>
   </div><div class="sideR">
@@ -694,6 +705,7 @@ const save=()=>{try{
 window.addEventListener('storage',e=>{if(e.key!=='qtyCalc'&&e.key!==LYKEY||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
   const setOpen=(()=>{try{return!document.getElementById('indSet').hidden}catch(x){return false}})();   // (12/20) 지표 설정 창에서 고르는 중(확인 전)이면 세부 설정(ip)은 그대로 둠 — 자기 칸이나 다른 창이 저장할 때마다 고르던 EMA 시간봉이 되돌아갔음
   for(const k of ['iVol','iRsi','iMacd','iVwap','iEma','hid','lay','ip','smo'])if(k in o&&e.key===(k==='smo'?'qtyCalc':LYKEY)&&!(PANE&&PIK.includes(k))&&!(k==='ip'&&setOpen))S[k]=o[k];
+  if(e.key==='qtyCalc'&&!PANE)for(const k of['tm','tmPl','tmLog'])if(o[k]!==undefined)S[k]=o[k];   // 거래 관리: 다른 창에서 누른 것. 이 항목을 모르는 옛 판 창이 저장해 빠졌으면 이 창 것을 지킴
   try{emaLink();IC={k:''};if(typeof syncInd==='function')syncInd();draw()}catch(x){}});
 const API='https://www.okx.com';
 const msg=t=>{$('msg').textContent=t;if(PANE&&t)try{parent.__topMsg&&parent.__topMsg(PANE,t)}catch(e){}};   // 칸의 안내 글은 고른 칸일 때 본 창에
@@ -773,7 +785,7 @@ const alHtfNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.htf!=='off'?['4H','1H'].filter(
 const ecNeed=()=>S.alA&&S.alA.on==='1'&&S.alA.ec!=='0'&&TFMS[S.bar]<9e5?['15m',...(TFMS[S.bar]<3e5?['5m']:[])]:[];
 let htAt={},htRun={};
 async function loadHT(full){
-  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed(),...mmNeed(),...ecNeed()])],key=S.inst;
+  const need=[...new Set([...EMAS.filter(x=>x.on&&x.tf!==S.bar&&TFMS[x.tf]).map(x=>x.tf),...alHtfNeed(),...flNeed(),...rngNeed(),...mmNeed(),...ecNeed(),...tmNeed()])],key=S.inst;
   if(htKey!==key){for(const k in HT)delete HT[k];htKey=key;htAt={};full=true}
   await Promise.all(need.map(async tf=>{const rk=key+tf;if(htRun[rk])return;const A=HT[tf],now=Date.now();
     if(!full&&A&&A.length&&now-(htAt[tf]||0)<10000){const L=A[A.length-1],z=C[C.length-1];
@@ -937,6 +949,7 @@ const lite=(c,f)=>{const m=/^#([0-9a-f]{6})/i.exec(c);if(!m)return c;const n=par
 var DGM=null;function dgm(k){if(DGM){const n=performance.now();DGM.a.push([k,n-DGM.t]);DGM.t=n}}
 function draw(){
   if(window.__pHid)return;   // (12/20 형) 다른 칸을 크게 보는 동안 가려진 칸은 그리지 않음 — 시세·알림·십자선 받기는 그대로, 돌아오면 최신으로 다시 그림
+  try{tmTick()}catch(e){}   // (12/23) 거래 관리 선
   LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
   if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
@@ -944,7 +957,7 @@ function draw(){
   if(autoY){
     let l=Infinity,h=-Infinity;for(let i=b;i<=e;i++){l=Math.min(l,C[i].l);h=Math.max(h,C[i].h)}
     const rr0=calc();
-    for(const v of[entry,stop,showTP&&rr0?rr0.t1:null])if(v!=null&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}
+    for(const v of[entry,stop,showTP&&rr0?rr0.t1:null,...(()=>{try{return tmYs()}catch(e){return[]}})()])if(v!=null&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}
     {let MR=null;try{MR=e>=C.length-2?mmList():null}catch(_){}if(MR)for(const m of MR.lv){const v=m.tg;if(!m.done&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}}}   // (12/20) 측정 움직임 기준선이 가까우면 화면 안에 들어오게 (진입·손절과 같은 기준)
     {const I=ind();for(const L of[I.vw,...I.em.map(x=>x.v)])if(L)for(let i=b;i<=e;i++){const v=L[i];if(v!=null){l=Math.min(l,v);h=Math.max(h,v)}}}
     const pad=(h-l)*0.1||1;lo=l-pad;hi=h+pad;
@@ -1009,8 +1022,9 @@ function draw(){
   const r=calc();
   if(!HIDE.p){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
-  if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
-  if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en');}
+  let tmS=false;try{tmS=tmSame();drawTm(0)}catch(e){}
+  if(!tmS){if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
+  if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en')}}
   dgm('축');if(!HIDE.d){drawPaths();drawTLs()}dgm('작도');
   try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
@@ -1022,6 +1036,7 @@ function draw(){
   try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}dgm('판정');
   drawAlerts();dgm('알림표시');
   drawRadMark();
+  try{drawTm(1)}catch(e){console.log('거래 관리 선 그리기 오류',e)}
   lwMark();dgm('레이더표시');
   ctx.restore();
   if(!HIDE.d)try{drawPaneTLs()}catch(e){DPN=null;console.log('지표 창 작도 그리기 오류',e)}
@@ -2511,7 +2526,7 @@ cv.addEventListener('pointerdown',e=>{
      draw();return}
    if(sel>=0){sel=-1;msg('');pathUI();draw()}}
   if(!calcOpen){g=mkPan(e,{view:1});draw();return}
-  const near=[['en',entry],['sl',stop]].filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
+  const near=(tmSame()?[]:[['en',entry],['sl',stop]]).filter(([,v])=>v!=null).map(([k,v])=>({k,d:Math.abs(pToY(v)-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
   if(near&&near.d<16)g={type:'drag',k:near.k,x0:e.offsetX,y0:e.offsetY,moved:false};
   else g=mkPan(e);
   draw();
@@ -2614,6 +2629,7 @@ function up(e){
   if(!g.moved&&g.type==='pan'&&!armed&&!isMouse(e)&&e.offsetX<plotW()&&e.offsetY<H-BOT){xh={x:g.x0,y:g.y0};g=null;draw();return}   // 폰: 차트를 톡 = 십자선 켜기
   if(!g.moved&&!g.view&&(g.type==='pan'||g.type==='drag')){
     if(!armed||e.offsetY<PT()||e.offsetY>PB()){g=null;draw();return}   // 진입·손절 버튼을 고르지 않았으면 차트를 찍어도 아무 선도 안 생김
+    if(TMA[armed]){const k=armed,p=k==='gh'?+rt(yToP(e.offsetY)).toFixed(8):tmSnap(e.offsetX,e.offsetY);g=null;tmTap(k,p);return}
     const v=snap(e.offsetX,e.offsetY);
     if(armed==='en')entry=v;else stop=v;active=armed;armed=null;
     g=null;paint();return;
@@ -2667,7 +2683,7 @@ function paint(){
   $('rowE').classList.toggle('act',armed==='en');$('rowS').classList.toggle('act',armed==='sl');$('aE').classList.toggle('on',armed==='en');$('aS').classList.toggle('on',armed==='sl');
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
-  $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':'';
+  $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armTxt();
   if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];if(!specOk()&&entry!=null&&stop!=null)W2.push('종목 정보(계약 크기·호가 단위)를 받는 중이에요 — 받으면 수량이 나와요');
   if(!r){['qN','gD','gC','gR','gN','gF','gP','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
@@ -2693,11 +2709,11 @@ function paint(){
           :(S.fee==='1'?`손절 금액 중 수수료가 ${pc(ok)} (${ok.fz.toFixed(1)} USDT)`:`수수료 설정이 꺼져 있어 손절 때 수수료 약 ${ok.fz.toFixed(1)} USDT가 더 나가요 (실제 손실의 ${pc(ok)})`);
         const pass=bad.filter(w=>w.fr>=0.4).map(w=>w.nm);
         W2.push(`${mx>=0.4?'⛔':'⚠️'} 손절폭이 좁아요 — ${head}${pass.length?' · '+(pass.length===wl.length&&wl.length>1?'둘 다':wl.length>1?pass.join('·')+'는':'이 자리는')+' 패스':''}<br>20% 아래가 되는 손절폭: ${wl.map(w=>(wl.length>1?w.nm+' ':'')+'약 '+fx(rt(w.need))+' ('+(w.need/entry*100).toFixed(2)+'%)').join(' · ')} 이상. 손절을 넓히라는 게 아니라, 구조상 손절이 이보다 좁으면 거르는 것`)}}
-    if(last&&(r.long?last>=entry:last<=entry))W2.push('현재가가 이미 진입가를 넘었어요. 추격 진입 주의');
-    if(last&&(r.long?last<=stop:last>=stop))W2.push('현재가가 손절가 바깥에 있어요');
+    if(last&&!tmSame()&&(r.long?last>=entry:last<=entry))W2.push('현재가가 이미 진입가를 넘었어요. 추격 진입 주의');
+    if(last&&!tmSame()&&(r.long?last<=stop:last>=stop))W2.push('현재가가 손절가 바깥에 있어요');
   }
   $('warn').innerHTML=W2.map(t=>`<div class="warn">${t}</div>`).join('');
-  draw();splitCalc();
+  draw();splitCalc();try{tmPaint()}catch(e){console.log('거래 관리 칸 오류',e)}
 }
 
 /* ---------- 입력 ---------- */
@@ -2983,11 +2999,13 @@ window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.sp
   else if(m.t==='sym'){if(!PANE&&(RP||rpPick))return;if(sp.sym!==false&&m.inst!==S.inst)quiet(()=>pick(m.inst,true))}
   else if(m.t==='int'){if(!PANE&&(RP||rpPick))return;if(sp.int&&m.bar!==S.bar&&TFMS[m.bar])quiet(()=>setBar(m.bar))}
   else if(m.t==='calc'&&PANE){gotCalc=true;const same=m.inst===S.inst;entry=same?m.entry:null;stop=same?m.stop:null;armed=same?m.armed:null;calcOpen=same&&m.open;
-    calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':''}
+    calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armTxt()}
   else if(m.t==='calcIn'&&!PANE){if(m.inst!==S.inst)return;entry=m.entry;stop=m.stop;armed=m.armed;paint()}
+  else if(m.t==='tm'&&PANE){tmV=m.v;draw()}
+  else if(m.t==='tmTap'&&!PANE){if(m.inst===S.inst)tmTap(m.k,m.p)}
   else if(m.t==='act'&&!PANE){$('splitMenu').hidden=true;$('lyM').hidden=true;$('indMenu').hidden=true;actSet(from)}
   else if(m.t==='calcSet'&&!PANE){if(m.inst!==S.inst){msg('첫 칸과 종목이 달라서 계산기에 못 넣어요');return}calcPrice(m.kind,m.p)}
-  else if(m.t==='hello'&&!PANE){calcK='';splitCalc();rpSent=undefined;rpSync();splitMark();mxMark()}};
+  else if(m.t==='hello'&&!PANE){calcK='';splitCalc();hubSend({t:'tm',v:tmV&&tmV.hide?null:tmV});rpSent=undefined;rpSync();splitMark();mxMark()}};
 /* 스케일 반전 단추 — 분할이면 고른 칸(파란 테두리)만 뒤집음. 단추는 본 창에만 있고 켜짐 표시는 고른 칸을 따름 */
 function invSet(v){INV=!!v;draw();try{(PANE?parent:window).__invMark()}catch(e){}}
 window.__inv=()=>INV;window.__invTog=()=>invSet(!INV);
@@ -3683,12 +3701,206 @@ $('rpT').onclick=()=>{if(RP&&!rpPick)$('rpDay').onclick()};
 $('rpG').onclick=()=>{const t=new Date($('rpI').value).getTime(),bm=BMS[S.bar]||3e5;if(!isFinite(t)){rpSay('날짜와 시간을 넣어 주세요');return}
   if(t>=Date.now()){rpSay('지난 시각만 볼 수 있어요');return}$('rpD').hidden=true;rpSeek(Math.floor(t/bm)*bm+bm)};
 $('rpI').addEventListener('keydown',e=>{if(e.key==='Enter')$('rpG').onclick()});
+/* ---------- (12/23 형) 거래 관리 선 — 「들어감」을 누른 뒤 무효화선·손절선·관문·첫 벽을 5분봉 마감 때만 옮김 ----------
+   규칙 = 보관함 「들어간 뒤 거래 관리 순서」(12/22). 롱 기준, 숏은 값의 부호를 뒤집어 같은 식으로 계산
+   ① 무효화선 너머 마감 → 전량 정리 ② 강한 반대봉 2개 연속 → 전량 정리 ③ 강한 반대봉 1개 → 손절을 그 봉 끝 바로 너머로 ④ 그 밖은 그대로
+   단계: 1 관문 앞 → 2 관문 돌파(종가가 관문 띠를 넘음: 무효화선 = 띠의 진입 쪽 끝, 후속 봉까지 나오면 손절 = 직전 되돌림 너머) → 3 절반 익절(손절 = 관문·VWAP·15분 20 EMA 모두 너머, 진입가보다 불리하면 본전) → 4 강한 신고점(무효화선 = 신고점 직전 두 봉, 손절 = 되돌림 끝 너머)
+   꼬리로만 넘은 신고점은 선 그대로. 손절은 유리한 쪽으로만. 손익 금액은 일부러 안 보여 줌(형 12/23: 판단에 방해)
+   매번 진입 봉부터 처음부터 다시 셈 — 앱을 껐다 켜도 같은 답. 봉이 비면 판정하지 않음
+   Claude가 정한 숫자: 몸통 2배(앞 10봉 평균) · 끝 25% 안 마감 · 되돌림 2봉 이상 · 되돌림 깊이 평소 봉 1개 이상 */
+var TMD={n:10,body:2,near:.25,pb:2,back:40};
+// A = 5분봉(오래된 것부터, 맨 끝은 진행 중인 봉), T = 거래 {g 방향,e 체결가,s0 처음 손절,bt 진입 봉 시각,gate[두 끝],inv,one 손절선만,wall,ev[{k:'half',bt,p}]}, tk = 바로 너머 간격
+function tmRun(A,T,tk,tick){
+  const qn=v=>tick>0?+(Math.round(v/tick)*tick).toFixed(8):v;   // 호가 단위에 맞춤
+  const g=T.g,n=A.length-1,M5=3e5,H=i=>g>0?A[i].h:-A[i].l,L=i=>g>0?A[i].l:-A[i].h,K=i=>g*A[i].c,O=i=>g*A[i].o,R=i=>A[i].h-A[i].l;
+  if(n<TMD.n+5)return{err:'few'};
+  if(T.bt>A[n].t)return{err:'wait'};
+  const i0=A.findIndex(b=>b.t===T.bt);if(i0<TMD.n+3)return{err:'old'};
+  for(let i=i0-TMD.n;i<=n;i++)if(A[i].t-A[i-1].t!==M5)return{err:'gap',t:A[i-1].t+M5};
+  const body=i=>Math.abs(A[i].c-A[i].o),avg=(f,i,m)=>{let a=0;for(let q=i-m;q<i;q++)a+=f(q);return a/m};
+  const strong=i=>{const r=R(i),b=O(i)-K(i);return r>0&&b>0&&b>=TMD.body*avg(body,i,TMD.n)&&K(i)-L(i)<=TMD.near*r};
+  const pbLow=j=>{const need=avg(R,j,TMD.n);for(let k=j-1;k>=Math.max(TMD.n,j-TMD.back);k--){
+      if(!(L(k)<L(k-1)&&L(k)<=L(k-2)&&L(k)<=L(k+1)&&(k+2>j||L(k)<=L(k+2))))continue;
+      let hi=-Infinity;for(let q=k-TMD.n;q<k;q++)hi=Math.max(hi,H(q));if(hi-L(k)>=need)return L(k)}return null};
+  // 그 봉까지 마감된 값으로 VWAP(한국 09:00 시작)과 15분 20 EMA (5분봉으로 만듦)
+  const vwAt=j=>{const d=Math.floor(A[j].t/864e5);let a=0,b=0;for(let q=j;q>=0&&Math.floor(A[q].t/864e5)===d;q--){const v=A[q].vb||0;a+=(A[q].h+A[q].l+A[q].c)/3*v;b+=v}return b>0?a/b:null};
+  const emAt=j=>{let e=null;const k=2/21;for(let q=0;q<=j;q++)if((A[q].t+M5)%9e5===0)e=e==null?A[q].c:e+k*(A[q].c-e);return e};
+  const e=g*T.e,s0=g*T.s0,gt=T.gate?[Math.min(g*T.gate[0],g*T.gate[1]),Math.max(g*T.gate[0],g*T.gate[1])]:null,wl=T.wall!=null?g*T.wall:null;
+  let stop=s0,inv=T.inv!=null&&!T.one?g*T.inv:null,br=null,ft=null,hf=null,nh=0,hh=0,ht=0,pend=null,act=null,wt=null;
+  const hist=[{t:A[i0].t,s:stop,v:inv}],mk=[],put=(t,why)=>{hist.push({t,s:stop,v:inv,why})};
+  const up=(v,why,t)=>{v=qn(v);if(v>stop+1e-9){stop=v;put(t,why);return true}return false},upI=v=>{if(inv==null||v>inv){inv=v;return true}return false};
+  const half=(x,j)=>{if(hf!=null)return;hf=j;const c=[vwAt(Math.max(0,j-1)),emAt(Math.max(0,j-1))].filter(v=>v!=null).map(v=>g*v);if(gt)c.push(gt[0]);
+    let v=Math.min(...c)-tk,why='half';if(tick>0)v=Math.floor(v/tick+1e-6)*tick;const p=x.p!=null?g*x.p:Infinity;if(!(v>=e)||v>=p){v=e;why='be'}mk.push({t:A[j].t,k:'half'});if(v<p)up(v,why,A[j].t)};
+  const evAt=j=>(T.ev||[]).filter(x=>x.k==='half'&&(x.bt===A[j].t||j===i0&&x.bt<A[j].t||j===n&&x.bt>A[j].t));
+  for(let i=i0;i<n;i++){const t1=A[i].t+M5;
+    if(wt==null&&wl!=null&&H(i)>=wl)wt=A[i].t;
+    if(i>i0&&L(i)<=stop){act={k:'hit',t:A[i].t,p:stop};mk.push({t:A[i].t,k:'hit'});break}
+    for(const x of evAt(i))half(x,i);
+    if(!(T.one&&br==null)){
+      if(inv!=null&&K(i)<inv){act={k:'inv',t:A[i].t,p:inv,c:K(i)};mk.push({t:A[i].t,k:'inv'});break}
+      if(strong(i)){if(i>i0&&strong(i-1)){act={k:'two',t:A[i].t,t0:A[i-1].t,c:K(i)};mk.push({t:A[i].t,k:'two'});break}
+        mk.push({t:A[i].t,k:'one'});up(L(i)-tk,'one',t1)}}
+    if(gt&&br==null){if(K(i)>gt[1]){br=i;hh=H(i);ht=i;mk.push({t:A[i].t,k:'br'});if(upI(gt[0]))put(t1,'br')}}
+    else if(br!=null){
+      if(ft==null&&K(i)>O(i)&&K(i)>K(br)){ft=i;const p=pbLow(br);mk.push({t:A[i].t,k:'ft'});if(p!=null)up(p-tk,'ft',t1)}
+      if(H(i)>hh){if(i-ht-1>=TMD.pb){pend=Infinity;for(let q=ht+1;q<i;q++)pend=Math.min(pend,L(q))}
+        if(pend!=null){if(K(i)>hh&&K(i)>O(i)&&H(i)-K(i)<=TMD.near*R(i)){nh++;const a=upI(Math.min(L(i-1),L(i-2)));if(!up(pend-tk,'nh',t1)&&a)put(t1,'nh');pend=null;mk.push({t:A[i].t,k:'nh'})}
+          else mk.push({t:A[i].t,k:'wk'})}
+        hh=H(i);ht=i}}}
+  if(!act){if(wt==null&&wl!=null&&H(n)>=wl)wt=A[n].t;if(n>i0&&L(n)<=stop){act={k:'hit',t:A[n].t,p:stop,live:1};mk.push({t:A[n].t,k:'hit'})}else for(const x of evAt(n))half(x,n)}
+  const z=v=>v==null?null:g*v;
+  return{g,e:T.e,s0:T.s0,stop:z(stop),inv:z(inv),st:nh?4:hf!=null?3:br!=null?2:1,br:br!=null,ft:ft!=null,half:hf!=null,nh,gate:T.gate||null,wall:T.wall??null,wr:wl!=null&&e>s0?(wl-e)/(e-s0):null,wt,
+    act:act?{...act,p:z(act.p),c:z(act.c)}:null,hist:hist.map(h=>({...h,s:z(h.s),v:z(h.v)})),mk,t0:A[i0].t,tl:A[n].t}}
+/* 여기부터 화면 쪽. 판정은 첫 칸(본 창)만 하고 결과(tmV)를 다른 칸에 나눠 줌 → 칸마다 답이 갈리지 않음
+   S.tm[종목] = 진행 중인 거래(다른 창·새로고침에도 남음, 기기 연동은 안 함), S.tmPl[종목] = 들어가기 전에 고른 선, S.tmLog = 끝난 거래(최근 30개) */
+var tmGapAt=0,tmV=null,tmKey='',tmSent='',tmCC={k:'',r:null},tmBS='',tmPS='',tmUn=null,tmHalfAt=0;
+if(!PANE){S.tm=S.tm||{};S.tmPl=S.tmPl||{};S.tmLog=S.tmLog||[]}
+const TMC={s:'#e5484d',v:'#ff9800',e:'#4c8dff',g:'#90a4ae',w:'#22b573'};
+const tmT=()=>!PANE&&S.tm&&S.tm[S.inst]||null,tmTk=()=>Math.max(1,+S.tick||0)*spec.tick,tmHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())},tmF=p=>comma(fx(rt(p))),tmRo=p=>{const t=tmF(p);return t+('036'.includes(t[t.length-1])?'으로':'로')};   // 45,815로 · 45,941.6으로
+const tmNeed=()=>{try{return!PANE&&S.bar!=='5m'&&(tmT()||calcOpen&&entry!=null&&stop!=null)?['5m']:[]}catch(e){return[]}};
+function tmA(){if(RP)return null;if(S.bar==='5m')return cOk===cKey()&&C.length>30?C.slice(-1000):null;const A=HT['5m'];return htKey===S.inst&&A&&A.length>30?A:null}
+function tmPl(){if(entry==null||stop==null||entry===stop)return null;const g=entry>stop?1:-1,p=(S.tmPl||{})[S.inst];return p&&p.g===g?p:{g}}
+const tmSame=()=>!!(tmV&&!tmV.plan&&tmV.inst===S.inst&&entry===tmV.e&&stop===tmV.s0);   // 계산기 값이 이 거래 그대로면 계산기 선은 안 그림(겹침)
+function tmTouch(){const T=tmT();if(T)T.rev=(T.rev||0)+1;tmKey='';save();draw();tmPaint()}
+// 고를 후보: 관문·첫 벽 = 가로 저항(자동선 지지·저항, 종가로 안 깨진 직전 고점, 거래범위 끝), 무효화선 = 진입 앞 저점들
+function tmCand(A,g,e,s0,bt){
+  const n=A.length-1,all=A.slice(Math.max(0,n-400),n),L=all[all.length-1];if(all.length<62||!specOk())return null;const k=[S.inst,g,e,s0,bt,L.t,L.c].join('|');if(tmCC.k===k)return tmCC.r;
+  const ra=alRa(all),tip=g>0?'고점':'저점',ok=p=>g*(p-e)>.1*ra&&g*(p-e)<14*ra,O=[],W=[],I=[];
+  try{const R=(S.bar==='5m'&&S.alA.on==='1'?alCur():null)||autoLines(all,false,null,null),hf=(+S.alA.hzT||.35)*R.ra/2;
+    for(const q of R.lines)if(q.k==='h'&&ok(q.a.p-g*hf))O.push({lo:q.a.p-hf,hi:q.a.p+hf,nm:g>0?'저항':'지지'})}catch(x){}
+  const P=alPivots(all,ra),V=g>0?P.mh:P.ml,B=g>0?P.ml:P.mh,m=all.length;
+  for(const q of V){if(q.i<m-200||!ok(q.p))continue;let br=false;for(let j=q.i+1;j<m&&!br;j++)br=g*(all[j].c-q.p)>0;if(!br)O.push({lo:q.p,hi:q.p,nm:tip})}
+  try{const b=(rngCalc(all)||[]).pop();if(b&&!b.done){const u=g>0?b.top:b.bot,c=(b.top+b.bot)/2;if(ok(u))O.push({lo:u,hi:u,nm:'범위 끝'});if(ok(c))W.push({lo:c,hi:c,nm:'범위 가운데'})}}catch(x){}
+  O.sort((a,b)=>g*(a.lo+a.hi-b.lo-b.hi));const Z=[];   // 붙은 것끼리 띠 하나로 (띠 두께는 평소 봉 0.6배까지)
+  for(const q of O){const z=Z[Z.length-1],lo=z&&Math.min(z.lo,q.lo),hi=z&&Math.max(z.hi,q.hi);if(z&&hi-lo<=.6*ra&&Math.max(z.lo,q.lo)-Math.min(z.hi,q.hi)<=.15*ra){z.lo=lo;z.hi=hi;if(!z.nm.includes(q.nm))z.nm+='·'+q.nm}else Z.push({...q})}
+  let j0=m-1;if(bt!=null){while(j0>0&&all[j0].t>=bt)j0--}const put=(p,nm)=>{if(g*(p-s0)>.05*ra&&g*(e-p)>0&&!I.some(x=>Math.abs(x.p-p)<.1*ra))I.push({p,nm})};
+  put(g>0?all[j0].l:all[j0].h,'신호봉');for(const q of B.filter(q=>q.i<=j0&&q.i>=j0-60).reverse())if(I.length<3)put(q.p,'되돌림');
+  const r1=p=>+rt(p).toFixed(8);for(const z of Z){z.lo=r1(z.lo);z.hi=r1(z.hi)}for(const z of W){z.lo=z.hi=r1(z.lo)}
+  tmCC={k,r:{Z,W,I,ra}};return tmCC.r}
+function tmWalls(c,g,e,gate){const z0=c.Z[0],from=gate?(g>0?Math.max(...gate):Math.min(...gate)):z0?(g>0?z0.hi:z0.lo):e,near=z=>g>0?z.lo:z.hi,a=[...c.Z,...c.W].filter(z=>g*(near(z)-from)>.1*c.ra).map(z=>({p:near(z),nm:z.nm}));
+  try{const M=mmList(true);if(M&&M.g===g)for(const m of M.lv)if(!m.done&&g*(m.tg-from)>.1*c.ra)a.push({p:+rt(m.tg).toFixed(8),nm:'MM '+m.nm})}catch(x){}
+  a.sort((x,y)=>g*(x.p-y.p));const o=[];for(const x of a){const z=o[o.length-1];if(z&&Math.abs(z.p-x.p)<.2*c.ra){if(!z.nm.includes(x.nm))z.nm+='·'+x.nm}else o.push({...x})}return o.slice(0,3)}
+// 판정 다시 셈 — 바뀐 것이 없으면 바로 돌아감. draw() 맨 앞에서 부름
+function tmTick(){
+  if(PANE||!specOk())return;if(tmV&&tmV.err==='gap'&&!RP&&Date.now()-tmGapAt>15000){tmGapAt=Date.now();if(S.bar==='5m')loadCandles(true).then(paint).catch(()=>{});else delete HT['5m']}   // 빈 봉이 있으면 통째로 다시 받음
+  const T=tmT(),p=T?null:tmPl(),A=T?tmA():null,n=A?A.length-1:0,a=A?A[n-1]:null,b=A?A[n]:null,late=!!(b&&Date.now()>b.t+3e5+2e4);
+  const k=JSON.stringify([S.inst,!!RP,T?[T.id,T.rev,A?[A.length,A[0].t,A[n-2]&&[A[n-2].h,A[n-2].l,A[n-2].c]]:0,a&&[a.t,a.h,a.l,a.c],b&&[b.t,b.h,b.l],late,tmTk()]:calcOpen&&p?[entry,stop,p]:0]);if(k===tmKey)return;tmKey=k;
+  let v=null;
+  if(T){if(RP)v={err:'rp'};else if(!A)v={err:'load'};else{try{v=tmRun(A,T,tmTk(),spec.tick)}catch(e){console.log('거래 관리 계산 오류',e);v={err:'bug'}}}
+    if(v.err)v={err:v.err,t:v.t,g:T.g,e:T.e,s0:T.s0,stop:T.ls!=null?T.ls:T.s0,inv:T.li!=null?T.li:T.inv??null,gate:T.gate||null,wall:T.wall??null,hist:null,mk:[],t0:T.bt,st:T.lst||1,wr:null};
+    else{if(T.ls!==v.stop||T.li!==v.inv||T.lst!==v.st){T.ls=v.stop;T.li=v.inv;T.lst=v.st;setTimeout(save,0)}v.late=late}}   // 마지막 선을 적어 둠 — 시세를 받는 중에도 그 선을 보여 줌
+  else if(calcOpen&&p&&!RP&&(p.gate||p.inv!=null||p.wall!=null))v={plan:1,g:p.g,e:entry,s0:stop,stop,inv:p.one?null:p.inv??null,gate:p.gate||null,wall:p.wall??null,hist:null,mk:[],t0:null};
+  if(v)v.inst=S.inst;if(RP&&v)v.hide=1;tmV=v;tmBar();
+  const s=JSON.stringify(v);if(s!==tmSent){tmSent=s;if(splitOn())hubSend({t:'tm',v:v&&v.hide?null:v})}}
+const tmOn=()=>tmV&&!tmV.hide&&tmV.inst===S.inst&&!HIDE.p?tmV:null;
+// 가격 축 자동 맞춤에 넣을 값
+const tmYs=()=>{const v=tmOn();return v?[v.stop,v.inv,...(v.gate||[]),v.wall]:[]};
+function drawTm(k){const v=tmOn();if(!v)return;const pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pToY(p))+.5,al=v.plan?.6:1;
+  const xs=v.t0!=null?Math.max(-5,idxToX(tToIdx(v.t0))-barW/2):0;
+  if(!k){ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);ctx.clip();ctx.globalAlpha=al;
+    if(v.gate){const[a,b]=yr(Math.max(...v.gate),Math.min(...v.gate)),h=Math.max(1,b-a);ctx.fillStyle='rgba(144,164,174,'+(v.br?.1:.2)+')';ctx.fillRect(0,a,pw,h);ctx.strokeStyle=TMC.g;ctx.lineWidth=1;ctx.setLineDash([]);ctx.globalAlpha=al*(v.br?.45:.9);ctx.beginPath();for(const q of h>3?[a,b]:[a]){const yy=Math.round(q)+.5;ctx.moveTo(0,yy);ctx.lineTo(pw,yy)}ctx.stroke();ctx.globalAlpha=al}
+    if(v.wall!=null){ctx.strokeStyle=TMC.w;ctx.lineWidth=1.6;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(xs,y(v.wall));ctx.lineTo(pw,y(v.wall));ctx.stroke()}
+    if(!v.plan){ctx.strokeStyle=TMC.e;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(xs,y(v.e));ctx.lineTo(pw,y(v.e));ctx.stroke()}
+    const step=(f,now,col,dash,w)=>{if(now==null)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();const Hs=(v.hist||[{t:v.t0,s:v.stop,v:v.inv}]).filter(h=>h[f]!=null);let px=null;   // 계단: 언제 어디로 옮겼는지 그대로
+      Hs.forEach((h,i)=>{const x=h.t==null?0:Math.max(-5,idxToX(tToIdx(h.t))-barW/2),yy=y(h[f]);if(i&&yy===px)return;if(px==null)ctx.moveTo(x,yy);else{ctx.lineTo(x,px);ctx.lineTo(x,yy)}px=yy});if(px!=null)ctx.lineTo(pw,px);ctx.stroke()};
+    if(!v.plan)step('s',v.stop,TMC.s,[],2);step('v',v.inv,TMC.v,[7,4],2);ctx.restore();return}
+  ctx.save();ctx.textBaseline='middle';ctx.textAlign='center';
+  if(!v.plan&&(TFMS[S.bar]||0)<=3e5&&v.mk.length){ctx.font='bold 10px system-ui';const u=v.g>0,N={br:'관문 돌파',ft:'후속 봉',half:'절반 익절',nh:u?'강한 신고점':'강한 신저점',wk:u?'꼬리만 신고점':'꼬리만 신저점',one:'강한 '+(u?'음봉':'양봉'),two:'강한 '+(u?'음봉':'양봉')+' 2개',inv:'무효화 마감',hit:'손절 닿음'},G=new Map();
+    for(const m of v.mk){const a=['one','two','inv','hit'].includes(m.k)===u?-1:1,q=m.t+'|'+a;G.set(q,{t:m.t,a,n:[...(G.has(q)?G.get(q).n:[]),N[m.k]],bad:['one','two','inv','hit'].includes(m.k)})}   // a: 1 = 봉 위, -1 = 봉 아래
+    const used=PATLB.map(q=>({x:(q.x0+q.x1)/2,y:(q.y0+q.y1)/2,w:q.x1-q.x0}));let lw=0;for(const m of v.mk)if(m.k==='wk')lw=m.t;for(const m of G.values()){if(m.t!==lw&&m.n.every(q=>q===N.wk))continue;   // 꼬리 신고점은 마지막 것만
+      let i=tToIdx(m.t);if(!C[i])continue;let kb=C[i];const x=idxToX(i);if(x<0||x>pw)continue;const tx=m.n.join('·'),w=ctx.measureText(tx).width+8,upp=iv(m.a>0),y0=upp?barT(kb):barB(kb);let yy=y0+(upp?-26:26);
+      const bx=Math.max(2,Math.min(pw-w-60,x-w/2)),cx=bx+w/2;for(let q=0;q<12;q++){const o=used.find(r=>Math.abs(r.x-cx)<(r.w+w)/2+3&&Math.abs(r.y-yy)<17);if(!o)break;yy+=upp?-9:9}yy=Math.max(T0+9,Math.min(B0-9,yy));if(used.some(r=>Math.abs(r.x-cx)<(r.w+w)/2&&Math.abs(r.y-yy)<14))continue;used.push({x:cx,y:yy,w});
+      const col=m.bad?'#ff8a80':'#cfd8dc';ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,y0+(upp?-3:3));ctx.lineTo(Math.max(bx+4,Math.min(bx+w-4,x)),yy+(upp?8:-8));ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#0f1318e8';rr(bx,yy-8,w,16,4);ctx.fill();ctx.fillStyle=col;ctx.fillText(tx,bx+w/2,yy+.5)}}
+  // 오른쪽 축 이름표: 이름 + 가격, 서로·현재가와 겹치면 비킴
+  const L=[];const add=(p,n,c)=>{if(p==null)return;const yy=pToY(p);if(yy<T0||yy>B0)return;L.push({p,n,c,y:yy})};
+  if(!v.plan){add(v.stop,'손절',TMC.s);add(v.e,'진입',TMC.e)}add(v.inv,'무효화',TMC.v);if(v.gate){const a=Math.min(...v.gate),b=Math.max(...v.gate),z=v.g>0?a:b;add(v.br&&v.inv===z?null:(v.br?z:v.g>0?b:a),v.br?'관문 ✓':'관문',TMC.g)}add(v.wall,'첫 벽',TMC.w);
+  const hh=8.5,FX=v.plan?[entry,stop].filter(p=>p!=null).map(p=>[pToY(p)-9,pToY(p)+9]):[];let cy=null;{const kk=C[LI()];if(kk)cy=pToY(kk.c||last)}   // 현재가 칸은 그대로 두고 위 것은 위로, 아래 것은 아래로 — 가격 순서가 안 바뀌게
+  const put=(G,dir,from)=>{let e=from;for(const q of G){let z=dir>0?Math.max(q.y,e+hh):Math.min(q.y,e-hh);for(let k=0;k<4;k++){const o=FX.find(f=>z+hh>f[0]&&z-hh<f[1]);if(!o)break;z=dir>0?o[1]+hh:o[0]-hh}q.z=z;e=z+dir*hh}return e};
+  L.sort((a,b)=>a.y-b.y);const inV=cy!=null&&cy>=T0&&cy<=B0,up=inV?L.filter(q=>q.y<=cy):[],dn=inV?L.filter(q=>q.y>cy):L;put(up.reverse(),-1,inV?cy-9:B0);put(dn,1,inV?cy+21:T0);
+  for(const[G,d]of[[up,1],[dn,-1]]){const over=G.length?(d>0?T0+hh-G[G.length-1].z:G[G.length-1].z-(B0-hh)):0;if(over>0)for(const q of G)q.z+=d*over}
+  ctx.font='bold 11px system-ui';for(const q of L){const w=ctx.measureText(q.n).width+10;if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(pw-w-8,q.y);ctx.lineTo(pw-w,q.z);ctx.stroke()}
+    ctx.fillStyle=q.c;ctx.fillRect(pw-w,q.z-hh,w+AX,hh*2);ctx.fillStyle=q.c===TMC.v||q.c===TMC.g?'#111':'#fff';ctx.textAlign='left';ctx.fillText(q.n,pw-w+5,q.z+.5);ctx.fillText(tmF(q.p),pw+4,q.z+.5)}
+  ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle'}
+// 지금 할 것 한 줄: 정리 > 손절 옮기기 > 첫 벽 > 없음
+function tmDo(v,T){const u=v.g>0,cb=u?'음봉':'양봉',ex=u?'저점':'고점',bl=u?'아래':'위',tp=u?'신고점':'신저점',a=v.act;
+  if(v.err)return{c:'warn',t:{rp:'리플레이 중이라 판정을 멈췄어요 — 끝내면 이어서 봐요',load:'5분봉을 받는 중이에요 — 받을 때까지 판정 안 함',gap:`${v.t?tmHM(v.t)+' ':''}5분봉이 비어 있어 판정을 멈췄어요 — 다시 받는 중`,wait:'진입 봉을 기다리는 중이에요',old:'진입 봉이 너무 옛날이라 판정을 못 해요',few:'5분봉이 모자라 판정을 못 해요',bug:'계산 오류 — 판정을 믿지 말고 차트로 직접 보세요'}[v.err]};
+  if(a)return{c:'exit',t:a.k==='inv'?`지금 전량 정리 — ${tmHM(a.t)} 봉이 무효화선 ${tmF(a.p)} ${bl}에서 마감 (${tmF(a.c)})`:a.k==='two'?`지금 전량 정리 — 강한 ${cb} 2개 연속 (${tmHM(a.t0)}·${tmHM(a.t)})`:`손절선 ${tmF(a.p)} 닿음 (${tmHM(a.t)}) — OKX에서 나갔는지 확인, 남아 있으면 지금 정리`};
+  if(v.late)return{c:'warn',t:'새 5분봉이 아직 안 들어왔어요 — 들어오면 판정'};
+  if(Math.abs(v.stop-(T.ack??T.s0))>spec.tick/2){let w='',s=null;for(const h of v.hist){if(s!=null&&h.s!==s)w=h;s=h.s}
+    const y={one:`${w?tmHM(w.t-3e5):''} 강한 ${cb} ${ex} 바로 ${bl}`,ft:`후속 봉 나옴, 직전 되돌림 ${ex} 바로 ${bl}`,half:`절반 익절 뒤, 관문·VWAP·15분 20 EMA 모두 ${bl}`,be:'절반 익절 뒤 본전',nh:`강한 ${tp}, 되돌림 ${ex} 바로 ${bl}`}[w&&w.why]||'';
+    return{c:'move',t:`OKX 손절을 ${tmRo(v.stop)} 옮기기 — ${y}`,ack:1}}
+  if(v.wt&&!v.half&&v.wr!=null&&(v.wr>=2||v.tl-v.wt<=3e5))return{c:'wall',t:v.wr>=2?`첫 벽 ${tmF(v.wall)} 닿음 — 절반 익절 자리 (손절 거리의 ${v.wr.toFixed(2)}배)`:`첫 벽 ${tmF(v.wall)} 닿음 — ${v.wr.toFixed(2)}배라 절반 없이 전량 관리`};
+  const m=v.mk[v.mk.length-1],nx=tmHM(v.tl+3e5),fresh=m&&m.t===v.tl-3e5;
+  return{c:'idle',t:(fresh&&m.k==='br'?`관문 돌파 — 무효화선이 ${tmRo(v.inv)} · `:fresh&&m.k==='wk'?`꼬리만 ${tp} — 선 그대로, 이중 ${u?'천장':'바닥'} 후보 · `:'')+`할 것 없음 — 다음 판단 ${nx} 마감`}}
+const TMS={1:'1 관문 앞',2:'2 관문 돌파',3:'3 절반 익절',4:'4 강한 신고점'};
+function tmBar(){if(PANE)return;const b=$('tmb'),T=tmT(),v=tmV;let h='',c='';
+  if(T&&v){const d=tmDo(v,T);c=d.c;const st=v.st===4&&v.g<0?'4 강한 신저점':TMS[v.st];
+    h=`<span class="tg ${v.g>0?'u':'d'}">${short(S.inst)} ${v.g>0?'롱':'숏'}</span><span class="ts">${st}</span><b class="tt">${d.t}</b>${d.ack?'<button data-a="ack" class="pri">옮겼어요</button>':''}<span class="tn">${!T.gate?'<i>관문을 골라야 2단계로 넘어가요</i>':''}</span><button data-a="half"${v.half?' class="on"':''}>${v.half?'절반 익절 ✓':'절반 익절'}</button><button data-a="end">정리</button><button data-a="ed">선 고르기</button>`}
+  else{const o=Object.keys(S.tm||{}).filter(i=>i!==S.inst);
+    if(tmUn&&Date.now()<tmUn.until&&tmUn.inst===S.inst){c='idle';h='<b class="tt">정리 기록함 — 5분봉 하나는 쉬고, 반대 방향은 새 거래로 처음부터</b><button data-a="undo">되돌리기</button>'}
+    else if(o.length){c='warn';h=`<b class="tt">${o.map(short).join('·')} 거래 중 — 첫 칸이 그 종목일 때만 판정해요</b>`+o.map(i=>`<button data-go="${i}">${short(i)} 열기</button>`).join('')}}
+  const s=c+h;if(s===tmBS)return;tmBS=s;b.className=c;b.innerHTML=h;b.hidden=!h;tmPaint()}
+function tmGo(){if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}if(tmT())return;
+  const A=tmA();if(!A){msg('5분봉을 받는 중이에요 — 잠시 뒤 다시 누르세요');return}const p=tmPl()||{},g=r.long?1:-1,n=A.length-1;
+  let q=n;for(let i=n;i>n-3;i--)if(A[i].l<=entry&&A[i].h>=entry){q=i;break}   // 체결 봉 = 진입가를 지나간 가장 최근 봉 (3봉 안)
+  S.tm={...(S.tm||{}),[S.inst]:{id:Date.now(),rev:1,g,e:entry,s0:stop,ack:stop,bt:A[q].t,gate:p.gate||null,inv:p.one?null:p.inv??null,one:!!p.one,wall:p.wall??null,ev:[]}};
+  if(S.tmPl)delete S.tmPl[S.inst];armed=null;tmUn=null;msg('');if(!mmAny()){tmT().mm=1;mmToggle()}tmTouch();paint()}
+function tmEnd(){const T=tmT();if(!T)return;const v=tmV&&!tmV.err?{stop:tmV.stop,inv:tmV.inv,st:tmV.st,act:tmV.act,wr:tmV.wr,mk:tmV.mk,hist:tmV.hist}:null;
+  S.tmLog=[...(S.tmLog||[]).filter(x=>x.id!==T.id),{...T,inst:S.inst,end:Date.now(),px:last,v}].slice(-30);const m={...S.tm};delete m[S.inst];S.tm=m;tmUn={T,inst:S.inst,until:Date.now()+3e4};
+  if(T.mm&&mmAny())mmToggle();if(entry===T.e&&stop===T.s0)entry=stop=null;armed=null;tmKey='';tmTouch();paint();setTimeout(()=>{tmBS='';tmBar()},30500)}
+function tmBack(){if(!tmUn||tmT())return;const T=tmUn.T;S.tmLog=(S.tmLog||[]).filter(x=>x.id!==T.id);S.tm={...(S.tm||{}),[S.inst]:T};tmUn=null;if(T.mm&&!mmAny())mmToggle();tmRestore();tmTouch();paint()}
+function tmHalf(){const T=tmT(),A=tmA();if(!T||!A||Date.now()-tmHalfAt<1200)return;tmHalfAt=Date.now();T.ev=(T.ev||[]).some(x=>x.k==='half')?T.ev.filter(x=>x.k!=='half'):[...(T.ev||[]),{k:'half',bt:A[A.length-1].t,t:Date.now(),p:A[A.length-1].c}];tmTouch()}
+function tmRestore(){const T=tmT();if(T&&entry==null&&stop==null){entry=T.e;stop=T.s0}}   // 새로고침·종목을 바꿨다 와도 계산기 숫자(몇 배인지)가 맞게
+// 차트에 찍기 — 고점·저점에 붙음 (진입·손절 찍기와 달리 여유 틱 없이 그 값 그대로)
+function tmSnap(x,y){const i=xToIdx(x);let b=null;for(let j=i-1;j<=i+1;j++){const k=C[j];if(!k||k.ph)continue;for(const v of[k.h,k.l]){const d=Math.abs(pToY(v)-y);if(d<(COARSE?10:6)&&(!b||d<b.d))b={d,v}}}return+rt(b?b.v:yToP(y)).toFixed(8)}
+const TMA={gt:'차트를 찍으면 관문이 들어가요',gh:'띠면 반대쪽 끝도 찍으세요 — 선 하나면 「찍기」를 다시 눌러 끝내기',iv:'차트를 찍으면 무효화선이 들어가요',wl:'차트를 찍으면 첫 벽이 들어가요'};
+const armTxt=()=>armed==='en'?'차트를 찍으면 진입가가 들어가요':armed==='sl'?'차트를 찍으면 손절가가 들어가요':TMA[armed]||'';
+function tmTap(k,p){if(PANE){hubSend({t:'tmTap',k,p,inst:S.inst});return}
+  const T=tmT(),e=T?T.e:entry,s0=T?T.s0:stop,q=T||tmPl();if(!q||e==null){armed=null;paint();return}const g=q.g,bad=t=>{msg(t);paint()};
+  if(k==='iv'){if(g*(p-s0)<=0||g*(e-p)<=0)return bad('무효화선은 손절가와 진입가 사이에 찍어요');tmSet('inv',p);armed=null}
+  else{if(g*(p-e)<=0)return bad((k==='wl'?'첫 벽':'관문')+`은 진입가보다 ${g>0?'위':'아래'}에 찍어요`);
+    if(k==='gt'){tmSet('gate',[p,p]);armed='gh'}else if(k==='gh'){const a=(q.gate||[p,p])[0];tmSet('gate',[Math.min(a,p),Math.max(a,p)]);armed=null}else{tmSet('wall',p);armed=null}}
+  msg('');paint()}
+function tmSet(k,v){let q=tmT();if(!q){q=tmPl();if(!q)return;S.tmPl={...(S.tmPl||{}),[S.inst]:q}}
+  if(k==='inv'){q.one=v==='one';q.inv=v==='one'?null:v}else q[k]=v;tmTouch()}
+function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;const T=tmT(),q=T||tmPl(),e=T?T.e:entry,s0=T?T.s0:stop;let h='';
+  if(q&&specOk()&&!RP){const g=q.g,A=tmA(),c=A?tmCand(A,g,e,s0,T?T.bt:null):null,u=g>0;
+    const chip=(k,v,t,nm,on)=>`<button data-k="${k}" data-v='${JSON.stringify(v)}'${on?' class="on"':''}>${t}${nm?`<i>${nm}</i>`:''}</button>`,
+      inp=(id,v,l)=>`<input id="${id}" inputmode="decimal" autocomplete="off" aria-label="${l}" placeholder="—" value="${v==null?'':fx(v)}">`,
+      row=(n,f,s,arm)=>`<div class="tmr"><span>${n}</span><div>${f}<button data-arm="${arm}"${armed===arm||arm==='gt'&&armed==='gh'?' class="on"':''}>찍기</button><div class="tmc">${s}</div></div></div>`;
+    const gz=z=>z[0]===z[1]?tmF(z[0]):tmF(Math.min(...z))+'~'+tmF(Math.max(...z)),eq=(a,b)=>a&&b&&Math.abs(a[0]-b[0])<1e-9&&Math.abs(a[1]-b[1])<1e-9,xr=p=>(g*(p-e)/Math.abs(e-s0)).toFixed(2)+'배';
+    if(!c)h+='<div class="n">5분봉을 받는 중 — 후보는 받은 뒤에 나와요</div>';
+    const G=c?c.Z.slice(0,3).map(z=>[z.lo,z.hi,z.nm]):[],W=c?tmWalls(c,g,e,q.gate):[],I=c?c.I:[],ga=q.gate?Math.min(...q.gate):null,gb=q.gate&&q.gate[0]!==q.gate[1]?Math.max(...q.gate):null;
+    h+=row('관문',inp('tmGa',ga,'관문 아래 끝')+'~'+inp('tmGb',gb,'관문 위 끝'),G.map(z=>chip('gate',[z[0],z[1]],gz([z[0],z[1]]),z[2],eq(z,q.gate))).join(''),'gt');
+    h+=row('무효화선',inp('tmI',q.inv,'무효화선'),I.map(z=>chip('inv',z.p,tmF(z.p),z.nm,q.inv===z.p)).join('')+chip('inv','one','손절선만','',q.one),'iv');
+    h+=row('첫 벽',inp('tmW',q.wall,'첫 벽'),W.map(z=>chip('wall',z.p,tmF(z.p),xr(z.p)+' · '+z.nm,q.wall===z.p)).join(''),'wl');
+    if(q.wall!=null){const r=g*(q.wall-e)/Math.abs(e-s0);h+=`<div class="n ${r>=2?'ok':r>=1?'':'bad'}">첫 벽까지 손절 거리의 ${r.toFixed(2)}배 — ${r>=2?'거기서 절반, 나머지는 한 번에':r>=1?'절반 없이 전량 관리 (아니면 스캘핑으로 거기서 전량)':'1배 미만, 자리를 다시 보세요'}</div>`}
+    if(T)h+=`<div class="tmr"><span>체결가</span><div><input id="tmE" inputmode="decimal" value="${fx(T.e)}"><span>처음 손절</span><input id="tmS" inputmode="decimal" value="${fx(T.s0)}"></div></div><div class="tmr"><span>체결 봉</span><div><button data-b="-1">◀</button><b>${tmHM(T.bt)}</b><button data-b="1">▶</button><i class="n">실제 체결과 다르면 고치세요</i></div></div>`;
+    else h+=`<button id="tmGoB" title="OKX에서 체결된 뒤에 누르세요">✓ 들어감 — 관리 선 켜기</button>`;
+    h='<div class="tmh"><b>거래 관리 선</b><span>5분봉이 마감할 때만 움직여요</span></div>'+h}
+  const a=document.activeElement;if(h===tmPS||a&&a.tagName==='INPUT'&&el.contains(a))return;tmPS=h;el.innerHTML=h;el.hidden=!h}
+if(!PANE){
+  $('tmb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=tmT();if(b.dataset.go){pick(b.dataset.go);return}
+    if(a==='ack'&&T&&tmV){T.ack=tmV.stop;tmTouch()}else if(a==='half')tmHalf();else if(a==='end')tmEnd();else if(a==='undo')tmBack();else if(a==='ed'){if(!calcOpen)$('calcT').onclick();else if(S.sideHid)setSideHid(false);tmPS='';tmPaint();requestAnimationFrame(()=>$('tmP').scrollIntoView({block:'nearest',behavior:'smooth'}))}};
+  $('tmP').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tmGoB'){tmGo();return}
+    if(b.dataset.arm){armed=armed===b.dataset.arm||b.dataset.arm==='gt'&&armed==='gh'?null:b.dataset.arm;paint();return}
+    const T=tmT();if(b.dataset.b&&T){const t=T.bt+b.dataset.b*3e5,A=tmA();if(A&&t<=A[A.length-1].t&&t>A[20].t){T.bt=t;tmTouch()}return}
+    if(b.dataset.k){const k=b.dataset.k,v=JSON.parse(b.dataset.v);armed=null;tmSet(k,b.classList.contains('on')?null:v);paint()}};
+  $('tmP').addEventListener('change',e=>{const T=tmT(),q=T||tmPl(),x=e.target,id=x.id,v=parse(x.value);if(!q)return;const done=()=>{x.blur();tmPS='';tmPaint()};
+    if(id==='tmE'||id==='tmS'){if(!T)return;const n=id==='tmE'?'e':'s0',o={e:T.e,s0:T.s0,[n]:v};
+      if(v==null||T.g*(o.e-o.s0)<=0){msg('체결가와 처음 손절의 위아래가 안 맞아요');done();return}
+      if(entry===T.e&&stop===T.s0){entry=o.e;stop=o.s0}if(n==='s0'&&T.ack===T.s0)T.ack=v;T[n]=v;x.blur();tmPS='';tmTouch();paint();return}
+    const g=q.g,E=T?T.e:entry,s0=T?T.s0:stop,k={tmGa:'gate',tmGb:'gate',tmI:'inv',tmW:'wall'}[id];if(!k)return;
+    if(v==null){if(id==='tmGb'&&q.gate)tmSet('gate',[Math.min(...q.gate),Math.min(...q.gate)]);else tmSet(k,null);done();return}
+    if(k==='inv'?g*(v-s0)<=0||g*(E-v)<=0:g*(v-E)<=0){msg(k==='inv'?'무효화선은 손절가와 진입가 사이여야 해요':`${k==='wall'?'첫 벽':'관문'}은 진입가보다 ${g>0?'위':'아래'}여야 해요`);done();return}
+    msg('');if(k!=='gate')tmSet(k,v);else{const a=q.gate||[v,v],lo=Math.min(...a),hi=Math.max(...a),one=lo===hi;tmSet('gate',id==='tmGa'?(one||v>hi?[v,v]:[v,hi]):[Math.min(lo,v),Math.max(lo,v)])}done();paint()});
+  $('tmP').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()})}
 /* ---------- 시작 ---------- */
 async function start(){
   topSync();
   const id=S.inst,[a,b]=await Promise.allSettled([loadSpec(),loadCandles(true)]),er=a.reason||b.reason;if(S.inst!==id)return;
   if(er){mErr=true;msg('시세를 아직 다 못 받았어요: '+er.message+' — 자동으로 다시 받아요')}else{mErr=false;msg('')}
-  paint();
+  if(!PANE)tmRestore();paint();
 }
 
 /* ---------- 레이더 ---------- */
@@ -5014,7 +5226,7 @@ function mmCur(f){if(!(f||mmOn())||C.length<62)return null;const end=C[C.length-
   if(mmC.k!==k){let r=null;try{r=mmCalc(cc,BX)}catch(e){console.log('측정 움직임 계산 오류',e)}mmC={...mmC,k,r}}return mmC.r}
 // 지금 보여 줄 기준선: 진행 방향 하나 + 켜 둔 종류만
 function mmList(f){const R=f||(mmOn()&&!HIDE.b)?mmCur(f):null;if(!R||!R.length)return null;   // f: 이 칸은 꺼 뒀어도 계산기 숫자용으로 계산
-  const dir=!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):R.reduce((a,z)=>!a||z.tB>a.tB?z:a,null).g,z=R.find(q=>q.g===dir);if(!z)return null;
+  const tv=tmV&&!tmV.hide&&!tmV.plan&&tmV.inst===S.inst&&!RP?tmV:null,dir=tv?tv.g:!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):R.reduce((a,z)=>!a||z.tB>a.tB?z:a,null).g,z=R.find(q=>q.g===dir);if(!z)return null;
   const lv=z.lv.filter(v=>S.pat['mm'+v.k]!=='0').sort((a,b)=>dir*(a.tg-b.tg));return lv.length?{...z,lv}:null}
 // 계산기: MM 기준선 켜기·종류 칩·기준선까지 몇 R (수수료는 설정을 꺼 둬도 실제 요율로)
 function mmPaint(M){const el=$('tpM'),bt=$('mmT');if(!el)return;const P=mmPanes(),on=P.some(p=>p.on)||mmOn();let h='';
@@ -5048,7 +5260,7 @@ function drawMM(){const M=mmList();if(!PANE)mmPaint(M);
     if(!off)for(const v of q){const yy=Math.round(pToY(v.tg))+.5;ctx.globalAlpha=v.done?.5:.95;ctx.strokeStyle=col;ctx.lineWidth=on?2.2:1.3;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xs,yy);ctx.lineTo(xr,yy);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;hitL([xs,xr],[yy,yy],T0,B0,'MM '+v.nm+' '+comma(fx(rt(v.tg)))+(v.done?' ✓':''),col)}
     const open=(S.pat.full&&S.pat.full.mm)||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short+sfx+(off?(off<0?' ↑':' ↓'):'')).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4,ya=Math.max(T0,Math.min(B0,y));
-    let bx=Math.max(2,Math.min(pw-w-4,xr-w)),by=off<0?T0+2+(nT++)*(hh+2):off>0?B0-hh-2-(nB++)*(hh+2):Math.max(T0+2,Math.min(B0-hh-2,iv(up)?ya-hh-3:ya+3));
+    let bx=Math.max(2,Math.min(pw-w-4,xr-w)-(tmV&&!tmV.hide?52:0)),by=off<0?T0+2+(nT++)*(hh+2):off>0?B0-hh-2-(nB++)*(hh+2):Math.max(T0+2,Math.min(B0-hh-2,iv(up)?ya-hh-3:ya+3));   // 거래 관리 이름표 자리를 비움
     for(let t=0;t<8;t++){const o=PL.find(r=>bx<r[2]+3&&bx+w+3>r[0]&&by<r[3]+1&&by+hh+1>r[1]);if(!o||o[0]-w-4<2)break;bx=o[0]-w-4}PL.push([bx,by,bx+w,by+hh]);   // 이름표끼리 겹치면 왼쪽으로 비킴
     [bx,by]=lbMv(key,key,bx,by,w,hh,xr,ya,col,1);   // 화면 밖 기준선은 위·아래 끝에 차례로 쌓음
     const dr=()=>{ctx.globalAlpha=done?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1};dr();
