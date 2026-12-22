@@ -3328,7 +3328,7 @@ function rpShow(){
   for(const tf in R.H){const a=R.H[tf],hm=TFMS[tf];let j=a.length;while(j>0&&a[j-1].t+hm>end)j--;HT[tf]=a.slice(Math.max(0,j-1000),j)}
   setLast(comma(z.c));rpLabel();rpFollow();paint();rpSync();
 }
-function rpLabel(){if(!RP)return;const d=new Date(RP.A[RP.i].t),y=d.getFullYear();
+function rpLabel(){if(!RP)return;const u=rpU(),d=new Date(Math.floor(RP.T/u)*u-u),y=d.getFullYear();   // 고른 칸 시간봉의 마지막 마감 봉 시각
   $('rpT').innerHTML=`${y!==new Date().getFullYear()?String(y).slice(2)+'/':''}${d.getMonth()+1}/${d.getDate()}<span class="rnw">(${'일월화수목금토'[d.getDay()]})</span> ${pad2(d.getHours())}:${pad2(d.getMinutes())}<span class="rmo"> ▾</span>`}
 function rpMove(i){const d=i-RP.i,keep=off>=2;RP.i=i;RP.T=RP.A[i].t+TFMS[RP.bar];if(keep)off=Math.max(-3,off+d);rpShow();rpMore()}   // 과거를 보고 있으면 보던 자리를 그대로
 // 앞뒤로 모자라기 전에 미리 더 받음
@@ -3342,17 +3342,16 @@ function rpMore(){
       if(a.length<RPB-2)R.st=true;R.A.unshift(...a);R.i+=a.length;Object.keys(R.H).forEach((tf,k)=>R.H[tf].unshift(...h[k]))}catch(e){await rpWait(1500)}R.mb=null})();
 }
 // d=+1 앞으로 / -1 뒤로. 돌려주는 값: true 움직임, 'wait' 받는 중, false 끝
-// (12/22 형 영상: "5분봉 차트인데 1분봉으로 움직이는 것 같아, 엄청 느려") 분할에서 리플레이는 첫 칸(예: 1분)이 돌리고 다른 칸은 따라가서, 5분 칸을 크게 봐도 1분씩 갔음
-// → 고른 칸(크게 본 칸)의 시간봉이 첫 칸보다 크면 그 칸의 한 봉만큼씩 (앞으로·뒤로·재생 모두)
-function rpUnit(){try{if(PANE||!RP||!splitOn()||!actK)return 0;const p=S.panes&&S.panes[actK-1],ms=p&&TFMS[p.bar];return ms&&ms>TFMS[RP.bar]?ms:0}catch(e){return 0}}
+// (12/22 형: "5분봉인데 1분봉으로 움직인다" → "왜 자꾸 첫 칸 기준으로 해?") 분할에서 리플레이 시계는 고른 칸(크게 본 칸) 기준
+// 시계 RP.T를 고른 칸의 한 봉씩 움직이고, 첫 칸은 그 시각까지 마감된 봉만 보여 줌(다른 칸과 같은 방식) — 첫 칸이 1분이든 15분이든 상관없음
+function rpU(){const bm=TFMS[RP.bar];try{if(PANE||!splitOn()||!actK)return bm;const p=S.panes&&S.panes[actK-1],ms=p&&TFMS[p.bar];return ms||bm}catch(e){return bm}}
 function rpStep(d){
-  const R=RP;if(!R)return false;let j=R.i+d;
-  {const u=rpUnit();if(u){const bm=TFMS[R.bar];
-    if(d>0){const T2=(Math.floor(R.T/u)+1)*u;j=R.i;while(j+1<R.A.length&&R.A[j+1].t+bm<=T2)j++;if(R.A[j].t+bm<T2)j=R.A.length}
-    else{const T2=(Math.ceil(R.T/u)-1)*u;j=R.i;while(j-1>=0&&R.A[j].t+bm>T2)j--;if(j===R.i)j=R.i-1}}}
-  if(j>=R.A.length){rpMore();return R.mf?'wait':false}
-  if(d<0&&(j<60||(!R.st&&j<RPW-1))){rpMore();return R.mb?'wait':false}
-  rpMove(j);return true}
+  const R=RP;if(!R)return false;const bm=TFMS[R.bar],u=rpU();
+  const T2=d>0?(Math.floor(R.T/u)+1)*u:(Math.ceil(R.T/u)-1)*u;
+  let j=R.i;
+  if(d>0){if(T2>Date.now())return false;while(j+1<R.A.length&&R.A[j+1].t+bm<=T2)j++;if(j===R.A.length-1&&R.A[j].t+2*bm<=T2){rpMore();return R.mf?'wait':false}}
+  else{while(j>=0&&R.A[j].t+bm>T2)j--;if(j<60||(!R.st&&j<RPW-1)){rpMore();return R.mb?'wait':false}}
+  const dd=j-R.i,keep=off>=2;R.i=j;R.T=T2;if(keep&&dd)off=Math.max(-3,off+dd);rpShow();rpMore();return true}
 function rpStop(){clearTimeout(rpTm);rpTm=null;if(RP&&RP.play){RP.play=false;rpUI()}}
 function rpPlay(){
   if(!RP)return;if(RP.play){rpStop();return}
@@ -3365,7 +3364,7 @@ const rpBtn=d=>{if(!RP)return;rpStop();const r=rpStep(d);if(r==='wait')rpSay('�
 function rpSeek(T,x){   // 시작할 봉 고름 (T = 그 봉이 끝나는 시각)
   S.rpT=T;save();
   if(RP){const bm=TFMS[RP.bar];let i=RP.A.length-1;while(i>=0&&RP.A[i].t+bm>T)i--;
-    if(i>=60&&(RP.st||i>=RPW-1)&&RP.A[RP.A.length-1].t+bm>=T){rpStop();rpPick=false;autoY=true;RP.i=i;RP.T=RP.A[i].t+bm;off=x!=null?rpOffAt(x):off<2?off:rpOffAt(plotW()*.66);rpShow();rpMore();rpUI();return}}
+    if(i>=60&&(RP.st||i>=RPW-1)&&RP.A[RP.A.length-1].t+bm>=T){rpStop();rpPick=false;autoY=true;RP.i=i;RP.T=T;off=x!=null?rpOffAt(x):off<2?off:rpOffAt(plotW()*.66);rpShow();rpMore();rpUI();return}}
   return rpLoad(T,x)}
 async function rpEnd(noLoad){
   rpStop();rpTok++;rpPick=false;$('rpD').hidden=true;
