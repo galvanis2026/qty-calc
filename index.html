@@ -3342,8 +3342,14 @@ function rpMore(){
       if(a.length<RPB-2)R.st=true;R.A.unshift(...a);R.i+=a.length;Object.keys(R.H).forEach((tf,k)=>R.H[tf].unshift(...h[k]))}catch(e){await rpWait(1500)}R.mb=null})();
 }
 // d=+1 앞으로 / -1 뒤로. 돌려주는 값: true 움직임, 'wait' 받는 중, false 끝
+// (12/22 형 영상: "5분봉 차트인데 1분봉으로 움직이는 것 같아, 엄청 느려") 분할에서 리플레이는 첫 칸(예: 1분)이 돌리고 다른 칸은 따라가서, 5분 칸을 크게 봐도 1분씩 갔음
+// → 고른 칸(크게 본 칸)의 시간봉이 첫 칸보다 크면 그 칸의 한 봉만큼씩 (앞으로·뒤로·재생 모두)
+function rpUnit(){try{if(PANE||!RP||!splitOn()||!actK)return 0;const p=S.panes&&S.panes[actK-1],ms=p&&TFMS[p.bar];return ms&&ms>TFMS[RP.bar]?ms:0}catch(e){return 0}}
 function rpStep(d){
-  const R=RP;if(!R)return false;const j=R.i+d;
+  const R=RP;if(!R)return false;let j=R.i+d;
+  {const u=rpUnit();if(u){const bm=TFMS[R.bar];
+    if(d>0){const T2=(Math.floor(R.T/u)+1)*u;j=R.i;while(j+1<R.A.length&&R.A[j+1].t+bm<=T2)j++;if(R.A[j].t+bm<T2)j=R.A.length}
+    else{const T2=(Math.ceil(R.T/u)-1)*u;j=R.i;while(j-1>=0&&R.A[j].t+bm>T2)j--;if(j===R.i)j=R.i-1}}}
   if(j>=R.A.length){rpMore();return R.mf?'wait':false}
   if(d<0&&(j<60||(!R.st&&j<RPW-1))){rpMore();return R.mb?'wait':false}
   rpMove(j);return true}
