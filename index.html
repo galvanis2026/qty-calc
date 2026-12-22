@@ -2997,7 +2997,7 @@ if(!PANE)$('invBtn').onclick=()=>invWin().__invTog();
 window.__now=()=>NOW;window.__nowTog=()=>{NOW=!NOW;try{const o=JSON.parse(localStorage.getItem(NWK)||'{}')||{};o[lyP(PANE||0)]=NOW?1:0;localStorage.setItem(NWK,JSON.stringify(o))}catch(e){}draw();try{(PANE?parent:window).__nowMark()}catch(e){}return nwHid};
 window.__nowMark=()=>{if(PANE)return;let v=false;try{v=invWin().__now()}catch(e){}const b=$('nwBtn');b.classList.toggle('on',v);b.title=v?'지금 필요한 것만 보는 중 — 누르면 지표 전부 보기':'지금 필요한 것만 — 지난 것·먼 것 숨기기'};
 if(!PANE)$('nwBtn').onclick=()=>{const w=invWin();w.__nowTog();msg(w.__now()?'지금 필요한 것만 보는 중 — 지난 것·먼 것은 숨김 (「지금」을 다시 누르면 전부)':'지표 전부 보는 중')};
-function splitMark(){topSync();try{window.__invMark()}catch(e){}try{window.__nowMark()}catch(e){}const F=$('figs');$('fig').classList.toggle('act',actK===0);F.querySelectorAll('iframe').forEach(f=>f.classList.toggle('act',+f.dataset.k===actK));
+function splitMark(){topSync();try{window.__invMark()}catch(e){}try{window.__lwMark()}catch(e){}try{window.__nowMark()}catch(e){}const F=$('figs');$('fig').classList.toggle('act',actK===0);F.querySelectorAll('iframe').forEach(f=>f.classList.toggle('act',+f.dataset.k===actK));
   /* (12/20 형: "4분할 창에 작도 도구가 창마다 떠, 그럴 필요 없잖아") 작도 도구 줄은 고른 칸(파란 테두리) 하나에만 — 칸을 누르면 그 칸으로 옮겨 감 */
   let dk=actK;try{if(dk&&dk===hmKey())dk=0}catch(e){}   // 히트맵 칸을 골랐으면 도구 줄은 첫 칸에
   const multi=!PANE&&splitOn();document.documentElement.classList.toggle('dtOff',multi&&dk!==0);
@@ -5239,7 +5239,7 @@ function lbMv(mk,key,bx,by,w,hh,ax,ay,col,cl){const pw=plotW(),T=PT(),B=PB(),o=l
 function lbHome(key){const a=LBA.get(key),m=lbGrp();if(!a||!m[a.mk])return;delete m[a.mk];lwSave();draw()}
 const lwKey=()=>patHov||[...patPin].pop()||(lwCur&&lwCur.key)||null;
 function lwMark(){if(!LW.on)return;const k=patHov||(LW.open?[...patPin].pop():null),r=k&&PATLB.find(q=>q.key===k);if(!r)return;ctx.save();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;rr(r.x0-1.5,r.y0-1.5,r.x1-r.x0+3,r.y1-r.y0+3,5);ctx.stroke();ctx.restore()}
-function lwPaint(){const b=$('lwb');if(!b)return;const show=!!(LW.on&&LW.open);$('lwBtn').classList.toggle('on',show);$('lwBtn').hidden=!LW.on;if(b.hidden===show){b.hidden=!show;if(show)lwPlace()}if(!show)return;
+function lwPaint(){const b=$('lwb');if(!b)return;const show=!!(LW.on&&LW.open);try{(PANE?parent:window).__lwMark()}catch(e){}if(b.hidden===show){b.hidden=!show;if(show)lwPlace()}if(!show)return;
   const gk=lbK();if(lwCur&&lwCur.gk!==gk)lwCur=null;
   const k=lwKey(),e=k&&PATLB.find(q=>q.key===k);if(e)lwCur={key:k,t:e.t,c:e.c||'#d1d4dc',gk};
   const c=lwCur,gone=!!(c&&!PATLB.some(q=>q.key===c.key)),a=c&&LBA.get(c.key),mvd=!!(a&&lbGrp()[a.mk]),sig=c?c.key+'\n'+c.t+'\n'+gone+mvd:'-';if(sig===lwSig)return;
@@ -5265,7 +5265,10 @@ function lwPlace(){const b=$('lwb'),f=$('fig');if(b.hidden)return;
       up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);lwSave()};
     el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)};
   $('lwX').onclick=()=>{LW.open=0;patPin.clear();lwSave();draw()};$('lwT').addEventListener('click',e=>{const t=e.target.closest('[data-vpbox]');if(!t)return;e.stopPropagation();vpFromBox(t.dataset.vpbox)});$('lwH').onclick=()=>{if(lwCur)lbHome(lwCur.key)};
-  $('lwBtn').onclick=()=>{LW.open=LW.open?0:1;if(!LW.open)patPin.clear();lwSave();draw()};
+  // (12/22 형: "설명 버튼 눌러도 아무런 반응이 없는데?") 첫 칸의 설명 창만 여닫아서, 다른 칸을 크게 보는 중이면 숨은 첫 칸에서만 열렸음 → 고른 칸(크게 본 칸)의 설명 창을 여닫음
+  window.__lwSt=()=>[!!LW.on,!!(LW.on&&LW.open)];window.__lwTog=()=>{LW.open=LW.open?0:1;if(!LW.open)patPin.clear();lwSave();draw()};
+  window.__lwMark=()=>{if(PANE)return;let v=[!!LW.on,!!(LW.on&&LW.open)];try{v=invWin().__lwSt()}catch(e){}$('lwBtn').classList.toggle('on',v[1]);$('lwBtn').hidden=!v[0]};
+  if(!PANE)$('lwBtn').onclick=()=>invWin().__lwTog();
   new ResizeObserver(()=>lwPlace()).observe($('fig'))}
 function patWrap(t,mw){if(mw<80||ctx.measureText(t).width<=mw)return[t];const o=[];let cur='';for(const w of t.split(' ')){const nx=cur?cur+' '+w:w;if(cur&&ctx.measureText(nx).width>mw){o.push(cur);cur=w}else cur=nx}if(cur)o.push(cur);return o}
 let xhPat=false,patTop=null;   // patTop: 펼친 안내문을 십자선 위에 한 번 더 그림 (선이 글자를 가리지 않게)
