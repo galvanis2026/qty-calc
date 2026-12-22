@@ -382,6 +382,16 @@ html.ph #bbZ{display:flex;border-right:1px solid #2a2e39;padding-right:4px}html.
 .bbr{flex:none;display:flex;align-items:center;gap:6px}
 .bbg{display:flex;align-items:center;gap:2px;position:relative}
 .bbg:empty{display:none}
+#msb{position:absolute;z-index:9;left:50%;top:6px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;background:#131722f2;border:1px solid #2962ff;border-radius:8px;color:#d6dbe4;font-size:12.5px;white-space:nowrap;box-shadow:0 4px 14px #0008}#msb[hidden]{display:none!important}#msb b{margin-right:4px}#msb button{display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border:1px solid #3a3f4b;border-radius:6px;background:#1b1f27;color:#e9ecf1;font-size:12px;font-weight:600}#msb button svg{width:15px;height:15px}#msb button.del{color:#ff8a80}
+#otb{position:fixed;z-index:58;right:84px;top:64px;width:330px;max-height:calc(100vh - 130px);display:flex;flex-direction:column;background:#11141af7;border:1px solid #3a4150;border-radius:10px;color:#d6dbe4;font-size:12.5px;line-height:1.45;box-shadow:0 8px 28px #000a}#otb[hidden]{display:none!important}
+#otb .oh{display:flex;align-items:center;gap:6px;padding:7px 8px 6px 10px;border-bottom:1px solid #2a2e39}#otb .oh b{color:#fff;font-size:13px}#otb .sp{flex:1}#otb .dim{color:#787b86;font-size:11.5px}#otb .er{color:#f5c400;font-size:11.5px}
+#otb .ox{height:26px;width:28px;border:1px solid #3a3f4b;border-radius:6px;background:#1b1f27;color:#e9ecf1}
+#otb .ob{overflow-y:auto;padding:6px 8px 10px;min-height:0;flex:1}#otb .os{display:flex;align-items:center;gap:4px;padding:4px 2px}#otb .os b{color:#9598a1;font-size:12px}#otb .os button{height:22px;padding:0 7px;border:1px solid #3a3f4b;border-radius:6px;background:#1b1f27;color:#c3c8d2;font-size:11px}
+#otb .or{display:flex;align-items:center;gap:2px;padding:3px 2px;border-radius:6px}#otb .or:hover{background:#1a1f2a}#otb .or.on{background:#1d2b4a}#otb .or.hid .on{opacity:.45}
+#otb .oc{display:flex;align-items:center;padding:0 4px;cursor:pointer}#otb .oc input{width:15px;height:15px;margin:0;accent-color:#2962ff}
+#otb .on{flex:1;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer;overflow:hidden;white-space:nowrap}#otb .on i{flex:none;width:9px;height:9px;border-radius:2px}#otb .on small{color:#787b86;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#otb .or button{flex:none;width:28px;height:26px;padding:0;border:0;border-radius:5px;background:transparent;color:#b2b5be;display:flex;align-items:center;justify-content:center}#otb .or button:hover{background:#2a2e39;color:#fff}#otb .or button svg{width:16px;height:16px}#otb .or button.lk{color:#f5a623}#otb .or button.del{color:#9a6b6b}#otb .or button.del:hover{color:#ff8a80}
+@media(max-width:599px){#otb{left:0;right:0;top:auto;bottom:0;width:auto;max-height:66vh;border-radius:12px 12px 0 0}#otb .or{padding:5px 2px}#otb .or button{width:34px;height:32px}#msb{top:4px;font-size:12px}}
 .bbar #invBtn{font-size:17px}.bbar #nwBtn{font-size:12.5px;font-weight:700;padding:0 7px;width:auto;white-space:nowrap}.bbar #nwBtn.on{background:#2962ff;color:#fff}.bbar #invBtn.on{background:#f5a623;color:#111}
 #bbA:not(:empty){border-left:1px solid #2a2e39;padding-left:6px}
 #bbB:not(:only-child){border-left:1px solid #2a2e39;padding-left:6px}
@@ -425,7 +435,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
     <div class="lbl" id="pMsg" style="font-size:12px;margin-top:6px"></div>
   </div>
 
-  <div class="main"><div class="chc" id="chc"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="vpOn" title="고정 범위 볼륨 프로필 — 시작 봉·끝 봉 두 번 찍기"></button><button id="avOn" title="고정 거래량 프로파일 — 시작 봉 한 번 찍기 (지금까지)"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div><div class="bbar" id="bbar"><div class="bbg" id="bbZ"><button id="zO2" aria-label="축소">−</button><button id="zI2" aria-label="확대">+</button></div><div class="bbl" id="bbL"><div class="pbar dock" id="dtbM" hidden></div></div><div class="bbr" id="bbR"><div class="bbg" id="bbI"><button id="nwBtn" aria-label="지금 필요한 것만 보기" title="지금 필요한 것만 — 지난 것·먼 것 숨기기">지금</button><button id="invBtn" aria-label="차트 뒤집기" title="스케일 반전 — 위아래 뒤집기 (Alt+I)">⇅</button></div><div class="bbg" id="bbA"></div><div class="bbg" id="bbB"></div></div></div></div>
+  <div class="main"><div class="chc" id="chc"><div id="figs"><div class="fig" id="fig"><canvas id="cv"></canvas><div class="rpto" id="rpTo" hidden></div><div class="cvb" id="cvb" hidden></div><div id="lwb" hidden><div class="lh" id="lwG" title="끌어서 옮기기 · 두 번 누르면 처음 자리"><span class="lg">⋮⋮</span><b>설명</b><button id="lwH" hidden title="옮긴 이름표를 원래 자리로">이름표 제자리로</button><button id="lwX" aria-label="닫기">✕</button></div><div class="lt" id="lwT"></div><span class="lr" id="lwR" title="끌어서 크기 조절"></span></div><div class="hint" id="hint"></div><div class="zb"><button id="zO" aria-label="축소">−</button><button id="zI" aria-label="확대">+</button></div><button id="goDBtn" class="gdb" aria-label="날짜로 가기" title="가기 — 날짜·시간으로 (Alt+G)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M7 10h4M9 8l2 2-2 2"/></svg></button><div class="god" id="goD" hidden><div class="godh"><b>가기</b><button id="goDX" aria-label="닫기">✕</button></div><div class="godr"><input type="date" id="goDd"><input type="time" id="goDt" step="60"></div><div class="godb"><button id="goDC">취소</button><button id="goDG" class="pri">가기</button></div></div><div class="pxm" id="pxm" hidden></div><button id="goRT" class="gort" hidden aria-label="가장 최근 막대로 스크롤" title="가장 최근 막대로 스크롤 (Alt+Shift+→)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button><button id="aBtn" class="abtn" title="자동 맞춤">A</button><div class="tbar" id="tbar" hidden></div><div class="tpop" id="tpop" hidden></div><div class="tmore" id="tmore" hidden></div><div class="pbar" id="dtb"><span class="dgrip" id="dtG" title="끌어서 옮기기 (두 번 누르면 기본 위치)"></span><button id="tOn" title="추세선"></button><button id="rOn" title="가격범위"></button><button id="bOn" title="브러시"></button><button id="hOn" title="수평선"></button><button id="cOn" title="평행 채널"></button><button id="xOn" title="사각형"></button><button id="fOn" title="피보나치 되돌림"></button><button id="LOn" title="매수 포지션"></button><button id="SOn" title="매도 포지션"></button><button id="wOn" title="고정 VWAP"></button><button id="vpOn" title="고정 범위 볼륨 프로필 — 시작 봉·끝 봉 두 번 찍기"></button><button id="avOn" title="고정 거래량 프로파일 — 시작 봉 한 번 찍기 (지금까지)"></button><button id="pOn" title="경로"></button><button id="hidOn" title="감추기 옵션 — 드로잉·인디케이터·진입·손절선"></button><button id="otOn" title="작도·지표 목록 — 하나씩 숨기기·지우기 (트레이딩뷰 오브젝트 트리)"></button><button id="mxOn" hidden></button><button id="tHid" hidden title="숨긴 작도 다시 보이기"></button><button id="pUndo" hidden title="점 하나 지우기"></button><button id="pSty" hidden title="색·굵기"><i></i></button><button id="pNew" hidden title="새 경로"></button><button id="pDel" hidden title="삭제"></button><button id="pDone" hidden title="마무리"></button></div><div class="ppop" id="ppop" hidden></div><div class="hidm" id="hidm" hidden></div></div></div><div class="bbar" id="bbar"><div class="bbg" id="bbZ"><button id="zO2" aria-label="축소">−</button><button id="zI2" aria-label="확대">+</button></div><div class="bbl" id="bbL"><div class="pbar dock" id="dtbM" hidden></div></div><div class="bbr" id="bbR"><div class="bbg" id="bbI"><button id="nwBtn" aria-label="지금 필요한 것만 보기" title="지금 필요한 것만 — 지난 것·먼 것 숨기기">지금</button><button id="invBtn" aria-label="차트 뒤집기" title="스케일 반전 — 위아래 뒤집기 (Alt+I)">⇅</button></div><div class="bbg" id="bbA"></div><div class="bbg" id="bbB"></div></div></div></div>
   <div class="split" id="split" aria-label="크기 조절"></div>
   <div class="side">
   <div class="sideL">
@@ -1015,6 +1025,7 @@ function draw(){
   lwMark();dgm('레이더표시');
   ctx.restore();
   if(!HIDE.d)try{drawPaneTLs()}catch(e){DPN=null;console.log('지표 창 작도 그리기 오류',e)}
+  try{msDraw()}catch(e){console.log('여러 작도 고르기 그리기 오류',e)}
   if(window._mark)axisMarks(window._mark);
   {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
   // 십자선 (PC 마우스 / 폰 톡)
@@ -1327,7 +1338,8 @@ const nwNo=ok=>{if(!NOW||ok)return false;nwHid++;return true};   // 숨길 것�
 const nwI=(i,n)=>i>=nwL()-(n||NWP.n),nwP=(...ps)=>{const x=nwPx(),d=NWP.d*nwRa();return Math.min(...ps)<=x+d&&Math.max(...ps)>=x-d};
 // 값 목록 [{v,o}] → 지금 가격 위·아래로 가까운 k개씩(붙은 것은 하나로) 남긴 o의 Set
 function nwNear(A,k){const x=nwPx(),j=NWP.j*nwRa(),K=new Set();for(const sd of[1,-1]){let n=0,pv=null;for(const q of A.filter(q=>sd>0?q.v>=x:q.v<x).sort((a,b)=>(a.v-b.v)*sd)){if(pv==null||Math.abs(q.v-pv)>j){if(++n>k)break;pv=q.v}K.add(q.o)}}return K}
-const HIDE={d:false,i:false,p:false},hidK=k=>HIDE.i||!!S.hid[k]||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임)
+const MS=new Set();   // (12/22) 여러 개 고른 작도 — 아래 '작도 관리'
+const HIDE={d:false,b:false,i:false,p:false},hidK=k=>(BRK[k]?HIDE.b:HIDE.i)||!!S.hid[k]||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임) · (12/22 형) 인디케이터를 브룩스(b)와 보조(i: VWAP·EMA·거래량·RSI·MACD·흐름)로 나눔
 const INAME={vol:'거래량',vwap:'VWAP',ema:'Multi EMA',rsi:'RSI',macd:'MACD',pf:'포지션 흐름',dc:'델타·CVD'},IFLAG={vol:'iVol',vwap:'iVwap',ema:'iEma',rsi:'iRsi',macd:'iMacd',pf:'iPf',dc:'iDc'},P2I={v:'vol',rsi:'rsi',macd:'macd',pf:'pf',dc:'dc'};
 function icon(kind,x,y,on){   // 18x18 단추 안 아이콘
   ctx.save();ctx.strokeStyle=on===false?'#5d606b':'#d1d4dc';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';const cx=x+9,cy=y+9;ctx.beginPath();
@@ -1631,7 +1643,7 @@ let sel=-1;      // 선택된 경로 (그리기 중이 아닐 때 클릭해서 �
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 function hitPath(x,y){
   const ps=paths();
-  for(let k=ps.length-1;k>=0;k--){const xy=ps[k].p.map(ptXY);
+  for(let k=ps.length-1;k>=0;k--){if(ps[k].hide)continue;const xy=ps[k].p.map(ptXY);
     for(let j=0;j<xy.length;j++)if(Math.hypot(xy[j][0]-x,xy[j][1]-y)<11)return{k,j};
     for(let j=1;j<xy.length;j++)if(segD(x,y,xy[j-1][0],xy[j-1][1],xy[j][0],xy[j][1])<7)return{k,j:-1};}
   return null;
@@ -1642,7 +1654,7 @@ function drawPaths(){
   const ps=paths();
   ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineCap='round';
   ps.forEach((pa,k)=>{
-    const pts=pa.p;if(!pts.length)return;
+    const pts=pa.p;if(!pts.length||pa.hide)return;
     const act=pathOn&&k===ps.length-1,xy=pts.map(ptXY);
     ctx.strokeStyle=pa.c;ctx.lineWidth=pa.w;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     xy.forEach(([x,y],j)=>{
@@ -1801,7 +1813,7 @@ function drawHs(pn,toY,T,B){
     if(l.tx){const fs=l.ts||12;ctx.font=`${l.ti?'italic ':''}${l.tb?'bold ':''}${fs}px system-ui`;ctx.fillStyle=l.txc||l.c;const th=l.th||'r',tv=l.tv||'t';
       ctx.textAlign=th==='l'?'left':th==='c'?'center':'right';ctx.textBaseline=tv==='t'?'bottom':tv==='b'?'top':'middle';
       const tx=th==='l'?6:th==='c'?pw/2:pw-8;String(l.tx).split('\n').forEach((t,i,a)=>ctx.fillText(t,tx,tv==='t'?y-4-(a.length-1-i)*fs*1.2:tv==='b'?y+4+i*fs*1.2:y+(i-(a.length-1)/2)*fs*1.2));ctx.textAlign='left'}
-    if(k===tsel&&!tlOn)ring(idxToX(tToIdx(l.a.t)),y,5);
+    if(tAct(k))ring(idxToX(tToIdx(l.a.t)),y,5);
     if(l.al){ctx.fillStyle=l.c;ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText('🔔',pw-20,y-9)}
     ctx.restore();
     ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillStyle=l.c;ctx.fillRect(pw,y-9,AX,18);
@@ -2111,9 +2123,9 @@ function tlHit0(x,y,R){
 function drawTLs(){
   const ls=tls(),pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw-2,H-BOT);ctx.clip();
-  ls.forEach((l,k)=>{if(!tVis(l)||l.k==='h'||isPn(l))return;if(l.k==='b'){bDraw(l,l.pts,k===tsel&&!tlOn);return}const act=k===tsel&&!tlOn;
+  ls.forEach((l,k)=>{if(!tVis(l)||l.k==='h'||isPn(l))return;if(l.k==='b'){bDraw(l,l.pts,tAct(k));return}const act=tAct(k);
     if(VPK(l.k)){if(act){for(const q of l.k==='av'?[l.a]:[l.a,l.b]){const[x,y]=ptXY(q);ring(x,y,5)}}return}   // 프로파일 그림은 drawVP
-    if(l.k==='L'||l.k==='S'){posDraw(l,act);return}if(l.k==='w'){avDraw(l,act);return}if(l.k==='c'){chDraw(l,act);return}const[x1,y1]=ptXY(l.a),[x2,y2]=ptXY(l.b);if(l.k==='x'){rcDraw(l,x1,y1,x2,y2,act);return}if(l.k==='f'){fibDraw(l,x1,y1,x2,y2,act);return}if(l.k==='r')rngDraw(l,x1,y1,x2,y2,k===tsel&&!tlOn);else{tlLine(l,x1,y1,x2,y2,false);tlExtras(l,x1,y1,x2,y2);if(k===tsel&&!tlOn){ring(x1,y1,5);ring(x2,y2,5)}}});
+    if(l.k==='L'||l.k==='S'){posDraw(l,act);return}if(l.k==='w'){avDraw(l,act);return}if(l.k==='c'){chDraw(l,act);return}const[x1,y1]=ptXY(l.a),[x2,y2]=ptXY(l.b);if(l.k==='x'){rcDraw(l,x1,y1,x2,y2,act);return}if(l.k==='f'){fibDraw(l,x1,y1,x2,y2,act);return}if(l.k==='r')rngDraw(l,x1,y1,x2,y2,act);else{tlLine(l,x1,y1,x2,y2,false);tlExtras(l,x1,y1,x2,y2);if(act){ring(x1,y1,5);ring(x2,y2,5)}}});
   let mark=null;
   if(tlOn&&tKind==='b'){if(bCur&&!bCur.pn){bDraw(S.bStyle,bCur,false)}}
   else if(tlOn&&tA&&tA.pn){}
@@ -2132,7 +2144,7 @@ function drawTLs(){
 function drawPaneTLs(){
   const ls=tls(),pw=plotW();
   const one=(P,fn)=>{ctx.save();ctx.beginPath();ctx.rect(0,P.y0,pw-2,P.y1-P.y0);ctx.clip();DPN=P;try{fn()}finally{DPN=null;ctx.restore()}};
-  ls.forEach((l,k)=>{if(!tVis(l)||!isPn(l))return;const P=pnOf(l);if(!P)return;const act=k===tsel&&!tlOn;
+  ls.forEach((l,k)=>{if(!tVis(l)||!isPn(l))return;const P=pnOf(l);if(!P)return;const act=tAct(k);
     one(P,()=>{if(l.k==='b'){bDraw(l,l.pts,act);return}const[x1,y1]=ptXY(l.a),[x2,y2]=ptXY(l.b);if(l.k==='x'){rcDraw(l,x1,y1,x2,y2,act);return}
       tlLine(l,x1,y1,x2,y2,false);tlExtras(l,x1,y1,x2,y2);if(act){ring(x1,y1,5);ring(x2,y2,5)}})});
   if(!tlOn)return;const pk=tKind==='b'?bCur&&bCur.pn:tA&&tA.pn,P=pk&&PANES.find(p=>p.k===pk);if(!P)return;
@@ -2161,7 +2173,8 @@ function tlHintTxt(){return tKind==='vp'?(tA?'끝 봉을 찍으세요':'고정 �
 function tlHint(){$('hint').textContent=tlOn?tlHintTxt():'';}
 function tlUI(){
   const ls=tls();if(tsel>=ls.length||ls[tsel]&&!tVis(ls[tsel]))tsel=-1;
-  {const n=ls.filter(x=>x.hide).length;$('tHid').hidden=!n||pathOn;$('tHid').innerHTML=DI.eye+`<b>${n}</b>`}
+  try{otPaint()}catch(e){}
+  {const n=ls.filter(x=>x.hide).length+paths().filter(x=>x.hide).length;$('tHid').hidden=!n||pathOn;$('tHid').innerHTML=DI.eye+`<b>${n}</b>`}
   $('tOn').classList.toggle('on',tlOn&&tKind==='t');$('tOn').hidden=pathOn;
   $('rOn').classList.toggle('on',tlOn&&tKind==='r');$('rOn').hidden=pathOn;
   $('bOn').classList.toggle('on',tlOn&&tKind==='b');$('bOn').hidden=pathOn;
@@ -2182,7 +2195,7 @@ function setTL(on,kind){
   if(on){if(pathOn)setPath(false);sel=-1;pathUI()}
   tlOn=on;tA=null;tB=null;tPrev=null;bCur=null;if(on)tsel=-1;$('tpop').hidden=true;tlUI();tlHint();draw();
 }
-function selTL(k){tsel=k;if(k>=0)lnSel=null;if(k>=0&&sel>=0){sel=-1;pathUI()}$('tpop').hidden=true;tlUI();draw()}
+function selTL(k){tsel=k;if(k>=0){lnSel=null;if(MS.size&&!MS.has(tls()[k])){MS.clear();msUI()}}if(k>=0&&sel>=0){sel=-1;pathUI()}$('tpop').hidden=true;tlUI();draw()}
 function finishTL(q){
   const pk=tA.pn||null;if(pk)tA={t:tA.t,p:tA.p};
   const[[x1,y1],[x2,y2]]=inPn(pk,()=>[ptXY(tA),ptXY(q)]);if(pk&&Math.hypot(x2-x1,y2-y1)<4)tA.pn=pk;
@@ -2358,7 +2371,7 @@ $('tmore').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
   if(a==='hide'){l.hide=true;tsel=-1;save();tlUI();draw();msg('감췄어요 — 아래 「👁 숨긴 작도」로 다시 보이게 할 수 있어요')}};
 $('tmore').onchange=e=>{const el=e.target,l=tCur();if(!l||!el.dataset.iv)return;l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked};save();
   if(!tVis(l)){$('tmore').hidden=true;tsel=-1;tlUI();msg('이 시간봉에서는 안 보이게 했어요')}draw()};
-$('tHid').onclick=()=>{tls().forEach(x=>x.hide=false);save();tlUI();draw();msg('숨긴 작도를 다시 보이게 했어요')};
+$('tHid').onclick=()=>{tls().forEach(x=>x.hide=false);paths().forEach(x=>x.hide=false);save();otPaint();tlUI();draw();msg('숨긴 작도를 다시 보이게 했어요')};
 // 툴바 왼쪽 ⋮⋮ 를 끌어서 옮기기 (위치 기억)
 function placeBar(){const bar=$('tbar'),q=S.tbPos;if(!q){bar.style.left='';bar.style.top='';bar.style.transform='';return}
   const f=$('fig');bar.style.transform='none';bar.style.left=Math.max(0,Math.min(f.clientWidth-bar.offsetWidth,q.x))+'px';bar.style.top=Math.max(0,Math.min(f.clientHeight-bar.offsetHeight,q.y))+'px'}
@@ -2385,7 +2398,9 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='c'&&tsel>=0){copyTL();return}
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='v'&&tClip){e.preventDefault();pasteTL();return}
   if(e.key==='Escape'&&!$('tmore').hidden){$('tmore').hidden=true;return}
+  if(e.key==='Escape'&&MS.size){msClear();return}
   if(e.key==='Escape'){if(tlOn){setTL(false);return}if(tsel>=0){selTL(-1);return}if(lnSel&&!pathOn&&sel<0){lnSel=null;draw();return}if(pathOn)finishPath();else if(sel>=0){sel=-1;pathUI();draw()}}
+  if((e.key==='Delete'||e.key==='Backspace')&&MS.size&&!tlOn&&!pathOn&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();msDel();return}
   if((e.key==='Delete'||e.key==='Backspace')&&tsel>=0&&!tlOn&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('tbX').click();return}
   if((e.key==='Delete'||e.key==='Backspace')&&!pathOn&&sel>=0&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('pDel').click()}
 });
@@ -2461,6 +2476,7 @@ cv.addEventListener('pointerdown',e=>{
     const first=!tA;if(first){const pk=paneAt(e.offsetY).k;tA=inPn(pk,()=>dSnap(e.offsetX,e.offsetY));if(pk!=='p')tA.pn=pk}
     tPrev={x:e.offsetX,y:e.offsetY};g={type:'tdraw',first,x0:e.offsetX,y0:e.offsetY,moved:false};tlHint();draw();return;
   }
+  if(isMouse(e)&&e.button===0&&(e.ctrlKey||e.metaKey)&&!tlOn&&!pathOn&&P.size===1&&e.offsetX<plotW()&&e.offsetY<H-BOT&&!tlHit(e.offsetX,e.offsetY,7)&&!hitPath(e.offsetX,e.offsetY)){g={type:'sbox',x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY,add:e.shiftKey};draw();return}   // (12/22 형) Ctrl+끌기(빈 곳) = 네모로 여러 작도 고르기 — 트레이딩뷰와 같음
   if(!pathOn){const h=tlHit(e.offsetX,e.offsetY,isMouse(e)?7:14);
     if(mkOk&&(!h||h.j<0&&tsel!==h.k&&tlArea(tls()[h.k]))&&!hitPath(e.offsetX,e.offsetY)){const m=mkHit(e.offsetX,e.offsetY,isMouse(e)?4:9,1);if(m){g=mkPan(e,{view:1,mk:m});draw();return}}   // 고른 알림의 세로 점선 (형이 그은 작도가 먼저)
     if(h){let l=tls()[h.k];
@@ -2503,6 +2519,7 @@ cv.addEventListener('pointermove',e=>{
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
   if(!P.has(e.pointerId)||!g){if(hov&&!pathOn)draw();if(isMouse(e)&&!P.size&&cv.style.cursor==='crosshair'&&!tlOn&&!pathOn&&HOVN)cv.style.cursor='pointer';return}
+  if(g.type==='sbox'){g.x1=e.offsetX;g.y1=e.offsetY;draw();return}
   if(g.type==='rpline'){if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<=6)return;g.moved=true;const i=Math.max(0,Math.min(LI(),xToIdx(Math.min(plotW()-1,Math.max(0,e.offsetX)))));if(C[i])rpSel={t:C[i].t};draw();return}   // (12/16) 폰: 세로선 끌기
   P.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(g.type==='pinch'&&P.size===2){const[a,b]=[...P.values()];
@@ -2546,6 +2563,7 @@ cv.addEventListener('pointermove',e=>{
 });
 function up(e){
   P.delete(e.pointerId);if(!g)return;
+  if(g.type==='sbox'){const b=g;g=null;if(e.type!=='pointercancel')msBox(b);else draw();return}
   if(g.type==='pinch'||g.type==='pinchY'){if(P.size===0)g=null;return}
   if(g.type==='rpline'){const go=!g.moved&&!g.fresh&&e.type!=='pointercancel'&&rpSel;g=null;if(go){const t=rpSel.t,i=tToIdx(t);rpSel=null;rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),idxToX(i))}else{rpPickTxt();draw()}return}   // (12/16) 폰: 선을 한 번 더 톡 = 시작
   if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
@@ -3029,20 +3047,94 @@ if(!PANE){
   setTimeout(()=>hubSend({t:'hello'}),300);
 }
 // 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
-function paintHid(){const any=HIDE.d||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
-  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.i&&'인디케이터',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+' — 누르면 다 보임':'누르면 인디케이터 숨기기')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 드로잉·진입·손절선 옵션'}
-function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.i&&HIDE.p;
-  const it=(k,t,on)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span>${t}</button>`;
-  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 인디케이터만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('i','인디케이터 숨기기',HIDE.i)+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all);
-  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;if(k==='a'){const v=!(HIDE.d&&HIDE.i&&HIDE.p);HIDE.d=HIDE.i=HIDE.p=v}else HIDE[k]=!HIDE[k];paintHid();draw();m.hidden=true});
+function paintHid(){const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
+  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
+function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p;
+  const it=(k,t,on,sub)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span><span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left">${t}${sub?`<small style="opacity:.6;font-weight:400;font-size:11px">${sub}</small>`:''}</span></button>`;
+  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('b','브룩스 지표 숨기기',HIDE.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('i','보조 지표 숨기기',HIDE.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
   m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
   let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
-// (12/18 형) 눈 단추: 그냥 누르면 바로 인디케이터 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
+// (12/18 형) 눈 단추: 그냥 누르면 바로 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
+// (12/22 형: "브룩스 패턴 얘네가 제일 어지러운데, 지우면 RSI까지 다 지워진다") 그냥 누르면 브룩스 지표만 숨김
 let hidLP=null,hidLPd=false;
-$('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.i||HIDE.p)HIDE.d=HIDE.i=HIDE.p=false;else HIDE.i=true;paintHid();draw()};
+$('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.b||HIDE.i||HIDE.p)HIDE.d=HIDE.b=HIDE.i=HIDE.p=false;else HIDE.b=true;paintHid();draw();otPaint()};
 $('hidOn').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openHid()});
 $('hidOn').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(hidLP);hidLPd=false;hidLP=setTimeout(()=>{hidLPd=true;openHid()},500)});
 for(const ev of['pointerup','pointerleave','pointercancel'])$('hidOn').addEventListener(ev,()=>clearTimeout(hidLP));
+/* ---------- (12/22 형) 작도 관리: Ctrl+끌기 네모로 여러 작도 고르기 · 작도·지표 목록(트레이딩뷰 오브젝트 트리) ----------
+   형: "작도는 할 수 있는데 작도 관리가 잘 안 된다 … 트레이딩뷰는 CTRL 누르고 네모 박스로 작도가 다 들어오고, 오브젝트 트리에서 하나씩 숨기고 지울 수 있다"
+   · MS = 여러 개 고른 작도(작도·경로 객체 그대로). 고르면 위쪽에 「N개 · 숨기기 · 잠금 · 지우기」 줄, Delete = 지우기, Esc = 해제
+   · 목록 창: 이 종목 작도를 새것부터 한 줄씩 — 누르면 고르기, 👁 숨기기, 🔒 잠금, ✕ 지우기, 네모 칸 = 여러 개 고르기(폰은 Ctrl이 없어서 여기로)
+     아래에 켜 둔 지표(브룩스 / 보조)를 눈 단추로 하나씩 숨기기 — 범례 눈 단추와 같은 값(S.hid) */
+function tAct(k){if(tlOn)return false;if(k===tsel)return true;if(!MS.size)return false;return MS.has(tls()[k])}
+function msPrune(){if(!MS.size)return;const a=new Set([...tls(),...paths()]);for(const o of[...MS])if(!a.has(o)||o.hide)MS.delete(o)}
+function msClear(){if(!MS.size)return;MS.clear();msUI();draw();otPaint()}
+function tlPts(l){   // 화면 좌표 점들 (네모 고르기용) — 지표 창 작도는 그 창 좌표로
+  const P=pnOf(l);if(P===false)return[];DPN=P||null;
+  try{if(l.k==='b')return(l.pts||[]).map(ptXY);if(l.k==='h'){const y=hY(l);return y==null?[]:[[NaN,y]]}
+    let H=null;try{H=hds(l)}catch(e){}const q=H&&H.length?H.map(h=>[h[0],h[1]]):[];if(l.a)q.push(ptXY(l.a));if(l.b)q.push(ptXY(l.b));return q}finally{DPN=null}}
+function msBox(b){const L=Math.min(b.x0,b.x1),R=Math.max(b.x0,b.x1),T=Math.min(b.y0,b.y1),B=Math.max(b.y0,b.y1);
+  if(R-L<4&&B-T<4){if(!b.add)msClear();draw();return}
+  const inR=([x,y])=>y>=T&&y<=B&&(isNaN(x)||x>=L&&x<=R);if(!b.add)MS.clear();
+  tls().forEach(l=>{if(tVis(l)&&tlPts(l).some(inR))MS.add(l)});paths().forEach(pa=>{if(!pa.hide&&pa.p.length&&pa.p.map(ptXY).some(inR))MS.add(pa)});
+  if(tsel>=0){const t=tls()[tsel];tsel=-1;if(t&&b.add)MS.add(t);tlUI()}if(sel>=0){sel=-1;pathUI()}
+  msPrune();msUI();draw();otPaint();if(MS.size)msg(`작도 ${MS.size}개를 골랐어요 — 위쪽 줄에서 숨기기·잠금·지우기 (Delete = 지우기, Esc = 해제)`);else msg('네모 안에 작도가 없어요')}
+function msDraw(){let gg=null;try{gg=g}catch(e){}
+  if(gg&&gg.type==='sbox'){const q=gg,L=Math.min(q.x0,q.x1),T=Math.min(q.y0,q.y1);ctx.save();ctx.setLineDash([]);ctx.fillStyle='#2962ff22';ctx.strokeStyle='#2962ff';ctx.lineWidth=1;ctx.fillRect(L,T,Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0));ctx.strokeRect(L+.5,T+.5,Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0));ctx.restore()}
+  if(!MS.size||HIDE.d)return;ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();
+  for(const pa of paths())if(MS.has(pa)&&!pa.hide)for(const[x,y]of pa.p.map(ptXY))ring(x,y,4);
+  for(const l of tls())if(MS.has(l)&&(l.k==='b'||l.k==='h')&&tVis(l)){for(const[x,y]of tlPts(l).filter((_,i)=>l.k==='h'||i%Math.max(1,Math.floor((l.pts||[]).length/6))===0))ring(isNaN(x)?plotW()-40:x,y,4)}
+  ctx.restore()}
+function msUI(){let b=$('msb');if(!b){b=document.createElement('div');b.id='msb';b.hidden=true;$('fig').appendChild(b);
+    b.addEventListener('pointerdown',e=>e.stopPropagation());
+    b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;e.stopPropagation();const a=t.dataset.a;if(a==='h')msHide();else if(a==='l')msLock();else if(a==='x')msDel();else msClear()})}
+  msPrune();if(!MS.size){b.hidden=true;return}const ts=[...MS].filter(o=>!o.p),lk=ts.length&&ts.every(o=>o.lock);
+  b.innerHTML=`<b>작도 ${MS.size}개</b><button data-a="h">${DI.eye}숨기기</button>${ts.length?`<button data-a="l">${lk?ICO.unlock+'잠금 풀기':ICO.lock+'잠금'}</button>`:''}<button data-a="x" class="del">${DI.del}지우기</button><button data-a="c" title="고르기 해제 (Esc)">✕</button>`;b.hidden=false}
+function msHide(){const n=MS.size;for(const o of MS)o.hide=true;MS.clear();save();tlUI();msUI();draw();otPaint();msg(`작도 ${n}개를 숨겼어요 — 도구 줄의 눈(숫자) 단추나 작도 목록에서 다시 보이게`)}
+function msLock(){const ts=[...MS].filter(o=>!o.p),v=!ts.every(o=>o.lock);ts.forEach(o=>o.lock=v);save();tlUI();msUI();draw();otPaint();msg(v?`작도 ${ts.length}개를 잠갔어요 (실수로 안 움직임)`:'잠금을 풀었어요')}
+function msDel(){const n=MS.size;if(!n)return;if(n>1&&!confirm(`작도 ${n}개를 지울까요?\n지우면 되돌릴 수 없어요 (다른 기기에서도 지워짐)`))return;
+  const a=tls(),ps=paths();for(let i=a.length-1;i>=0;i--)if(MS.has(a[i]))a.splice(i,1);for(let i=ps.length-1;i>=0;i--)if(MS.has(ps[i]))ps.splice(i,1);
+  MS.clear();tsel=-1;sel=-1;save();tlUI();pathUI();msUI();draw();otPaint();msg(`작도 ${n}개를 지웠어요`)}
+// ── 작도·지표 목록 창 ──
+const OTB={on:false};
+function otOpen(v){let b=$('otb');if(!b){b=document.createElement('div');b.id='otb';b.hidden=true;document.body.appendChild(b);
+    b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',otClick)}
+  OTB.on=v===undefined?!OTB.on:v;b.hidden=!OTB.on;$('otOn').classList.toggle('on',OTB.on);if(OTB.on)otPaint()}
+function otName(l){if(l.p)return['경로',`${l.p.length}점`];const n=KNAME[l.k||'t']||'작도',P=isPn(l)?' · '+(INAME[P2I[l.pn]]||l.pn)+' 창':'';
+  if(l.k==='b')return[n,'브러시'+P];if(l.k==='h')return[n,fx(l.a.p)+P];if(l.k==='L'||l.k==='S')return[n,'진입 '+fx(l.a.p)];if(l.k==='w'||l.k==='av')return[n,new Date(l.a.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'부터'];
+  if(isPn(l))return[n,P.slice(3)];return[n,l.a&&l.b?fx(Math.min(l.a.p,l.b.p))+' ~ '+fx(Math.max(l.a.p,l.b.p)):'']}
+const OTBR=[['bAl',()=>S.alA.on==='1'],['bRng',()=>S.rng.on==='1'],['bPat',()=>S.pat.on==='1'],['bGap',()=>S.gap.on==='1'],['bSs',()=>S.ss.on==='1'],['bCnt',()=>S.cnt.side!=='off']];
+function otPaint(){const b=$('otb');if(!b||b.hidden)return;msPrune();const esc=t=>String(t).replace(/[&<>"]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[q]));
+  const ls=tls(),ps=paths(),rows=[...ls.map((l,k)=>({o:l,k,t:'t'})),...ps.map((o,k)=>({o,k,t:'p'})).filter(r=>r.o.p.length&&!(pathOn&&r.k===ps.length-1))].reverse();
+  const nh=rows.filter(r=>r.o.hide).length,eyeOff='<svg width="16" height="16" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>';
+  let h=`<div class="oh"><b>작도·지표 목록</b><span class="dim">${esc(S.inst||'')}</span><span class="sp"></span><button class="ox" data-a="close" aria-label="닫기">✕</button></div><div class="ob">`;
+  h+=`<div class="os"><b>작도 ${rows.length}개</b>${nh?`<span class="dim"> · 숨김 ${nh}</span>`:''}<span class="sp"></span>${rows.length?`<button data-a="showall">모두 보이기</button><button data-a="hideall">모두 숨기기</button>`:''}</div>`;
+  if(!rows.length)h+='<div class="dim" style="padding:6px 2px 10px">이 종목에 그은 작도가 없어요</div>';
+  else h+='<div class="dim" style="padding:0 2px 4px">이름을 누르면 차트에서 고름 · 네모 칸으로 여러 개 고르기 (PC는 차트에서 Ctrl+끌기)</div>';
+  for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=!o.p&&o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
+    h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임':''}</small></span>`+
+      `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button>${o.p?'':`<button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button>`}<button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
+  const ind=(k,nm)=>{const hid=!!S.hid[k],iv=ivOff(k);return`<div class="or${hid?' hid':''}"><span class="on" data-a="none">${esc(nm)}${iv?'<small>이 시간봉에선 안 보임 (인터벌 가시성)</small>':''}</span><button data-a="ieye" data-ik="${k}" title="${hid?'보이기':'숨기기'}">${hid?eyeOff:DI.eye}</button></div>`};
+  const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),ax=Object.keys(INAME).filter(k=>S[IFLAG[k]]!=='0');
+  h+=`<div class="os" style="margin-top:8px"><b>브룩스 지표</b>${HIDE.b?'<span class="er"> · 눈 단추로 전부 숨김 중</span>':''}<span class="sp"></span>${br.length?`<button data-a="bhide">${br.every(([k])=>S.hid[k])?'모두 보이기':'모두 숨기기'}</button>`:''}</div>`;
+  h+=br.length?br.map(([k])=>ind(k,BRK[k])).join(''):'<div class="dim" style="padding:2px">켜 둔 브룩스 지표가 없어요 (ƒx 지표에서 켜기)</div>';
+  h+=`<div class="os" style="margin-top:8px"><b>보조 지표</b>${HIDE.i?'<span class="er"> · 눈 단추로 전부 숨김 중</span>':''}</div>`;
+  h+=ax.length?ax.map(k=>ind(k,INAME[k])).join(''):'<div class="dim" style="padding:2px">켜 둔 보조 지표가 없어요</div>';
+  h+='</div>';const y=b.querySelector('.ob')?b.querySelector('.ob').scrollTop:0;b.innerHTML=h;b.querySelector('.ob').scrollTop=y}
+function otClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a==='none')return;e.stopPropagation();
+  if(a==='close'){otOpen(false);return}
+  if(a==='showall'||a==='hideall'){const v=a==='hideall';tls().forEach(o=>o.hide=v);paths().forEach(o=>{if(o.p.length)o.hide=v});if(v){MS.clear();tsel=-1;sel=-1}save();tlUI();pathUI();msUI();draw();otPaint();return}
+  if(a==='ieye'){const k=t.dataset.ik;S.hid[k]=!S.hid[k];save();draw();otPaint();return}
+  if(a==='bhide'){const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),v=!br.every(([k])=>S.hid[k]);br.forEach(([k])=>S.hid[k]=v);save();draw();otPaint();return}
+  const row=t.closest('.or');if(!row)return;const k=+row.dataset.k,isP=row.dataset.t==='p',o=(isP?paths():tls())[k];if(!o)return;
+  if(a==='ck'){if(t.checked)MS.add(o);else MS.delete(o);if(MS.size){if(tsel>=0){const x=tls()[tsel];tsel=-1;if(x&&x!==o&&!x.hide)MS.add(x);tlUI()}if(sel>=0){sel=-1;pathUI()}}msUI();draw();otPaint();return}
+  if(a==='sel'){if(o.hide){o.hide=false;save()}MS.clear();msUI();if(isP){tsel=-1;tlUI();sel=k;pathUI()}else selTL(k);draw();otPaint();return}
+  if(a==='eye'){o.hide=!o.hide;if(o.hide){MS.delete(o);if(!isP&&k===tsel)tsel=-1;if(isP&&k===sel){sel=-1;pathUI()}}save();tlUI();msUI();draw();otPaint();return}
+  if(a==='lock'){o.lock=!o.lock;save();tlUI();draw();otPaint();return}
+  if(a==='del'){MS.delete(o);if(isP){paths().splice(k,1);if(sel===k)sel=-1;else if(sel>k)sel--;pathUI()}else{tls().splice(k,1);if(tsel===k)tsel=-1;else if(tsel>k)tsel--}save();tlUI();msUI();draw();otPaint();msg((isP?'경로':KNAME[o.k||'t']||'작도')+'을(를) 지웠어요');return}}
+$('otOn').innerHTML='<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h16M6 14h16M6 21h16"/><circle cx="3" cy="7" r=".6" fill="currentColor"/><circle cx="3" cy="14" r=".6" fill="currentColor"/><circle cx="3" cy="21" r=".6" fill="currentColor"/></svg>';
+$('otOn').onclick=e=>{e.stopPropagation();otOpen()};
 paintHid();
 document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
 /* (12/20 형: "크롬처럼 작업표시줄 아이콘 오른쪽 클릭 → 새 창") manifest shortcuts 「새 레이더 창」(./?nw=1). 앱이 열려 있으면 focus-existing이라 열린 창으로 들어옴 → 여기서 새 창을 띄움.
@@ -4908,7 +5000,7 @@ function mmCur(f){if(!(f||mmOn())||C.length<62)return null;const end=C[C.length-
   const k=S.inst+'|'+S.bar+'|'+cc[0].t+'|'+cc[cc.length-1].t+'|'+cc.length+'|'+bk;
   if(mmC.k!==k){let r=null;try{r=mmCalc(cc,BX)}catch(e){console.log('측정 움직임 계산 오류',e)}mmC={...mmC,k,r}}return mmC.r}
 // 지금 보여 줄 기준선: 진행 방향 하나 + 켜 둔 종류만
-function mmList(f){const R=f||(mmOn()&&!HIDE.i)?mmCur(f):null;if(!R||!R.length)return null;   // f: 이 칸은 꺼 뒀어도 계산기 숫자용으로 계산
+function mmList(f){const R=f||(mmOn()&&!HIDE.b)?mmCur(f):null;if(!R||!R.length)return null;   // f: 이 칸은 꺼 뒀어도 계산기 숫자용으로 계산
   const dir=!RP&&entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):R.reduce((a,z)=>!a||z.tB>a.tB?z:a,null).g,z=R.find(q=>q.g===dir);if(!z)return null;
   const lv=z.lv.filter(v=>S.pat['mm'+v.k]!=='0').sort((a,b)=>dir*(a.tg-b.tg));return lv.length?{...z,lv}:null}
 // 계산기: MM 기준선 켜기·종류 칩·기준선까지 몇 R (수수료는 설정을 꺼 둬도 실제 요율로)
@@ -4933,7 +5025,7 @@ function mmPaneTog(k){const P=mmPanes(),p=P.find(x=>x.k===k);if(!p)return;const 
   else{S.mmP=S.mmP||[];for(const x of P)if(S.mmP[x.k]==null)S.mmP[x.k]=x.on?1:0;S.mmP[k]=p.on?0:1;mmSet(k,!p.on)}
   mmAfter(was)}
 function drawMM(){const M=mmList();if(!PANE)mmPaint(M);
-  if(!M){if(mmOn()&&!HIDE.i){const t='MM 기준선 켜짐 · 지금은 살아 있는 큰 돌파 없음',pw=plotW();ctx.save();ctx.font='10.5px system-ui';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='#787b86';ctx.globalAlpha=.85;ctx.fillText(t,pw-8,PT()+4);ctx.restore()}return}
+  if(!M){if(mmOn()&&!HIDE.b){const t='MM 기준선 켜짐 · 지금은 살아 있는 큰 돌파 없음',pw=plotW();ctx.save();ctx.font='10.5px system-ui';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='#787b86';ctx.globalAlpha=.85;ctx.fillText(t,pw-8,PT()+4);ctx.restore()}return}
   const pw=plotW(),n=C.length-1,xr=Math.min(pw-2,idxToX(n)+barW*3),T0=PT(),B0=PB(),up=M.g>0,col=M.col,sfx=TFMS[S.bar]<TFMS['5m']?' · 5분':'',xs=Math.max(Math.min(idxToX(tToIdx(M.t0)),xr-24),xr-120);
   const G=[];for(const v of M.lv){const q=G[G.length-1];if(q&&Math.abs(v.tg-q[0].tg)<=MMP.merge*M.ra)q.push(v);else G.push([v])}   // 붙은 기준선은 이름표 하나로
   ctx.save();ctx.beginPath();ctx.rect(0,T0,pw-2,B0-T0);ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';let nT=0,nB=0;const PL=[];
