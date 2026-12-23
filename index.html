@@ -1063,7 +1063,7 @@ function draw(){
     if(HOVN&&HOVN.nm){ctx.save();ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';const tw=ctx.measureText(HOVN.nm).width+12;let tx=hov.x+14,ty=hov.y-20;if(tx+tw>pw-4)tx=hov.x-14-tw;if(tx<4)tx=Math.max(4,pw-4-tw);if(ty<PT()+2)ty=hov.y+20;   // 폰처럼 좁은 화면: 왼쪽으로 잘리지 않게
       ctx.fillStyle='#1e222dee';ctx.fillRect(tx,ty-10,tw,20);ctx.strokeStyle=HOVN.c;ctx.globalAlpha=.7;ctx.strokeRect(tx+.5,ty-9.5,tw-1,19);ctx.globalAlpha=1;ctx.fillStyle=HOVN.c;ctx.fillText(HOVN.nm,tx+6,ty+.5);ctx.restore()}
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
-    PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick&&!TMXB.some(b=>hov.y>=b.y0-2&&hov.y<=b.y1+2)){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
+    PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick&&!TMPY.some(b=>hov.y>=b[0]&&hov.y<=b[1])){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
       ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,rr_,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
       ctx.strokeStyle='#fff';ctx.lineWidth=xh?1.8:1.4;const pl=xh?6:4;ctx.beginPath();ctx.moveTo(px-pl,y);ctx.lineTo(px+pl,y);ctx.moveTo(px,y-pl);ctx.lineTo(px,y+pl);ctx.stroke();ctx.restore()}
     const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -3884,7 +3884,7 @@ const tmYs=()=>{const v=tmOn();return v?[v.stop,v.inv,...(v.gate||[]),v.wall]:[]
 /* (12/23 18:56 형) 거래 선은 다른 가로선과 겹쳐도 늘 드러나야 실수를 안 함 → 다른 선·띠보다 위에, 어두운 밑칠과 같은 색 빛을 깔고 그림. 말풍선·이름표 글자는 안 가림.
    이름은 선 위 맨 오른쪽: 진입 · 1차 손절 · 2차 손절 … · 관문 · 1차 무효화선 … · 첫 벽. 옮긴 구간은 점선, 지난 자리에도 작은 이름
    ✕ = 그 선 지우기. 거래 중에는 관문(넘기 전)·첫 벽만, 두 번 눌러야 지워짐. 손절·무효화선·진입은 거래 중에 ✕가 없음(「정리」로 끝냄) */
-var TMXB=[],tmXA=null;
+var TMXB=[],TMPY=[],tmXA=null;
 function tmNth(H,f){const a=[];for(const h of H||[])if(h[f]!=null&&(!a.length||a[a.length-1].p!==h[f]))a.push({p:h[f],t:h.t});return a}
 function tmItems(){if(HIDE.p)return[];const v=tmOn(),T=v&&!v.plan?v:null,L=[],iv0=plotW()<430?'무효화':'무효화선',nn=T&&T.nn||[1,v&&v.inv!=null?1:0];
   if(T){L.push({k:'s',p:T.stop,n:nn[0]+'차 손절',c:TMC.s},{k:'e',p:T.e,n:'진입',c:TMC.e})}
@@ -3906,7 +3906,7 @@ function tmXdo(k){if(PANE){hubSend({t:'tmX',k,inst:S.inst});return}
   tmSet(k,null);paint()}
 function drawTm(k){const v=tmOn(),pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pToY(p))+.5;
   if(!k){if(v&&v.gate){ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);ctx.clip();const[a,b]=yr(Math.max(...v.gate),Math.min(...v.gate));ctx.fillStyle='rgba(176,190,197,'+(v.br?.09:.17)+')';ctx.fillRect(0,a,pw,Math.max(1,b-a));ctx.restore()}return}
-  TMXB=[];const L0=tmItems();if(!L0.length)return;const T=v&&!v.plan?v:null,xs=T&&T.t0!=null?Math.max(-5,idxToX(tToIdx(T.t0))-barW/2):0;
+  TMXB=[];TMPY=[];const L0=tmItems();if(!L0.length)return;const T=v&&!v.plan?v:null,xs=T&&T.t0!=null?Math.max(-5,idxToX(tToIdx(T.t0))-barW/2):0;
   ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);for(const q of PATLB)ctx.rect(q.x0,q.y0,q.x1-q.x0,q.y1-q.y0);ctx.clip('evenodd');ctx.lineCap='butt';
   const ln=(P,col,w,dash,al,thin)=>{const go=()=>{ctx.beginPath();P.forEach((q,i)=>i%2?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()};
     ctx.setLineDash([]);ctx.globalAlpha=.75*al;ctx.strokeStyle='#0b0d11';ctx.lineWidth=w+3;go();if(!thin){ctx.globalAlpha=.24*al;ctx.strokeStyle=col;ctx.lineWidth=w+6;go()}ctx.strokeStyle=col;ctx.globalAlpha=al;ctx.lineWidth=w;ctx.setLineDash(dash);go()},
@@ -3937,8 +3937,9 @@ function drawTm(k){const v=tmOn(),pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pTo
   L.sort((a,b)=>a.y-b.y);const inV=cy!=null&&cy>=T0&&cy<=B0,upG=inV?L.filter(q=>q.y<=cy):[],dn=inV?L.filter(q=>q.y>cy):L;put(upG.reverse(),-1,inV?cy-9:B0);put(dn,1,inV?cy+21:T0);
   for(const[G,d]of[[upG,1],[dn,-1]]){const over=G.length?(d>0?T0+hh-G[G.length-1].z:G[G.length-1].z-(B0-hh)):0;if(over>0)for(const q of G)q.z+=d*over}
   const xw=tmXW(),mp=hov&&!g?hov:null;ctx.setLineDash([]);
-  for(const q of L){ctx.font='bold 12px system-ui';const ask=q.ask&&tmXA&&tmXA.k===q.k&&Date.now()<tmXA.until,nm=ask?q.n.replace(' ✓','')+' 지울까요?':q.n,w=Math.ceil(ctx.measureText(nm).width)+11+(q.x?xw:0),x0=pw-w,dk=q.c===TMC.v||q.c===TMC.g,fg=dk?'#111':'#fff';
-    if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x0-9,q.y);ctx.lineTo(x0,q.z);ctx.stroke()}
+  for(const pass of[0,1])for(const q of L){ctx.font='bold 12px system-ui';const ask=q.ask&&tmXA&&tmXA.k===q.k&&Date.now()<tmXA.until,nm=ask?q.n.replace(' ✓','')+' 지울까요?':q.n,w=Math.ceil(ctx.measureText(nm).width)+11+(q.x?xw:0),x0=pw-w,dk=q.c===TMC.v||q.c===TMC.g,fg=dk?'#111':'#fff';
+    if(!pass){if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x0-9,q.y);ctx.lineTo(x0,q.z);ctx.stroke()}continue}   // 이음선을 먼저 다 긋고 이름표를 그 위에
+    TMPY.push([q.z-hh-2,q.z+hh+2]);
     ctx.fillStyle='#0b0d11';ctx.fillRect(x0-1.5,q.z-hh-.5,w+AX+1.5,hh*2+1);ctx.fillStyle=q.c;ctx.fillRect(x0,q.z-hh+.5,w+AX,hh*2-1);ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(nm,x0+6,q.z+.5);
     ctx.font='bold 11px system-ui';ctx.fillText(tmF(q.p),pw+4,q.z+.5);
     if(q.x){const b={k:q.k,ask:q.ask,x0:pw-xw,x1:pw-1,y0:q.z-hh+.5,y1:q.z+hh-.5};TMXB.push(b);const on=ask||mp&&mp.x>=b.x0&&mp.x<=b.x1&&mp.y>=b.y0&&mp.y<=b.y1;
