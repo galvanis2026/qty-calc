@@ -957,7 +957,7 @@ const lite=(c,f)=>{const m=/^#([0-9a-f]{6})/i.exec(c);if(!m)return c;const n=par
 var DGM=null;function dgm(k){if(DGM){const n=performance.now();DGM.a.push([k,n-DGM.t]);DGM.t=n}}
 function draw(){
   if(window.__pHid)return;   // (12/20 형) 다른 칸을 크게 보는 동안 가려진 칸은 그리지 않음 — 시세·알림·십자선 받기는 그대로, 돌아오면 최신으로 다시 그림
-  try{tmTick()}catch(e){}   // (12/23) 거래 관리 선
+  try{tmTick();tmRoom()}catch(e){}   // (12/23) 거래 관리 선
   LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
   if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
@@ -1030,9 +1030,7 @@ function draw(){
   const r=calc();
   if(!HIDE.p){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
-  let tmS=false;try{tmS=tmSame();drawTm(0)}catch(e){}
-  if(!tmS){if(stop!=null)hline(stop,'#e5484d',[],fx(stop),active==='sl');
-  if(entry!=null)hline(entry,'#4c8dff',[],fx(entry),active==='en')}}
+  try{drawTm(0)}catch(e){}}
   dgm('축');if(!HIDE.d){drawPaths();drawTLs()}dgm('작도');
   try{drawAuto()}catch(e){}dgm('자동선');
   if(xh){const k=patNear(xh.x,xh.y);if(k||xhPat)patHov=k;xhPat=!!k}else if(xhPat){patHov=null;xhPat=false}   // 폰 십자선이 이름표 근처에 오면 안내문 펼침
@@ -1065,7 +1063,7 @@ function draw(){
     if(HOVN&&HOVN.nm){ctx.save();ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';const tw=ctx.measureText(HOVN.nm).width+12;let tx=hov.x+14,ty=hov.y-20;if(tx+tw>pw-4)tx=hov.x-14-tw;if(tx<4)tx=Math.max(4,pw-4-tw);if(ty<PT()+2)ty=hov.y+20;   // 폰처럼 좁은 화면: 왼쪽으로 잘리지 않게
       ctx.fillStyle='#1e222dee';ctx.fillRect(tx,ty-10,tw,20);ctx.strokeStyle=HOVN.c;ctx.globalAlpha=.7;ctx.strokeRect(tx+.5,ty-9.5,tw-1,19);ctx.globalAlpha=1;ctx.fillStyle=HOVN.c;ctx.fillText(HOVN.nm,tx+6,ty+.5);ctx.restore()}
     ctx.fillStyle='#363a45';ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText(paneLabel(hov.y),pw+4,y);
-    PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
+    PXP=null;if(hov.y>=PT()&&hov.y<=PB()&&(!g||g.type==='xh')&&!rpPick&&!TMXB.some(b=>hov.y>=b.y0-2&&hov.y<=b.y1+2)){const rr_=xh?12:8,px=pw-rr_-4;PXP={x:px,y,p:rt(yToP(hov.y)),r:rr_};   // (12/15) 트레이딩뷰처럼 십자선 오른쪽 끝 ⊕ → 알림·수평선·진입·손절. (12/16) 폰 십자선에도 — 조금 크게, 누르면 메뉴
       ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,y,rr_,0,7);ctx.fillStyle=Math.hypot(hov.x-px,hov.y-y)<=10?'#2962ff':'#2a2e39';ctx.fill();ctx.strokeStyle='#9598a1';ctx.lineWidth=1;ctx.stroke();
       ctx.strokeStyle='#fff';ctx.lineWidth=xh?1.8:1.4;const pl=xh?6:4;ctx.beginPath();ctx.moveTo(px-pl,y);ctx.lineTo(px+pl,y);ctx.moveTo(px,y-pl);ctx.lineTo(px,y+pl);ctx.stroke();ctx.restore()}
     const d=new Date(idxToT(i)),bmX=TFMS[S.bar]||3e5,tl=bmX>=26e8?`${d.getFullYear()}/${d.getMonth()+1}`:bmX>=864e5?`${String(d.getFullYear()).slice(2)}/${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -2517,6 +2515,7 @@ cv.addEventListener('pointerdown',e=>{
       if(!rpSel||onBox||(sx!=null&&Math.abs(e.offsetX-sx)<=28)){const fresh=!rpSel;if(fresh){const i=Math.max(0,Math.min(LI(),xToIdx(e.offsetX)));if(C[i])rpSel={t:C[i].t};rpPickTxt()}
         g={type:'rpline',x0:e.offsetX,y0:e.offsetY,moved:false,fresh};draw();return}}
     g=mkPan(e,{view:1,rp:1});draw();return}   // 누르는 순간 세로선이 보이게   // 리플레이 봉 고르기: 톡 = 그 봉부터(이름표·범례 위를 눌러도), 끌면 차트 이동
+  if(P.size===1&&!tlOn&&!pathOn&&!armed&&!rpPick){const b=tmxHit(e.offsetX,e.offsetY,isMouse(e)?1:9);if(b){g=mkPan(e,{view:1,tmx:b});return}}   // (12/23) 거래 선 ✕: 누르면 지움, 끌면 차트 이동
   const mkOk=P.size===1&&!tlOn&&!pathOn&&!armed&&e.offsetX<plotW()&&e.offsetY<H-BOT&&!(xh&&!isMouse(e));
   if(mkOk){const m=mkHit(e.offsetX,e.offsetY,isMouse(e)?2:8);if(m){const lh=legHit(e.offsetX,e.offsetY);if(!lh||lh.k==='pat'){g=mkPan(e,{view:1,mk:m});draw();return}}}   // (12/22) 알림 표시: 누르면 숨김, 끌면 차트 이동
   if(P.size===1&&!tlOn&&!pathOn){const lh=legHit(e.offsetX,e.offsetY);if(lh){g={type:'leg',h:lh,x0:e.offsetX,y0:e.offsetY,moved:false,a:lh.k==='pat'?LBA.get(lh.key)||null:null};return}}   // 지표 범례·창 단추
@@ -2574,7 +2573,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointerleave',()=>{if(patHov){patHov=null;draw()}if(legHov||paneHov){legHov=null;paneHov=null;draw()}});
 cv.addEventListener('pointermove',e=>{
   if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};splitCross(C.length&&e.offsetX<plotW()&&e.offsetY<H-BOT?idxToT(xToIdx(e.offsetX)):null,e.offsetY>=PT()&&e.offsetY<=PB()?yToP(e.offsetY):null);cv.style.cursor=e.offsetX>plotW()&&(e.offsetY>=PT()&&e.offsetY<=PB()||axPane(e.offsetY))?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&(lh.b||lh.k==='pat'))cv.style.cursor='pointer';const nh=lh&&lh.k==='pat'?lh.key:null;if(nh!==patHov){patHov=nh;draw()}const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
-  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default';if(mkHit(e.offsetX,e.offsetY,2)||!h&&mkHit(e.offsetX,e.offsetY,4,1))cv.style.cursor='pointer'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
+  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default';if(mkHit(e.offsetX,e.offsetY,2)||!h&&mkHit(e.offsetX,e.offsetY,4,1)||tmxHit(e.offsetX,e.offsetY,1))cv.style.cursor='pointer'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(inPn(bCur.pn,()=>bAt(e.offsetX,e.offsetY)));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
@@ -2629,6 +2628,7 @@ function up(e){
   if(g.rp&&!g.moved&&!isMouse(e)){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0)));g=null;if(C[i]&&e.type!=='pointercancel'){rpSel={t:C[i].t};rpPickTxt()}draw();return}   // 폰: 선에서 먼 곳을 톡 = 선을 거기로
   if(g.rp&&!g.moved){const i=Math.max(0,Math.min(LI(),xToIdx(g.x0))),t=C[i]&&C[i].t,gx=idxToX(i);g=null;if(t&&e.type!=='pointercancel'){rpMark={t,until:Date.now()+2200};for(const d of[300,1200,1800,2300])setTimeout(()=>draw(),d);rpSeek(t+(BMS[S.bar]||3e5),gx)}else draw();return}   // (12/16) 고른 봉을 2초 동안 표시 — 폰에서 눌렸는지 알 수 있게
   if(g.type==='psep'){g=null;save();draw();return}
+  if(g.tmx&&!g.moved){const b=g.tmx;g=null;if(e.type!=='pointercancel')tmxAct(b);else draw();return}
   if(g.mk&&!g.moved){const m=g.mk;g=null;if(e.type!=='pointercancel')mkHide(m);else draw();return}
   if(!g.moved&&!g.rp&&!armed&&!pathOn&&!tlOn&&e.type!=='pointercancel'&&(g.type==='pan'||g.type==='xh')){   // 톡 = VWAP·EMA 선 고르기, 빈 곳 = 해제 (폰 십자선은 전처럼 켜지고 꺼짐)
     const wide=g.selK!=null;lnSel=lnHit(g.x0,g.y0,isMouse(e)?5:wide?7:12);if(lnSel&&wide)g.selK=null}   // 넓은 작도 위라도 선을 누르면 선이 먼저
@@ -3042,6 +3042,7 @@ window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.sp
     calcK=JSON.stringify([entry,stop,armed,calcOpen,S.inst]);draw();$('hint').textContent=!calcOpen?'':armTxt()}
   else if(m.t==='calcIn'&&!PANE){if(m.inst!==S.inst)return;entry=m.entry;stop=m.stop;armed=m.armed;paint()}
   else if(m.t==='tm'&&PANE){tmV=m.v;draw()}
+  else if(m.t==='tmX'&&!PANE){if(m.inst===S.inst)tmXdo(m.k)}
   else if(m.t==='tmTap'&&!PANE){if(m.inst===S.inst)tmTap(m.k,m.p)}
   else if(m.t==='act'&&!PANE){$('splitMenu').hidden=true;$('lyM').hidden=true;$('indMenu').hidden=true;actSet(from)}
   else if(m.t==='calcSet'&&!PANE){if(m.inst!==S.inst){msg('첫 칸과 종목이 달라서 계산기에 못 넣어요');return}calcPrice(m.kind,m.p)}
@@ -3839,7 +3840,7 @@ function tmMine(T,fee){const g=T.g,e=g*T.e,R=e-g*T.s0,h=(T.ev||[]).find(x=>x.k==
    S.tm[종목] = 진행 중인 거래(다른 창·새로고침에도 남음, 기기 연동은 안 함), S.tmPl[종목] = 들어가기 전에 고른 선, S.tmLog = 끝난 거래(최근 200개, 이 기기에만) */
 var tmGapAt=0,tmV=null,tmKey='',tmSent='',tmCC={k:'',r:null},tmBS='',tmPS='',tmUn=null,tmHalfAt=0;
 if(!PANE){S.tm=S.tm||{};S.tmPl=S.tmPl||{};S.tmLog=S.tmLog||[]}
-const TMC={s:'#e5484d',v:'#ff9800',e:'#4c8dff',g:'#90a4ae',w:'#22b573'};
+const TMC={s:'#e5484d',v:'#ff9800',e:'#4c8dff',g:'#eceff1',w:'#22b573'};
 const tmT=()=>!PANE&&S.tm&&S.tm[S.inst]||null,tmTk=()=>Math.max(1,+S.tick||0)*spec.tick,tmHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())},tmF=p=>comma(fx(rt(p))),tmRo=p=>{const t=tmF(p);return t+('036'.includes(t[t.length-1])?'으로':'로')};   // 45,815로 · 45,941.6으로
 const tmNeed=()=>{try{return!PANE&&S.bar!=='5m'&&(tmT()||calcOpen&&entry!=null&&stop!=null)?['5m']:[]}catch(e){return[]}};
 function tmA(){if(RP)return null;if(S.bar==='5m')return cOk===cKey()&&C.length>30?C.slice(-1000):null;const A=HT['5m'];return htKey===S.inst&&A&&A.length>30?A:null}
@@ -3869,42 +3870,79 @@ function tmWalls(c,g,e,gate){const z0=c.Z[0],from=gate?(g>0?Math.max(...gate):Ma
 function tmTick(){
   if(PANE||!specOk())return;if(tmV&&tmV.err==='gap'&&!RP&&Date.now()-tmGapAt>15000){tmGapAt=Date.now();if(S.bar==='5m')loadCandles(true).then(paint).catch(()=>{});else delete HT['5m']}   // 빈 봉이 있으면 통째로 다시 받음
   const T=tmT(),p=T?null:tmPl(),A=T?tmA():null,n=A?A.length-1:0,a=A?A[n-1]:null,b=A?A[n]:null,late=!!(b&&Date.now()>b.t+3e5+2e4);
-  const k=JSON.stringify([S.inst,!!RP,T?[T.id,T.rev,A?[A.length,A[0].t,A[n-2]&&[A[n-2].h,A[n-2].l,A[n-2].c]]:0,a&&[a.t,a.h,a.l,a.c],b&&[b.t,b.h,b.l],late,tmTk()]:calcOpen&&p?[entry,stop,p]:0]);if(k===tmKey)return;tmKey=k;
+  const k=JSON.stringify([S.inst,!!RP,T?[T.id,T.rev,A?[A.length,A[0].t,A[n-2]&&[A[n-2].h,A[n-2].l,A[n-2].c]]:0,a&&[a.t,a.h,a.l,a.c],b&&[b.t,b.h,b.l],late,tmTk()]:p?[entry,stop,p]:0]);if(k===tmKey)return;tmKey=k;
   let v=null;
   if(T){if(RP)v={err:'rp'};else if(!A)v={err:'load'};else{try{v=tmRun(A,T,tmTk(),spec.tick)}catch(e){console.log('거래 관리 계산 오류',e);v={err:'bug'}}}
-    if(v.err)v={err:v.err,t:v.t,g:T.g,e:T.e,s0:T.s0,stop:T.ls!=null?T.ls:T.s0,inv:T.li!=null?T.li:T.inv??null,gate:T.gate||null,wall:T.wall??null,hist:null,mk:[],t0:T.bt,st:T.lst||1,wr:null};
-    else{if(T.ls!==v.stop||T.li!==v.inv||T.lst!==v.st){T.ls=v.stop;T.li=v.inv;T.lst=v.st;setTimeout(save,0)}v.late=late}}   // 마지막 선을 적어 둠 — 시세를 받는 중에도 그 선을 보여 줌
-  else if(calcOpen&&p&&!RP&&(p.gate||p.inv!=null||p.wall!=null))v={plan:1,g:p.g,e:entry,s0:stop,stop,inv:p.one?null:p.inv??null,gate:p.gate||null,wall:p.wall??null,hist:null,mk:[],t0:null};
+    if(v.err)v={err:v.err,t:v.t,g:T.g,e:T.e,s0:T.s0,stop:T.ls!=null?T.ls:T.s0,inv:T.li!=null?T.li:T.inv??null,gate:T.gate||null,wall:T.wall??null,hist:null,mk:[],t0:T.bt,st:T.lst||1,wr:null,nn:T.lnn||null};
+    else{v.nn=[tmNth(v.hist,'s').length||1,tmNth(v.hist,'v').length];if(T.ls!==v.stop||T.li!==v.inv||T.lst!==v.st||!T.lnn){T.lnn=v.nn;T.ls=v.stop;T.li=v.inv;T.lst=v.st;setTimeout(save,0)}v.late=late}}   // 마지막 선을 적어 둠 — 시세를 받는 중에도 그 선을 보여 줌
+  else if(p&&!RP&&(p.gate||p.inv!=null||p.wall!=null))v={plan:1,g:p.g,e:entry,s0:stop,stop,inv:p.one?null:p.inv??null,gate:p.gate||null,wall:p.wall??null,hist:null,mk:[],t0:null};
   if(v)v.inst=S.inst;if(RP&&v)v.hide=1;tmV=v;tmBar();
   const s=JSON.stringify(v);if(s!==tmSent){tmSent=s;if(splitOn())hubSend({t:'tm',v:v&&v.hide?null:v})}}
 const tmOn=()=>tmV&&!tmV.hide&&tmV.inst===S.inst&&!HIDE.p?tmV:null;
 // 가격 축 자동 맞춤에 넣을 값
 const tmYs=()=>{const v=tmOn();return v?[v.stop,v.inv,...(v.gate||[]),v.wall]:[]};
-function drawTm(k){const v=tmOn();if(!v)return;const pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pToY(p))+.5,al=v.plan?.6:1;
-  const xs=v.t0!=null?Math.max(-5,idxToX(tToIdx(v.t0))-barW/2):0;
-  if(!k){ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);ctx.clip();ctx.globalAlpha=al;
-    if(v.gate){const[a,b]=yr(Math.max(...v.gate),Math.min(...v.gate)),h=Math.max(1,b-a);ctx.fillStyle='rgba(144,164,174,'+(v.br?.1:.2)+')';ctx.fillRect(0,a,pw,h);ctx.strokeStyle=TMC.g;ctx.lineWidth=1;ctx.setLineDash([]);ctx.globalAlpha=al*(v.br?.45:.9);ctx.beginPath();for(const q of h>3?[a,b]:[a]){const yy=Math.round(q)+.5;ctx.moveTo(0,yy);ctx.lineTo(pw,yy)}ctx.stroke();ctx.globalAlpha=al}
-    if(v.wall!=null){ctx.strokeStyle=TMC.w;ctx.lineWidth=1.6;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(xs,y(v.wall));ctx.lineTo(pw,y(v.wall));ctx.stroke()}
-    if(!v.plan){ctx.strokeStyle=TMC.e;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(xs,y(v.e));ctx.lineTo(pw,y(v.e));ctx.stroke()}
-    const step=(f,now,col,dash,w)=>{if(now==null)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();const Hs=(v.hist||[{t:v.t0,s:v.stop,v:v.inv}]).filter(h=>h[f]!=null);let px=null;   // 계단: 언제 어디로 옮겼는지 그대로
-      Hs.forEach((h,i)=>{const x=h.t==null?0:Math.max(-5,idxToX(tToIdx(h.t))-barW/2),yy=y(h[f]);if(i&&yy===px)return;if(px==null)ctx.moveTo(x,yy);else{ctx.lineTo(x,px);ctx.lineTo(x,yy)}px=yy});if(px!=null)ctx.lineTo(pw,px);ctx.stroke()};
-    if(!v.plan)step('s',v.stop,TMC.s,[],2);step('v',v.inv,TMC.v,[7,4],2);ctx.restore();return}
+/* (12/23 18:56 형) 거래 선은 다른 가로선과 겹쳐도 늘 드러나야 실수를 안 함 → 다른 선·띠보다 위에, 어두운 밑칠과 같은 색 빛을 깔고 그림. 말풍선·이름표 글자는 안 가림.
+   이름은 선 위 맨 오른쪽: 진입 · 1차 손절 · 2차 손절 … · 관문 · 1차 무효화선 … · 첫 벽. 옮긴 구간은 점선, 지난 자리에도 작은 이름
+   ✕ = 그 선 지우기. 거래 중에는 관문(넘기 전)·첫 벽만, 두 번 눌러야 지워짐. 손절·무효화선·진입은 거래 중에 ✕가 없음(「정리」로 끝냄) */
+var TMXB=[],tmXA=null;
+function tmNth(H,f){const a=[];for(const h of H||[])if(h[f]!=null&&(!a.length||a[a.length-1].p!==h[f]))a.push({p:h[f],t:h.t});return a}
+function tmItems(){if(HIDE.p)return[];const v=tmOn(),T=v&&!v.plan?v:null,L=[],iv0=plotW()<430?'무효화':'무효화선',nn=T&&T.nn||[1,v&&v.inv!=null?1:0];
+  if(T){L.push({k:'s',p:T.stop,n:nn[0]+'차 손절',c:TMC.s},{k:'e',p:T.e,n:'진입',c:TMC.e})}
+  if(!T||!tmSame()){if(entry!=null)L.push({k:'en',p:entry,n:T?'새 진입':'진입',c:TMC.e,x:1,bold:active==='en'});if(stop!=null)L.push({k:'sl',p:stop,n:T?'새 손절':'1차 손절',c:TMC.s,x:1,bold:active==='sl'})}
+  if(v){if(v.inv!=null)L.push({k:'inv',p:v.inv,n:Math.max(1,nn[1])+'차 '+iv0,c:TMC.v,x:v.plan});
+    if(v.gate){const a=Math.min(...v.gate),b=Math.max(...v.gate),z=v.br?(v.g>0?a:b):v.g>0?b:a;if(!(v.br&&v.inv===z))L.push({k:'gate',p:z,n:v.br?'관문 ✓':'관문',c:TMC.g,x:v.plan||!v.br,ask:!v.plan})}
+    if(v.wall!=null)L.push({k:'wall',p:v.wall,n:v.wt?'첫 벽 ✓':'첫 벽',c:TMC.w,x:1,ask:!v.plan})}
+  return L}
+const tmXW=()=>COARSE?22:17;
+// 이름표가 최근 봉을 가리지 않게: 거래 선이 생기면 이름표 너비만큼 오른쪽을 비움. 직접 끌어 놓은 자리는 안 건드리고, 선이 없어지면 원래대로
+var tmOffK='',tmOffV=null;
+function tmRoom(){if(g||RP&&!tmV||!C.length)return;const L=tmItems(),k=S.inst+S.bar+L.map(q=>q.k).join();if(!L.length){if(tmOffV!=null&&off===tmOffV)off=-3;tmOffV=null;tmOffK='';return}
+  ctx.font='bold 12px system-ui';let w=0;for(const q of L)w=Math.max(w,ctx.measureText(q.n).width+11+(q.x?tmXW():0));const t=-Math.min(Math.ceil((w+8)/barW),Math.floor(plotW()*.45/barW));
+  if(off===tmOffV||off===-3||k!==tmOffK&&off<0&&off>t){if(t<-3){off=t;tmOffV=t}else{off=-3;tmOffV=null}}tmOffK=k}
+function tmxHit(x,y,pad){let o=null;for(const b of TMXB){if(x<b.x0-pad||x>b.x1+Math.min(pad,4)||y<b.y0-pad||y>b.y1+pad)continue;const d=Math.abs(y-(b.y0+b.y1)/2);if(!o||d<o.d)o={d,b}}return o&&o.b}
+function tmxAct(b){if(b.ask&&!(tmXA&&tmXA.k===b.k&&Date.now()<tmXA.until)){tmXA={k:b.k,until:Date.now()+3500};setTimeout(()=>draw(),3600);draw();return}tmXA=null;tmXdo(b.k)}
+function tmXdo(k){if(PANE){hubSend({t:'tmX',k,inst:S.inst});return}
+  if(k==='en'||k==='sl'){if(k==='en')entry=null;else stop=null;armed=null;if(entry==null&&stop==null)$('clear').onclick();else paint();return}
+  tmSet(k,null);paint()}
+function drawTm(k){const v=tmOn(),pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pToY(p))+.5;
+  if(!k){if(v&&v.gate){ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);ctx.clip();const[a,b]=yr(Math.max(...v.gate),Math.min(...v.gate));ctx.fillStyle='rgba(176,190,197,'+(v.br?.09:.17)+')';ctx.fillRect(0,a,pw,Math.max(1,b-a));ctx.restore()}return}
+  TMXB=[];const L0=tmItems();if(!L0.length)return;const T=v&&!v.plan?v:null,xs=T&&T.t0!=null?Math.max(-5,idxToX(tToIdx(T.t0))-barW/2):0;
+  ctx.save();ctx.beginPath();ctx.rect(0,T0,pw,B0-T0);for(const q of PATLB)ctx.rect(q.x0,q.y0,q.x1-q.x0,q.y1-q.y0);ctx.clip('evenodd');ctx.lineCap='butt';
+  const ln=(P,col,w,dash,al,thin)=>{const go=()=>{ctx.beginPath();P.forEach((q,i)=>i%2?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()};
+    ctx.setLineDash([]);ctx.globalAlpha=.75*al;ctx.strokeStyle='#0b0d11';ctx.lineWidth=w+3;go();if(!thin){ctx.globalAlpha=.24*al;ctx.strokeStyle=col;ctx.lineWidth=w+6;go()}ctx.strokeStyle=col;ctx.globalAlpha=al;ctx.lineWidth=w;ctx.setLineDash(dash);go()},
+    flat=(p,x0,col,w,dash,thin)=>ln([[x0,y(p)],[pw,y(p)]],col,w,dash,1,thin);
+  if(v&&v.gate){const[a,b]=yr(Math.max(...v.gate),Math.min(...v.gate));for(const q of b-a>3?[a,b]:[a])ln([[0,Math.round(q)+.5],[pw,Math.round(q)+.5]],TMC.g,1.2,[],v.br?.45:.95,1)}
+  if(v&&v.wall!=null)flat(v.wall,xs,TMC.w,1.8,[2,4],1);
+  if(T)flat(T.e,xs,TMC.e,1.4,[]);
+  // 계단: 가로는 실선(무효화선은 긴 점선), 다음 자리로 옮긴 세로 구간은 동그란 점선
+  const step=(f,now,col,w,dash,nm)=>{if(now==null)return;const H=tmNth(v.hist,f);if(!H.length)H.push({p:now,t:T?T.t0:null});const X=H.map(h=>h.t==null?0:Math.max(-5,idxToX(tToIdx(h.t))-barW/2)),up=iv(v.g<0);
+    H.forEach((h,i)=>{const x0=X[i],x1=i+1<H.length?X[i+1]:pw,yy=y(h.p),last=i===H.length-1;if(x1>x0)ln([[x0,yy],[x1,yy]],col,w,dash,last?1:.8);
+      if(!last){const y1=y(H[i+1].p),n=Math.max(1,Math.floor(Math.abs(y1-yy)/6));ctx.globalAlpha=.95;ctx.fillStyle=col;for(let j=1;j<n;j++){ctx.beginPath();ctx.arc(x1,yy+(y1-yy)*j/n,1.7,0,6.2832);ctx.fill()}
+        ctx.font='bold 10px system-ui';let t=(i+1)+'차 '+nm,tw=ctx.measureText(t).width,xx=null,ty=yy;   // 첫 자리는 선 왼쪽 빈 곳, 그다음은 선 바로 밑(숏은 위)
+        if(!i&&x0-tw-5>2)xx=x0-tw-5;else{if(x1-x0<tw+6){t=(i+1)+'차';tw=ctx.measureText(t).width}if(x1-Math.max(3,x0+3)>=tw+2){xx=Math.max(3,x0+3);ty=yy+(up?-9:9)}}
+        if(xx!=null){ctx.globalAlpha=1;ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.setLineDash([]);ctx.strokeStyle='#0b0d11';ctx.strokeText(t,xx,ty);ctx.fillStyle=col;ctx.fillText(t,xx,ty)}}})};
+  if(v)step('v',v.inv,TMC.v,2,[8,4],'무효화');if(T)step('s',T.stop,TMC.s,2.2,[],'손절');
+  for(const q of L0)if(q.k==='en'||q.k==='sl')flat(q.p,0,q.c,q.bold?2.4:1.7,[]);
+  ctx.restore();
   ctx.save();ctx.textBaseline='middle';ctx.textAlign='center';
-  if(!v.plan&&(TFMS[S.bar]||0)<=3e5&&v.mk.length){ctx.font='bold 10px system-ui';const u=v.g>0,N={br:'관문 돌파',ft:'후속 봉',half:'절반 익절',nh:u?'강한 신고점':'강한 신저점',wk:u?'꼬리만 신고점':'꼬리만 신저점',one:'강한 '+(u?'음봉':'양봉'),two:'강한 '+(u?'음봉':'양봉')+' 2개',inv:'무효화 마감',hit:'손절 닿음'},G=new Map();
+  if(v&&!v.plan&&(TFMS[S.bar]||0)<=3e5&&v.mk.length){ctx.font='bold 10px system-ui';const u=v.g>0,N={br:'관문 돌파',ft:'후속 봉',half:'절반 익절',nh:u?'강한 신고점':'강한 신저점',wk:u?'꼬리만 신고점':'꼬리만 신저점',one:'강한 '+(u?'음봉':'양봉'),two:'강한 '+(u?'음봉':'양봉')+' 2개',inv:'무효화 마감',hit:'손절 닿음'},G=new Map();
     for(const m of v.mk){const a=['one','two','inv','hit'].includes(m.k)===u?-1:1,q=m.t+'|'+a;G.set(q,{t:m.t,a,n:[...(G.has(q)?G.get(q).n:[]),N[m.k]],bad:['one','two','inv','hit'].includes(m.k)})}   // a: 1 = 봉 위, -1 = 봉 아래
     const used=PATLB.map(q=>({x:(q.x0+q.x1)/2,y:(q.y0+q.y1)/2,w:q.x1-q.x0}));let lw=0;for(const m of v.mk)if(m.k==='wk')lw=m.t;for(const m of G.values()){if(m.t!==lw&&m.n.every(q=>q===N.wk))continue;   // 꼬리 신고점은 마지막 것만
       let i=tToIdx(m.t);if(!C[i])continue;let kb=C[i];const x=idxToX(i);if(x<0||x>pw)continue;const tx=m.n.join('·'),w=ctx.measureText(tx).width+8,upp=iv(m.a>0),y0=upp?barT(kb):barB(kb);let yy=y0+(upp?-26:26);
       const bx=Math.max(2,Math.min(pw-w-60,x-w/2)),cx=bx+w/2;for(let q=0;q<12;q++){const o=used.find(r=>Math.abs(r.x-cx)<(r.w+w)/2+3&&Math.abs(r.y-yy)<17);if(!o)break;yy+=upp?-9:9}yy=Math.max(T0+9,Math.min(B0-9,yy));if(used.some(r=>Math.abs(r.x-cx)<(r.w+w)/2&&Math.abs(r.y-yy)<14))continue;used.push({x:cx,y:yy,w});
       const col=m.bad?'#ff8a80':'#cfd8dc';ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,y0+(upp?-3:3));ctx.lineTo(Math.max(bx+4,Math.min(bx+w-4,x)),yy+(upp?8:-8));ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#0f1318e8';rr(bx,yy-8,w,16,4);ctx.fill();ctx.fillStyle=col;ctx.fillText(tx,bx+w/2,yy+.5)}}
-  // 오른쪽 축 이름표: 이름 + 가격, 서로·현재가와 겹치면 비킴
-  const L=[];const add=(p,n,c)=>{if(p==null)return;const yy=pToY(p);if(yy<T0||yy>B0)return;L.push({p,n,c,y:yy})};
-  if(!v.plan){add(v.stop,'손절',TMC.s);add(v.e,'진입',TMC.e)}add(v.inv,'무효화',TMC.v);if(v.gate){const a=Math.min(...v.gate),b=Math.max(...v.gate),z=v.g>0?a:b;add(v.br&&v.inv===z?null:(v.br?z:v.g>0?b:a),v.br?'관문 ✓':'관문',TMC.g)}add(v.wall,'첫 벽',TMC.w);
-  const hh=8.5,FX=v.plan?[entry,stop].filter(p=>p!=null).map(p=>[pToY(p)-9,pToY(p)+9]):[];let cy=null;{const kk=C[LI()];if(kk)cy=pToY(kk.c||last)}   // 현재가 칸은 그대로 두고 위 것은 위로, 아래 것은 아래로 — 가격 순서가 안 바뀌게
-  const put=(G,dir,from)=>{let e=from;for(const q of G){let z=dir>0?Math.max(q.y,e+hh):Math.min(q.y,e-hh);for(let k=0;k<4;k++){const o=FX.find(f=>z+hh>f[0]&&z-hh<f[1]);if(!o)break;z=dir>0?o[1]+hh:o[0]-hh}q.z=z;e=z+dir*hh}return e};
-  L.sort((a,b)=>a.y-b.y);const inV=cy!=null&&cy>=T0&&cy<=B0,up=inV?L.filter(q=>q.y<=cy):[],dn=inV?L.filter(q=>q.y>cy):L;put(up.reverse(),-1,inV?cy-9:B0);put(dn,1,inV?cy+21:T0);
-  for(const[G,d]of[[up,1],[dn,-1]]){const over=G.length?(d>0?T0+hh-G[G.length-1].z:G[G.length-1].z-(B0-hh)):0;if(over>0)for(const q of G)q.z+=d*over}
-  ctx.font='bold 11px system-ui';for(const q of L){const w=ctx.measureText(q.n).width+10;if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(pw-w-8,q.y);ctx.lineTo(pw-w,q.z);ctx.stroke()}
-    ctx.fillStyle=q.c;ctx.fillRect(pw-w,q.z-hh,w+AX,hh*2);ctx.fillStyle=q.c===TMC.v||q.c===TMC.g?'#111':'#fff';ctx.textAlign='left';ctx.fillText(q.n,pw-w+5,q.z+.5);ctx.fillText(tmF(q.p),pw+4,q.z+.5)}
+  // 이름표: 선 위 맨 오른쪽에 이름(+✕), 축에 가격. 서로·현재가와 겹치면 비키고 사선으로 이음
+  const L=L0.map(q=>({...q,y:pToY(q.p)})).filter(q=>q.y>=T0&&q.y<=B0),hh=9.5;let cy=null;{const kk=C[LI()];if(kk)cy=pToY(kk.c||last)}   // 현재가 칸은 그대로 두고 위 것은 위로, 아래 것은 아래로 — 가격 순서가 안 바뀌게
+  const put=(G,dir,from)=>{let e=from;for(const q of G){q.z=dir>0?Math.max(q.y,e+hh):Math.min(q.y,e-hh);e=q.z+dir*hh}};
+  L.sort((a,b)=>a.y-b.y);const inV=cy!=null&&cy>=T0&&cy<=B0,upG=inV?L.filter(q=>q.y<=cy):[],dn=inV?L.filter(q=>q.y>cy):L;put(upG.reverse(),-1,inV?cy-9:B0);put(dn,1,inV?cy+21:T0);
+  for(const[G,d]of[[upG,1],[dn,-1]]){const over=G.length?(d>0?T0+hh-G[G.length-1].z:G[G.length-1].z-(B0-hh)):0;if(over>0)for(const q of G)q.z+=d*over}
+  const xw=tmXW(),mp=hov&&!g?hov:null;ctx.setLineDash([]);
+  for(const q of L){ctx.font='bold 12px system-ui';const ask=q.ask&&tmXA&&tmXA.k===q.k&&Date.now()<tmXA.until,nm=ask?q.n.replace(' ✓','')+' 지울까요?':q.n,w=Math.ceil(ctx.measureText(nm).width)+11+(q.x?xw:0),x0=pw-w,dk=q.c===TMC.v||q.c===TMC.g,fg=dk?'#111':'#fff';
+    if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x0-9,q.y);ctx.lineTo(x0,q.z);ctx.stroke()}
+    ctx.fillStyle='#0b0d11';ctx.fillRect(x0-1.5,q.z-hh-.5,w+AX+1.5,hh*2+1);ctx.fillStyle=q.c;ctx.fillRect(x0,q.z-hh+.5,w+AX,hh*2-1);ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(nm,x0+6,q.z+.5);
+    ctx.font='bold 11px system-ui';ctx.fillText(tmF(q.p),pw+4,q.z+.5);
+    if(q.x){const b={k:q.k,ask:q.ask,x0:pw-xw,x1:pw-1,y0:q.z-hh+.5,y1:q.z+hh-.5};TMXB.push(b);const on=ask||mp&&mp.x>=b.x0&&mp.x<=b.x1&&mp.y>=b.y0&&mp.y<=b.y1;
+      ctx.fillStyle=on?'#fff':dk?'rgba(0,0,0,.16)':'rgba(0,0,0,.25)';ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.strokeStyle=on?'#d32f2f':fg;ctx.lineWidth=1.8;const cx=(b.x0+b.x1)/2,m=3.6;ctx.beginPath();ctx.moveTo(cx-m,q.z-m);ctx.lineTo(cx+m,q.z+m);ctx.moveTo(cx+m,q.z-m);ctx.lineTo(cx-m,q.z+m);ctx.stroke()}}
   ctx.restore();ctx.textAlign='left';ctx.textBaseline='middle'}
 // 지금 할 것 한 줄: 정리 > 손절 옮기기 > 첫 벽 > 없음
 function tmDo(v,T){const u=v.g>0,cb=u?'음봉':'양봉',ex=u?'저점':'고점',bl=u?'아래':'위',tp=u?'신고점':'신저점',a=v.act;
