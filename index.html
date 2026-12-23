@@ -1048,7 +1048,7 @@ function draw(){
   if(!HIDE.d)try{drawPaneTLs()}catch(e){DPN=null;console.log('지표 창 작도 그리기 오류',e)}
   try{msDraw()}catch(e){console.log('여러 작도 고르기 그리기 오류',e)}
   if(window._mark)axisMarks(window._mark);
-  {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}
+  {const c0=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);let li=c0&&c0.x<pw&&!(c0===hov&&(INAME[legHov]||BRK[legHov]))?xToIdx(c0.x):LI();li=Math.max(0,Math.min(LI(),li));drawPanes(li)}   // 범례에 마우스가 있을 땐 마지막 봉 값 — 봉마다 글자 길이가 바뀌면 눈·설정 단추가 옆으로 달아나서 못 누름
   // 십자선 (PC 마우스 / 폰 톡)
   const cp=xh&&(!g||g.type==='xh')?xh:(hov&&!g?hov:null);if(!cp)PXP=null;
   if(xh&&cp===xh&&cp.x<pw&&cp.y<H-BOT){splitCross(idxToT(xToIdx(cp.x)),cp.y>=PT()&&cp.y<=PB()?yToP(cp.y):null);xhSync=1}else if(xhSync&&!xh){xhSync=0;splitCross(null)}
@@ -1360,7 +1360,11 @@ const nwI=(i,n)=>i>=nwL()-(n||NWP.n),nwP=(...ps)=>{const x=nwPx(),d=NWP.d*nwRa()
 // 값 목록 [{v,o}] → 지금 가격 위·아래로 가까운 k개씩(붙은 것은 하나로) 남긴 o의 Set
 function nwNear(A,k){const x=nwPx(),j=NWP.j*nwRa(),K=new Set();for(const sd of[1,-1]){let n=0,pv=null;for(const q of A.filter(q=>sd>0?q.v>=x:q.v<x).sort((a,b)=>(a.v-b.v)*sd)){if(pv==null||Math.abs(q.v-pv)>j){if(++n>k)break;pv=q.v}K.add(q.o)}}return K}
 const MS=new Set();   // (12/22) 여러 개 고른 작도 — 아래 '작도 관리'
-const HIDE={d:false,b:false,i:false,p:false},hidK=k=>(BRK[k]?HIDE.b:HIDE.i)||!!S.hid[k]||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임) · (12/22 형) 인디케이터를 브룩스(b)와 보조(i: VWAP·EMA·거래량·RSI·MACD·흐름)로 나눔
+/* (12/24 형: "한 번에 숨기고 나서 왼쪽 위에서 돌파갭 눈을 누르면 그것만 보고 싶다") 눈 단추로 묶음(브룩스 b·보조 i)을 숨긴 동안 지표 하나의 눈을 누르면 HX에 넣어 그것만 보임.
+   전에는 묶음이 숨겨진 채 S.hid만 뒤집혀서 화면은 그대로이고, 다 보이기로 돌아가면 오히려 그 지표가 빠졌음. HX는 저장 안 함 — 묶음을 다시 보이면 비움(paintHid) */
+const HX=new Set(),hidG=k=>BRK[k]?HIDE.b:HIDE.i,vis1=k=>hidG(k)?HX.has(k):!S.hid[k];
+function visSet(k,v){if(hidG(k)){if(v){HX.add(k);S.hid[k]=false}else HX.delete(k)}else S.hid[k]=!v}
+const HIDE={d:false,b:false,i:false,p:false},hidK=k=>!vis1(k)||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임) · (12/22 형) 인디케이터를 브룩스(b)와 보조(i: VWAP·EMA·거래량·RSI·MACD·흐름)로 나눔
 const INAME={vol:'거래량',vwap:'VWAP',ema:'Multi EMA',rsi:'RSI',macd:'MACD',pf:'포지션 흐름',dc:'델타·CVD'},IFLAG={vol:'iVol',vwap:'iVwap',ema:'iEma',rsi:'iRsi',macd:'iMacd',pf:'iPf',dc:'iDc'},P2I={v:'vol',rsi:'rsi',macd:'macd',pf:'pf',dc:'dc'};
 function icon(kind,x,y,on){   // 18x18 단추 안 아이콘
   ctx.save();ctx.strokeStyle=on===false?'#5d606b':'#d1d4dc';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';const cx=x+9,cy=y+9;ctx.beginPath();
@@ -1408,7 +1412,7 @@ function legAct(h){
     else if(h.pb==='max'){S.lay.max=S.lay.max===h.pk?null:h.pk}
     save();draw();return}
   if(h.b==='more'){openIv(k);return}
-  if(h.b==='eye'){S.hid[k]=!S.hid[k];save();draw();if(!S.hid[k]&&!HIDE.i&&ivOff(k))msg(`${INAME[k]||BRK[k]}은(는) 인터벌 가시성이 '${ivTxt(k)}'라 ${TFL[S.bar]||S.bar}봉에서는 안 보여요 — ⋯ 단추에서 바꿀 수 있어요`);return}
+  if(h.b==='eye'){visSet(k,!vis1(k));save();paintHid();draw();otPaint();if(vis1(k)&&ivOff(k))msg(`${INAME[k]||BRK[k]}은(는) 인터벌 가시성이 '${ivTxt(k)}'라 ${TFL[S.bar]||S.bar}봉에서는 안 보여요 — ⋯ 단추에서 바꿀 수 있어요`);return}
   if(BRK[k]&&h.b==='trash'){brkOff(k);legHov=legPin=null;save();draw();msg(`${BRK[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);return}
   if(BRK[k]&&h.b==='gear'){openBrk(k);return}
   if(h.b==='trash'){S[IFLAG[k]]='0';legHov=legPin=null;save();syncInd();draw();msg(`${INAME[k]}을(를) 지웠어요 — 위 「지표」 버튼으로 다시 넣을 수 있어요`);return}
@@ -1510,20 +1514,20 @@ function indMenu(){
   m.hidden=false;placeMenu(m,'indMenu');wireTabs(m);
   $('imFlHelp').onclick=()=>{m.hidden=true;flHelp()};
   $('imLw').onchange=e=>{LW.on=e.target.checked?1:0;patPin.clear();patHov=null;lwSave();draw()};$('imLh').onclick=()=>{delete LBG[lbK()];lwSave();m.hidden=true;draw();msg('이 종목·시간봉의 이름표를 모두 제자리로 돌렸어요')};
-  $('imAl').onchange=e=>{if(e.target.checked)S.hid.bAl=false;if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
-  $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bRng=false;rngCache.k='';rngXC.k='';save();draw();if(e.target.checked&&rngNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{rngXC.k='';draw()}).catch(()=>{})}};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
-  $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bSs=false;ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
-  $('imGap').onchange=e=>{S.gap.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bGap=false;gapCache.k='';save();draw()};$('imGapF').onchange=e=>{S.gap.full=e.target.checked;save();draw()};
-  $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';if(e.target.checked)S.hid.bPat=false;$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';mmC.k='';save();draw();if(e.target.checked&&mmNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}};
+  $('imAl').onchange=e=>{if(e.target.checked)visSet('bAl',true);if(e.target.checked!==(S.alA.on==='1'))$('alBtn').click()};
+  $('imRng').onchange=e=>{S.rng.on=e.target.checked?'1':'0';if(e.target.checked)visSet('bRng',true);rngCache.k='';rngXC.k='';save();draw();if(e.target.checked&&rngNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{rngXC.k='';draw()}).catch(()=>{})}};$('imRngF').onchange=e=>{S.rng.full=e.target.checked;save();draw()};
+  $('imSs').onchange=e=>{S.ss.on=e.target.checked?'1':'0';if(e.target.checked)visSet('bSs',true);ssCache.k='';save();draw()};$('imSsF').onchange=e=>{S.ss.full=e.target.checked;save();draw()};
+  $('imGap').onchange=e=>{S.gap.on=e.target.checked?'1':'0';if(e.target.checked)visSet('bGap',true);gapCache.k='';save();draw()};$('imGapF').onchange=e=>{S.gap.full=e.target.checked;save();draw()};
+  $('imPat').onchange=e=>{S.pat.on=e.target.checked?'1':'0';if(e.target.checked)visSet('bPat',true);$('imPatSub').style.display=e.target.checked?'':'none';patCache.k='';mmC.k='';save();draw();if(e.target.checked&&mmNeed().length){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}};
   $('imMm').onchange=e=>{const m0=mmNeed().length;S.pat.mm=e.target.checked?'1':'0';$('imMmSub').style.display=e.target.checked?'':'none';patCache.k='';mmC.k='';save();draw();if(e.target.checked&&mmNeed().length&&!m0){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}};   // (12/22 형: "MM 기준선도 지표에 있어야 되는 거 아니야?") 패턴 하위 칸에 숨어 있던 것을 브룩스 줄로 꺼냄
   m.querySelectorAll('[data-ps]').forEach(el=>el.onchange=()=>{const m0=mmNeed().length;S.pat[el.dataset.ps]=el.checked?'1':'0';patCache.k='';mmC.k='';save();draw();if(mmNeed().length&&!m0){if(RP)rpLoad(RP.T);else loadHT(false).then(()=>{mmC.k='';draw()}).catch(()=>{})}});
   m.querySelectorAll('[data-pf]').forEach(el=>el.onchange=()=>{S.pat.full[el.dataset.pf]=el.checked;save();draw()});
   m.querySelectorAll('[data-mmk]').forEach(el=>el.onchange=()=>{S.pat['mm'+el.dataset.mmk]=el.checked?'1':'0';save();draw()});
   const cntSet=v=>{S.cnt.side=v;if(v!=='off')S.cnt.last=v;save();cntCache.k='';paintCnt();draw()};
   $('imCnt').value=S.cnt.side!=='off'?S.cnt.side:(S.cnt.last||'both');
-  $('imCntOn').onchange=e=>{$('imCnt').disabled=!e.target.checked;if(e.target.checked)S.hid.bCnt=false;cntSet(e.target.checked?$('imCnt').value:'off')};
+  $('imCntOn').onchange=e=>{$('imCnt').disabled=!e.target.checked;if(e.target.checked)visSet('bCnt',true);cntSet(e.target.checked?$('imCnt').value:'off')};
   $('imCnt').onchange=e=>{if($('imCntOn').checked)cntSet(e.target.value)};
-  m.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=()=>{const k=el.dataset.ik;S[IFLAG[k]]=el.checked?'1':'0';if(el.checked)S.hid[k]=false;save();syncInd();draw()});
+  m.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=()=>{const k=el.dataset.ik;S[IFLAG[k]]=el.checked?'1':'0';if(el.checked)visSet(k,true);save();syncInd();draw()});
   $('indReset').onclick=()=>{S.lay={order:['v','p','rsi','macd','pf','dc'],w:{v:.15,p:.5,rsi:.17,macd:.17,pf:.17,dc:.17},col:{},max:null};save();draw();m.hidden=true;msg('창 배치를 처음대로 돌렸어요')};
 }
 /* 12/14 브룩스 지표도 범례에 (트레이딩뷰처럼 눈·설정·삭제) */
@@ -3111,12 +3115,12 @@ if(!PANE){
   setTimeout(()=>hubSend({t:'hello'}),300);
 }
 // 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
-function paintHid(){const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
-  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
+function paintHid(){for(const k of[...HX])if(!hidG(k))HX.delete(k);const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
+  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+(HX.size?` (${[...HX].map(k=>BRK[k]||INAME[k]).join('·')}만 따로 보임)`:'')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
 function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p;
   const it=(k,t,on,sub)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span><span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left">${t}${sub?`<small style="opacity:.6;font-weight:400;font-size:11px">${sub}</small>`:''}</span></button>`;
   m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('b','브룩스 지표 숨기기',HIDE.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('i','보조 지표 숨기기',HIDE.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
-  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v;HX.clear()}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
   m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
   let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
 // (12/18 형) 눈 단추: 그냥 누르면 바로 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
@@ -3179,20 +3183,21 @@ function otPaint(){const b=$('otb');if(!b||b.hidden)return;msPrune();const esc=t
   for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=!o.p&&o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
     h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임':''}</small></span>`+
       `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button>${o.p?'':`<button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button>`}<button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
-  const ind=(k,nm)=>{const hid=!!S.hid[k],iv=ivOff(k);return`<div class="or${hid?' hid':''}"><span class="on" data-a="none">${esc(nm)}${iv?'<small>이 시간봉에선 안 보임 (인터벌 가시성)</small>':''}</span><button data-a="ieye" data-ik="${k}" title="${hid?'보이기':'숨기기'}">${hid?eyeOff:DI.eye}</button></div>`};
+  const hx=g=>(g==='b'?HIDE.b:HIDE.i)?`<span class="er"> · 눈 단추로 ${[...HX].some(k=>!!BRK[k]===(g==='b'))?'숨김 중 · 고른 것만 보임':'전부 숨김 중'}</span>`:'';
+  const ind=(k,nm)=>{const hid=!vis1(k),iv=ivOff(k);return`<div class="or${hid?' hid':''}"><span class="on" data-a="none">${esc(nm)}${iv?'<small>이 시간봉에선 안 보임 (인터벌 가시성)</small>':''}</span><button data-a="ieye" data-ik="${k}" title="${hid?'보이기':'숨기기'}">${hid?eyeOff:DI.eye}</button></div>`};
   const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),ax=Object.keys(INAME).filter(k=>S[IFLAG[k]]!=='0');
-  h+=`<div class="os" style="margin-top:8px"><b>브룩스 지표</b>${HIDE.b?'<span class="er"> · 눈 단추로 전부 숨김 중</span>':''}<span class="sp"></span>${br.length?`<button data-a="bhide">${br.every(([k])=>S.hid[k])?'모두 보이기':'모두 숨기기'}</button>`:''}</div>`;
+  h+=`<div class="os" style="margin-top:8px"><b>브룩스 지표</b>${hx('b')}<span class="sp"></span>${br.length?`<button data-a="bhide">${br.every(([k])=>!vis1(k))?'모두 보이기':'모두 숨기기'}</button>`:''}</div>`;
   h+=br.length?br.map(([k])=>ind(k,BRK[k])).join(''):(mmOn()?'':'<div class="dim" style="padding:2px">켜 둔 브룩스 지표가 없어요 (ƒx 지표에서 켜기)</div>');
   if(mmOn())h+=`<div class="or"><span class="on" data-a="none">MM 기준선<small>계산기 단추와 같은 스위치</small></span><button data-a="mmoff" title="끄기">${DI.eye}</button></div>`;
-  h+=`<div class="os" style="margin-top:8px"><b>보조 지표</b>${HIDE.i?'<span class="er"> · 눈 단추로 전부 숨김 중</span>':''}</div>`;
+  h+=`<div class="os" style="margin-top:8px"><b>보조 지표</b>${hx('i')}</div>`;
   h+=ax.length?ax.map(k=>ind(k,INAME[k])).join(''):'<div class="dim" style="padding:2px">켜 둔 보조 지표가 없어요</div>';
   h+='</div>';const y=b.querySelector('.ob')?b.querySelector('.ob').scrollTop:0;b.innerHTML=h;b.querySelector('.ob').scrollTop=y}
 function otClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a==='none')return;e.stopPropagation();
   if(a==='close'){otOpen(false);return}
   if(a==='showall'||a==='hideall'){const v=a==='hideall';tls().forEach(o=>o.hide=v);paths().forEach(o=>{if(o.p.length)o.hide=v});if(v){MS.clear();tsel=-1;sel=-1}save();tlUI();pathUI();msUI();draw();otPaint();return}
-  if(a==='ieye'){const k=t.dataset.ik;S.hid[k]=!S.hid[k];save();draw();otPaint();return}
+  if(a==='ieye'){const k=t.dataset.ik;visSet(k,!vis1(k));save();paintHid();draw();otPaint();return}
   if(a==='mmoff'){S.pat.mm='0';mmC.k='';save();draw();otPaint();msg('MM 기준선을 껐어요 — ƒx 지표나 계산기에서 다시 켜기');return}
-  if(a==='bhide'){const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),v=!br.every(([k])=>S.hid[k]);br.forEach(([k])=>S.hid[k]=v);save();draw();otPaint();return}
+  if(a==='bhide'){const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),v=br.every(([k])=>!vis1(k));br.forEach(([k])=>visSet(k,v));save();paintHid();draw();otPaint();return}
   const row=t.closest('.or');if(!row)return;const k=+row.dataset.k,isP=row.dataset.t==='p',o=(isP?paths():tls())[k];if(!o)return;
   if(a==='ck'){if(t.checked)MS.add(o);else MS.delete(o);if(MS.size){if(tsel>=0){const x=tls()[tsel];tsel=-1;if(x&&x!==o&&!x.hide)MS.add(x);tlUI()}if(sel>=0){sel=-1;pathUI()}}msUI();draw();otPaint();return}
   if(a==='sel'){if(o.hide){o.hide=false;save()}MS.clear();msUI();if(isP){tsel=-1;tlUI();sel=k;pathUI()}else selTL(k);draw();otPaint();return}
