@@ -2737,7 +2737,7 @@ const arm=k=>{armed=armed===k?null:k;if(armed)active=armed;paint()};
 $('aE').onclick=()=>arm('en');$('aS').onclick=()=>arm('sl');
 
 $('swap').onclick=()=>{[entry,stop]=[stop,entry];paint()};
-$('clear').onclick=()=>{entry=stop=null;active='en';armed=null;paint()};
+$('clear').onclick=()=>{entry=stop=null;active='en';armed=null;if(!PANE&&S.tmPl&&S.tmPl[S.inst]){const m={...S.tmPl};delete m[S.inst];S.tmPl=m;save()}paint()};   // (12/23) 고른 관문·무효화선·첫 벽도 같이 지움 — 남아 있으면 다음 진입에 옛 관문이 되살아났음
 $('goRT').onclick=goLatest;
 $('aBtn').onclick=()=>{if(autoY){autoY=false;mLo=lo;mHi=hi}else autoY=true;draw()};
 async function copyText(t,el,label){
@@ -3809,7 +3809,8 @@ const TMC={s:'#e5484d',v:'#ff9800',e:'#4c8dff',g:'#90a4ae',w:'#22b573'};
 const tmT=()=>!PANE&&S.tm&&S.tm[S.inst]||null,tmTk=()=>Math.max(1,+S.tick||0)*spec.tick,tmHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())},tmF=p=>comma(fx(rt(p))),tmRo=p=>{const t=tmF(p);return t+('036'.includes(t[t.length-1])?'으로':'로')};   // 45,815로 · 45,941.6으로
 const tmNeed=()=>{try{return!PANE&&S.bar!=='5m'&&(tmT()||calcOpen&&entry!=null&&stop!=null)?['5m']:[]}catch(e){return[]}};
 function tmA(){if(RP)return null;if(S.bar==='5m')return cOk===cKey()&&C.length>30?C.slice(-1000):null;const A=HT['5m'];return htKey===S.inst&&A&&A.length>30?A:null}
-function tmPl(){if(entry==null||stop==null||entry===stop)return null;const g=entry>stop?1:-1,p=(S.tmPl||{})[S.inst];return p&&p.g===g?p:{g}}
+function tmPl(){if(entry==null||stop==null||entry===stop)return null;const g=entry>stop?1:-1,p=(S.tmPl||{})[S.inst];if(!p||p.g!==g)return{g};
+  const q={...p},far=z=>g>0?Math.max(...z):Math.min(...z);if(q.gate&&g*(far(q.gate)-entry)<=0)q.gate=null;if(q.wall!=null&&g*(q.wall-entry)<=0)q.wall=null;if(q.inv!=null&&(g*(q.inv-stop)<=0||g*(entry-q.inv)<=0))q.inv=null;return q}   // 진입가를 다시 찍어 자리가 안 맞게 된 옛 선은 버림
 const tmSame=()=>!!(tmV&&!tmV.plan&&tmV.inst===S.inst&&entry===tmV.e&&stop===tmV.s0);   // 계산기 값이 이 거래 그대로면 계산기 선은 안 그림(겹침)
 function tmTouch(){const T=tmT();if(T)T.rev=(T.rev||0)+1;tmKey='';save();draw();tmPaint()}
 // 고를 후보: 관문·첫 벽 = 가로 저항(자동선 지지·저항, 종가로 안 깨진 직전 고점, 거래범위 끝), 무효화선 = 진입 앞 저점들
