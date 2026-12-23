@@ -3778,23 +3778,25 @@ function tmRun(A,T,tk,tick){
   const up=(v,why,t)=>{v=qn(v);if(v>stop+1e-9){stop=v;put(t,why);return true}return false},upI=v=>{if(inv==null||v>inv){inv=v;return true}return false};
   const half=(x,j)=>{if(hf!=null)return;hf=j;const c=[vwAt(Math.max(0,j-1)),emAt(Math.max(0,j-1))].filter(v=>v!=null).map(v=>g*v);if(gt)c.push(gt[0]);
     let v=Math.min(...c)-tk,why='half';if(tick>0)v=Math.floor(v/tick+1e-6)*tick;const p=x.p!=null?g*x.p:Infinity;if(!(v>=e)||v>=p){v=e;why='be'}mk.push({t:A[j].t,k:'half'});if(v<p)up(v,why,A[j].t)};
-  const evAt=j=>(T.ev||[]).filter(x=>x.k==='half'&&(x.bt===A[j].t||j===i0&&x.bt<A[j].t||j===n&&x.bt>A[j].t));
+  // (12/24) ev의 ack = 「옮겼어요」로 확인한 손절. 거래 중에 값을 바꿔 계단을 다시 세도 그 봉부터는 그 아래로 안 내려감(손절은 유리한 쪽으로만)
+  const evAt=(j,k='half')=>(T.ev||[]).filter(x=>x.k===k&&(x.bt===A[j].t||j===i0&&x.bt<A[j].t||j===n&&x.bt>A[j].t));
   for(let i=i0;i<n;i++){const t1=A[i].t+M5;
     if(wt==null&&wl!=null&&H(i)>=wl)wt=A[i].t;
     if(i>i0&&L(i)<=stop){act={k:'hit',t:A[i].t,p:stop};mk.push({t:A[i].t,k:'hit'});break}
-    for(const x of evAt(i))half(x,i);
+    for(const x of evAt(i))half(x,i);for(const x of evAt(i,'ack'))up(g*x.s,'ack',A[i].t);
     if(!(T.one&&br==null)){
       if(inv!=null&&K(i)<inv){act={k:'inv',t:A[i].t,p:inv,c:K(i)};mk.push({t:A[i].t,k:'inv'});break}
       if(strong(i)){if(i>i0&&strong(i-1)){act={k:'two',t:A[i].t,t0:A[i-1].t,c:K(i)};mk.push({t:A[i].t,k:'two'});break}
         mk.push({t:A[i].t,k:'one'});up(L(i)-tk,'one',t1)}}
     if(gt&&br==null){if(K(i)>gt[1]){br=i;hh=H(i);ht=i;mk.push({t:A[i].t,k:'br'});if(upI(gt[0]))put(t1,'br')}}
     else if(br!=null){
-      if(ft==null&&K(i)>O(i)&&K(i)>K(br)){ft=i;const p=pbLow(br);mk.push({t:A[i].t,k:'ft'});if(p!=null)up(p-tk,'ft',t1)}
+      // (12/24) 후속 봉: 직전 되돌림 저점이 돌파 봉 이후의 저점보다 위(이미 깨진 옛 저점)면 손절 자리로 쓰지 않음 — 지금 값 너머에 손절이 잡혀 「닿음」이 뜨던 것
+      if(ft==null&&K(i)>O(i)&&K(i)>K(br)){ft=i;const p=pbLow(br);mk.push({t:A[i].t,k:'ft'});if(p!=null){let lo=Infinity;for(let q=br;q<=i;q++)lo=Math.min(lo,L(q));if(p-tk<lo)up(p-tk,'ft',t1)}}
       if(H(i)>hh){if(i-ht-1>=TMD.pb){pend=Infinity;for(let q=ht+1;q<i;q++)pend=Math.min(pend,L(q))}
         if(pend!=null){if(K(i)>hh&&K(i)>O(i)&&H(i)-K(i)<=TMD.near*R(i)){nh++;const a=upI(Math.min(L(i-1),L(i-2)));if(!up(pend-tk,'nh',t1)&&a)put(t1,'nh');pend=null;mk.push({t:A[i].t,k:'nh'})}
           else mk.push({t:A[i].t,k:'wk'})}
         hh=H(i);ht=i}}}
-  if(!act){if(wt==null&&wl!=null&&H(n)>=wl)wt=A[n].t;if(n>i0&&L(n)<=stop){act={k:'hit',t:A[n].t,p:stop,live:1};mk.push({t:A[n].t,k:'hit'})}else for(const x of evAt(n))half(x,n)}
+  if(!act){if(wt==null&&wl!=null&&H(n)>=wl)wt=A[n].t;if(n>i0&&L(n)<=stop){act={k:'hit',t:A[n].t,p:stop,live:1};mk.push({t:A[n].t,k:'hit'})}else{for(const x of evAt(n))half(x,n);for(const x of evAt(n,'ack'))up(g*x.s,'ack',A[n].t)}}
   const z=v=>v==null?null:g*v;
   return{g,e:T.e,s0:T.s0,stop:z(stop),inv:z(inv),st:nh?4:hf!=null?3:br!=null?2:1,br:br!=null,ft:ft!=null,half:hf!=null,nh,gate:T.gate||null,wall:T.wall??null,wr:wl!=null&&e>s0?(wl-e)/(e-s0):null,wt,
     act:act?{...act,p:z(act.p),c:z(act.c)}:null,hist:hist.map(h=>({...h,s:z(h.s),v:z(h.v)})),mk,t0:A[i0].t,tl:A[n].t}}
@@ -3955,7 +3957,9 @@ function tmDo(v,T){const u=v.g>0,cb=u?'음봉':'양봉',ex=u?'저점':'고점',b
   if(v.err)return{c:'warn',t:{rp:'리플레이 중이라 판정을 멈췄어요 — 끝내면 이어서 봐요',load:'5분봉을 받는 중이에요 — 받을 때까지 판정 안 함',gap:`${v.t?tmHM(v.t)+' ':''}5분봉이 비어 있어 판정을 멈췄어요 — 다시 받는 중`,wait:'진입 봉을 기다리는 중이에요',old:'진입 봉이 너무 옛날이라 판정을 못 해요',few:'5분봉이 모자라 판정을 못 해요',bug:'계산 오류 — 판정을 믿지 말고 차트로 직접 보세요'}[v.err]};
   if(a)return{c:'exit',t:a.k==='inv'?`지금 전량 정리 — ${tmHM(a.t)} 봉이 무효화선 ${tmF(a.p)} ${bl}에서 마감 (${tmF(a.c)})`:a.k==='two'?`지금 전량 정리 — 강한 ${cb} 2개 연속 (${tmHM(a.t0)}·${tmHM(a.t)})`:`손절선 ${tmF(a.p)} 닿음 (${tmHM(a.t)}) — OKX에서 나갔는지 확인, 남아 있으면 지금 정리`};
   if(v.late)return{c:'warn',t:'새 5분봉이 아직 안 들어왔어요 — 들어오면 판정'};
-  if(Math.abs(v.stop-(T.ack??T.s0))>spec.tick/2){let w='',s=null;for(const h of v.hist){if(s!=null&&h.s!==s)w=h;s=h.s}
+  const dm=v.g*(v.stop-(T.ack??T.s0));   // (12/24) + = 유리한 쪽. 불리한 쪽으로는 옮기라고 하지 않음
+  if(dm<-spec.tick/2)return{c:'warn',t:`값을 바꿔서 계산 손절이 ${tmRo(v.stop)} 나와요 — 확인한 손절 ${tmF(T.ack??T.s0)}보다 불리한 쪽이라 옮기지 않아요. OKX 손절은 그대로 두세요`};
+  if(dm>spec.tick/2){let w='',s=null;for(const h of v.hist){if(s!=null&&h.s!==s)w=h;s=h.s}
     const y={one:`${w?tmHM(w.t-3e5):''} 강한 ${cb} ${ex} 바로 ${bl}`,ft:`후속 봉 나옴, 직전 되돌림 ${ex} 바로 ${bl}`,half:`절반 익절 뒤, 관문·VWAP·15분 20 EMA 모두 ${bl}`,be:'절반 익절 뒤 본전',nh:`강한 ${tp}, 되돌림 ${ex} 바로 ${bl}`}[w&&w.why]||'';
     return{c:'move',t:`OKX 손절을 ${tmRo(v.stop)} 옮기기 — ${y}`,ack:1}}
   if(v.wt&&!v.half&&v.wr!=null&&(v.wr>=2||v.tl-v.wt<=3e5))return{c:'wall',t:v.wr>=2?`첫 벽 ${tmF(v.wall)} 닿음 — 절반 익절 자리 (손절 거리의 ${v.wr.toFixed(2)}배)`:`첫 벽 ${tmF(v.wall)} 닿음 — ${v.wr.toFixed(2)}배라 절반 없이 전량 관리`};
@@ -4056,7 +4060,7 @@ function tmRec(){let el=$('tmR');if(!el){el=document.createElement('div');el.id=
   tmRO=true;el.hidden=false;tmRecPaint();tmRecRun()}
 if(!PANE){
   $('tmb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=tmT();if(b.dataset.go){pick(b.dataset.go);return}
-    if(a==='ack'&&T&&tmV){T.ack=tmV.stop;tmTouch()}else if(a==='half')tmHalf();else if(a==='end')tmEnd();else if(a==='undo')tmBack();else if(a==='rec')tmRec();else if(a==='ed'){if(!calcOpen)$('calcT').onclick();else if(S.sideHid)setSideHid(false);tmPS='';tmPaint();requestAnimationFrame(()=>$('tmP').scrollIntoView({block:'nearest',behavior:'smooth'}))}};
+    if(a==='ack'&&T&&tmV){T.ack=tmV.stop;const b5=tmA();if(b5&&b5.length)T.ev=[...(T.ev||[]),{k:'ack',bt:b5[b5.length-1].t,t:Date.now(),s:tmV.stop}];tmTouch()}else if(a==='half')tmHalf();else if(a==='end')tmEnd();else if(a==='undo')tmBack();else if(a==='rec')tmRec();else if(a==='ed'){if(!calcOpen)$('calcT').onclick();else if(S.sideHid)setSideHid(false);tmPS='';tmPaint();requestAnimationFrame(()=>$('tmP').scrollIntoView({block:'nearest',behavior:'smooth'}))}};
   $('tmP').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tmGoB'){tmGo();return}if(b.dataset.rec){tmRec();return}
     if(b.dataset.arm){armed=armed===b.dataset.arm||b.dataset.arm==='gt'&&armed==='gh'?null:b.dataset.arm;paint();return}
     const T=tmT();if(b.dataset.b&&T){const t=T.bt+b.dataset.b*3e5,A=tmA();if(A&&t<=A[A.length-1].t&&t>A[20].t){T.bt=t;tmTouch()}return}
