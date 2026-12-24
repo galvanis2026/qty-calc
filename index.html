@@ -804,14 +804,15 @@ async function loadHT(full){
         mergeK(HT[tf],a);htAt[tf]=Date.now();if(HT[tf].length>1000)HT[tf]=HT[tf].slice(-1000)}
     }catch(e){}finally{delete htRun[rk]}}))}
 // (12/15) 지난 봉 더 불러오기 — '가기'로 먼 날짜에 가거나 차트를 왼쪽 끝까지 끌면. 최대 2만 봉, 2초 새로고침이 앞쪽을 잘라내지 않게 cMax를 늘림
-let cMax=1000,oldBusy=false;
+let cMax=1000,oldBusy=false,oldEnd='',oldWait=0;
 async function loadOlder(untilT,pages){if(RP||oldBusy||!C.length)return 0;oldBusy=true;const inst=S.inst,bar=S.bar;let added=0;
   try{for(let k=0;k<(pages||1);k++){if(untilT!=null&&C[0].t<=untilT)break;if(C.length>=20000)break;
     const a=mapK(await get(`/api/v5/market/history-candles?instId=${encodeURIComponent(inst)}&bar=${bar}&limit=300&after=${C[0].t}`));
-    if(inst!==S.inst||bar!==S.bar||RP)return 0;const f=C[0].t,add=a.filter(x=>x.t<f);if(!add.length)break;C=add.concat(C);added+=add.length;cMax=Math.max(cMax,C.length+20)}}
-  catch(e){}finally{oldBusy=false}return added}
+    if(inst!==S.inst||bar!==S.bar||RP)return 0;const f=C[0].t,add=a.filter(x=>x.t<f);if(!add.length){oldEnd=inst+'|'+bar+'|'+f;break}C=add.concat(C);added+=add.length;cMax=Math.max(cMax,C.length+20)}}
+  catch(e){oldWait=Date.now()+5000}finally{oldBusy=false}return added}
 // (12/19) 봉 묶음이 통째로 바뀌면 지표 계산을 모두 새로. 종목을 바꾼 순간 앞 종목 봉으로 계산해 둔 거래범위·패턴·장 시간이 봉 개수·시각이 같다는 이유로 최대 5분 남아 있었음
-function newBars(){IC={k:''};for(const c of[alCache,patCache,rngCache,rngXC,gapCache,cntCache,ssCache])c.k='';bwPm={k:'',m:new Map()};FLE.k=''}
+// (12/24) 자동선 기억(alSim)·카운팅 맥락·측정 움직임·EMA 중첩·거래 후보 기억도 같이 비움 — 종목을 바꾼 직후 앞 종목 봉으로 만든 선(BTC 가격의 선이 SOL 차트에)이 남던 것
+function newBars(){IC={k:''};for(const c of[alCache,patCache,rngCache,rngXC,gapCache,cntCache,ssCache,cntCx,ecCx,tmCC])c.k='';alSim={k:'',te:0,M:[],D:{u:[],d:[]},tl:null,ev:[]};mmC={k:'',r:null};mmSig='';bwPm={k:'',m:new Map()};FLE.k=''}
 let dataAt=Date.now(),staleOn=false;   // 시세를 마지막으로 받은 때
 let cOk='',cRun='',cPoll=false,cTry=0,mErr=false;   // cOk: 봉을 빠짐없이 받은 '종목|시간봉' — 다르면 2초 새로고침이 통째로 다시 받음
 const cKey=()=>S.inst+'|'+S.bar;
@@ -960,7 +961,7 @@ function draw(){
   try{tmTick();tmRoom()}catch(e){}   // (12/23) 거래 관리 선
   LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
-  if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
+  if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30&&oldEnd!==cKey()+'|'+C[0].t&&Date.now()>=oldWait)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
   const[b,e]=visRange();
   if(autoY){
     let l=Infinity,h=-Infinity;for(let i=b;i<=e;i++){l=Math.min(l,C[i].l);h=Math.max(h,C[i].h)}
@@ -2883,6 +2884,7 @@ async function pick(id,keep){
   if(!id)return;if((RP||rpPick)&&!keep)rpEnd(true);const prev=S.inst;S.inst=id;$('pMsg').textContent='불러오는 중…';
   try{await loadSpec()}catch(e){S.inst=prev;$('pMsg').textContent=e.soft?`${short(id)} 정보를 못 받았어요 (${e.message}) — 잠시 뒤 다시 누르세요`:`${short(id)} 무기한 선물을 OKX에서 찾지 못했어요`;return}
   S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);save();
+  if(prev!==id&&!RP){C=[];cOk='';newBars()}   // (12/24) 종목이 바뀌면 앞 종목 봉을 바로 비움 — 새 봉이 오기 전 1초 타이머가 새 종목 이름 + 앞 종목 봉으로 계산하던 것
   entry=stop=null;active='en';off=-3;tsel=-1;tlOn=false;tA=null;tlUI();autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   if(!qcQuiet&&S.split&&S.split.sym!==false)hubSend({t:'sym',inst:id});   // (12/22) 봉을 다 받기 전에 먼저 알림 — 나머지 칸이 같이 바뀜
   await start();
@@ -3371,7 +3373,7 @@ async function rpLoad(T,x){
   let A,H={};
   try{const r=await Promise.all([rpWin(id,bar,from,to),...tfs.map(tf=>rpWin(id,tf,Math.floor(T/TFMS[tf])*TFMS[tf]-900*TFMS[tf],to))]);A=r[0];tfs.forEach((tf,k)=>H[tf]=r[k+1])}
   catch(e){if(tok!==rpTok)return;rpSay('지난 봉을 불러오지 못했어요: '+e.message);rpUI();return}
-  if(tok!==rpTok)return;
+  if(tok!==rpTok)return;if(S.inst!==id||S.bar!==bar){rpUI();return}
   let i=A.length-1;while(i>=0&&A[i].t+bm>T)i--;
   if(i<60){const had=RP;if(had)await rpEnd();else rpUI();rpSay(`${short(id)}는 그때 봉이 없어요 (상장 전이거나 너무 옛날)`);return}
   const had=!!RP;
@@ -6651,7 +6653,7 @@ function rtTick(px,sz,ts){
   if(ts<L.t)return;
   const q=specOk()?(sz||0)*(spec.ctVal||0):0;
   if(!ms||ts<barEndOf(L.t)){if(px>L.h)L.h=px;if(px<L.l)L.l=px;if(rtEz())L._tc=px;else{delete L._tc;L.c=px}L.vb+=q;L.v+=q*px}
-  else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
+  else{if(L._tc!=null){L.c=L._tc;delete L._tc}const bt=barStartOf(ts);if(bt-L.t>ms){cOk='';return}/* (12/24) 체결이 한 봉 넘게 건너뛰어 왔으면(끊겼다 붙음) 봉을 이어 붙이지 않고 통째로 다시 받음 — 빠진 봉이 안 메워지던 것 */C.push({t:bt,o:L.c,h:Math.max(L.c,px),l:Math.min(L.c,px),c:px,vb:q,v:q*px})}
   rtPx=px;rtAt=performance.now();dataAt=Date.now();rtDraw();   // 가격 알림 판단용 last는 2초 REST에서만 바꿈 (건너뜀 방지)
 }
 // (12/10) PC(마우스)에서는 체결 사이 종가를 짧게 이어 움직임 — 폰·탭은 발열 때문에 초당 16번, 설정 「폰·탭 부드럽게」(S.smo)를 켜면 PC처럼
