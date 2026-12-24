@@ -6065,6 +6065,7 @@ function bwCalc(cc,src){
 let bwPm={k:'',m:new Map()};
 function bwPatEv(cc){const P=BWP,N=cc.length,k=S.inst+S.bar+'|'+S.pat.dt+S.pat.tri;if(bwPm.k!==k)bwPm={k,m:new Map()};
   const j0=Math.max(300,N-(P.W+Math.max(P.keepF,P.keepH,P.keepN)+P.late+20)),out=[],sv=S.pat;
+  if(j0>=N)return out;   // (12/24) 봉이 300개 이하인 자리(리플레이 첫 봉 근처)에서 300번째 봉을 읽다 오류가 나 돌파 감시 표시가 통째로 빠지던 것
   for(const t of[...bwPm.m.keys()])if(t<cc[j0].t||t>cc[N-1].t)bwPm.m.delete(t);
   for(let j=j0;j<N;j++){const t=cc[j].t;let ev=bwPm.m.get(t);
     if(!ev){let r=null;S.pat={...sv,wc:'0',sdt:'0',wg:'0',mtr:'0',ff:'0'};try{r=patCalc(j===N-1?cc:cc.slice(0,j+1))}catch(e){}finally{S.pat=sv}   // 넥라인·삼각형 돌파는 웻지·MTR 설정과 무관 — 꺼서 가볍게
