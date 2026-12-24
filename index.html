@@ -3853,7 +3853,7 @@ function tmAlt(A,T,tk,tick,fee){
 function tmMine(T,fee){const g=T.g,e=g*T.e,R=e-g*T.s0,h=(T.ev||[]).find(x=>x.k==='half'),x=T.xp!=null?T.xp:T.v&&T.v.act&&T.v.act.k==='hit'?T.v.act.p:T.px;if(!(R>0)||x==null)return null;const l=h?.5:1;return{r:(h?.5*(g*h.p-e)/R:0)+l*(g*x-e)/R-fee*(T.e+(h?.5*h.p:0)+l*x)/R,px:x}}
 /* 여기부터 화면 쪽. 판정은 첫 칸(본 창)만 하고 결과(tmV)를 다른 칸에 나눠 줌 → 칸마다 답이 갈리지 않음
    S.tm[종목] = 진행 중인 거래(다른 창·새로고침에도 남음, 기기 연동은 안 함), S.tmPl[종목] = 들어가기 전에 고른 선, S.tmLog = 끝난 거래(최근 200개, 이 기기에만) */
-var tmGapAt=0,tmV=null,tmKey='',tmSent='',tmCC={k:'',r:null},tmBS='',tmPS='',tmUn=null,tmHalfAt=0,tmHalfQ=0,tmS0Q=null;
+var tmGapAt=0,tmV=null,tmKey='',tmSent='',tmCC={k:'',r:null},tmBS='',tmPS='',tmUn=null,tmHalfAt=0,tmHalfQ=0,tmS0Q=null,tmLnQ=null;
 if(!PANE){S.tm=S.tm||{};S.tmPl=S.tmPl||{};S.tmLog=S.tmLog||[]}
 const TMC={s:'#e5484d',v:'#ff9800',e:'#4c8dff',g:'#eceff1',w:'#22b573'};
 const tmT=()=>!PANE&&S.tm&&S.tm[S.inst]||null,tmTk=()=>Math.max(1,+S.tick||0)*spec.tick,tmHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())},tmF=p=>comma(fx(rt(p))),tmRo=p=>{const t=tmF(p);return t+('036'.includes(t[t.length-1])?'으로':'로')};   // 45,815로 · 45,941.6으로
@@ -3975,7 +3975,8 @@ function tmDo(v,T){const u=v.g>0,cb=u?'음봉':'양봉',ex=u?'저점':'고점',b
   return{c:'idle',t:(fresh&&m.k==='br'?`관문 돌파 — 무효화선이 ${tmRo(v.inv)} · `:fresh&&m.k==='wk'?`꼬리만 ${tp} — 선 그대로, 이중 ${u?'천장':'바닥'} 후보 · `:'')+`할 것 없음 — 다음 판단 ${nx} 마감`}}
 const TMS={1:'1 관문 앞',2:'2 관문 돌파',3:'3 절반 익절',4:'4 강한 신고점'};
 function tmBar(){if(PANE)return;const b=$('tmb'),T=tmT(),v=tmV;let h='',c='';
-  if(T&&v){const d=tmDo(v,T);c=d.c;const st=v.st===4&&v.g<0?'4 강한 신저점':TMS[v.st];
+  if(T&&v&&tmLnQ&&tmLnQ.id===T.id){c='warn';h=`<span class="tg ${v.g>0?'u':'d'}">${short(S.inst)} ${v.g>0?'롱':'숏'}</span><b class="tt">${tmLnTxt(tmLnQ)}</b><button data-a="lnn" class="pri">그대로 두기</button><button data-a="lny">바꾸기</button>`}
+  else if(T&&v){const d=tmDo(v,T);c=d.c;const st=v.st===4&&v.g<0?'4 강한 신저점':TMS[v.st];
     h=`<span class="tg ${v.g>0?'u':'d'}">${short(S.inst)} ${v.g>0?'롱':'숏'}</span><span class="ts">${st}</span><b class="tt">${d.t}</b>${d.ack?'<button data-a="ack" class="pri">옮겼어요</button>':''}<span class="tn">${!T.gate?'<i>관문을 골라야 2단계로 넘어가요</i>':''}</span><button data-a="half"${v.half?' class="on"':''}>${v.half?(Date.now()<tmHalfQ?'절반 취소할까요?':'절반 익절 ✓'):'절반 익절'}</button><button data-a="end">정리</button><button data-a="ed">선 고르기</button>`}
   else{const o=Object.keys(S.tm||{}).filter(i=>i!==S.inst);
     if(tmUn&&Date.now()<tmUn.until&&tmUn.inst===S.inst){c='idle';h='<b class="tt">정리 기록함 — 5분봉 하나는 쉬고, 반대 방향은 새 거래로 처음부터</b><button data-a="rec">나란히 기록</button><button data-a="undo">되돌리기</button>'}
@@ -4008,13 +4009,23 @@ function tmTap(k,p){if(PANE){hubSend({t:'tmTap',k,p,inst:S.inst});return}
     if(k==='gt'){tmSet('gate',[p,p]);armed='gh'}else if(k==='gh'){const a=(q.gate||[p,p])[0];tmSet('gate',[Math.min(a,p),Math.max(a,p)]);armed=null}else{tmSet('wall',p);armed=null}}
   msg('');paint()}
 const tmNowBar=()=>{const A=tmA(),c=Math.floor(Date.now()/3e5)*3e5,a=A&&A.length?A[A.length-1].t:null;return a==null?c:Math.max(a,Math.min(c,a+3e5))};   // 지금 만들어지는 5분봉의 시작 시각
-function tmSet(k,v){let q=tmT();const live=!!q;if(!q){q=tmPl();if(!q)return;S.tmPl={...(S.tmPl||{}),[S.inst]:q}}
+// (12/24) 거래 중에 선을 바꿔서 판정이 약해지면(뜬 정리 신호가 사라짐 · 계산 손절이 불리한 쪽으로 돌아감 · 넘은 관문이 풀림) 바로 바꾸지 않고 한 번 더 묻는다.
+//   「바꾸기」를 누르면 바꾸고 T.lnw에 남겨 끝난 거래 기록에 보인다. 막지는 않음 — 잘못 누른 선은 고칠 수 있어야 하므로. 12초 동안 답이 없으면 그대로 둠
+const tmWeak=(c,n)=>{const o=[];if(c.act&&!n.act)o.push('act');if(c.g*(n.stop-c.stop)<-spec.tick/2)o.push('stop');if(c.br&&!n.br)o.push('br');return o};
+const tmLnTxt=Q=>'이 선을 바꾸면 '+Q.lost.map(x=>x==='act'?'지금 뜬 정리 신호가 사라짐':x==='stop'?`계산 손절이 뒤로 돌아감(${tmF(Q.s[0])} → ${tmF(Q.s[1])})`:'넘은 관문이 풀림(1단계로)').join(' · ')+'. 바꾸면 기록에 남아요';
+function tmLnAns(yes){const Q=tmLnQ,T=tmT();tmLnQ=null;if(yes&&Q&&T&&Q.id===T.id){T.lnw=[...(T.lnw||[]),{t:Date.now(),k:Q.k,lost:Q.lost,s:Q.s,act:Q.act}];tmSet(Q.k,Q.v,1)}else{tmBS='';tmBar();tmPS='';tmPaint()}}
+function tmSet(k,v,sure){let q=tmT();const live=!!q;if(!q){q=tmPl();if(!q)return;S.tmPl={...(S.tmPl||{}),[S.inst]:q}}
+  if(live&&!sure&&(k==='gate'||k==='inv')&&tmV&&!tmV.err&&!RP){const A=tmA();let n=null;if(A){const c=JSON.parse(JSON.stringify(q));tmSetDo(c,k,v,true);try{n=tmRun(A,c,tmTk(),spec.tick)}catch(e){n=null}}
+    const lost=n&&!n.err?tmWeak(tmV,n):[];
+    if(lost.length){const Q=tmLnQ={id:q.id,k,v,lost,s:[tmV.stop,n.stop],act:tmV.act?tmV.act.k:null,until:Date.now()+12000};tmBS='';tmBar();tmPS='';tmPaint();setTimeout(()=>{if(tmLnQ===Q)tmLnAns(false)},12100);return}}
+  tmLnQ=null;tmSetDo(q,k,v,live);tmTouch()}
+function tmSetDo(q,k,v,live){
   // (12/24) 거래 중에 관문·무효화선을 넣거나 바꾸면 그 봉부터만 보게 시각을 적음(tmRun의 gFrom·iFrom). 바로 앞 값으로 되돌리면(칩을 껐다 다시 켬) 없던 일로 — 잘못 눌렀다 다시 눌러도 단계·무효화선이 안 풀림
   if(live&&(k==='gate'||k==='inv')){const G=k==='gate',f=G?'gWas':'iWas',fr=G?'gFrom':'iFrom',cur=JSON.stringify(G?q.gate||null:{inv:q.one?null:q.inv??null,one:!!q.one}),nv=JSON.stringify(G?v||null:{inv:v==='one'?null:v??null,one:v==='one'});
     if(cur!==nv){const t=tmNowBar(),W=q[f]||null,sameBar=!!W&&W.t===t;
       if(W&&W.v===nv){if(W.from==null)delete q[fr];else q[fr]=W.from;if(!G){if(W.ow==null)delete q.oneWas;else q.oneWas=W.ow}delete q[f]}   // 바로 앞 값으로 되돌림(껐다 다시 켬) = 그 바꿈을 없던 일로
       else{if(!sameBar){q[f]={t,v:cur,from:q[fr]??null,ow:q.oneWas??null};if(!G)q.oneWas=!!q.one}q[fr]=t}}}
-  if(k==='inv'){q.one=v==='one';q.inv=v==='one'?null:v}else q[k]=v;tmTouch()}
+  if(k==='inv'){q.one=v==='one';q.inv=v==='one'?null:v}else q[k]=v}
 function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;const T=tmT(),q=T||tmPl(),e=T?T.e:entry,s0=T?T.s0:stop;let h='';
   if(q&&specOk()&&!RP){const g=q.g,A=tmA(),c=A?tmCand(A,g,e,s0,T?T.bt:null):null,u=g>0;
     const chip=(k,v,t,nm,on)=>`<button data-k="${k}" data-v='${JSON.stringify(v)}'${on?' class="on"':''}>${t}${nm?`<i>${nm}</i>`:''}</button>`,
@@ -4027,7 +4038,7 @@ function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;con
     h+=row('무효화선',inp('tmI',q.inv,'무효화선'),I.map(z=>chip('inv',z.p,tmF(z.p),z.nm,q.inv===z.p)).join('')+chip('inv','one','손절선만','',q.one),'iv');
     h+=row('첫 벽',inp('tmW',q.wall,'첫 벽'),W.map(z=>chip('wall',z.p,tmF(z.p),xr(z.p)+' · '+z.nm,q.wall===z.p)).join(''),'wl');
     if(q.wall!=null){const r=g*(q.wall-e)/Math.abs(e-s0);h+=`<div class="n ${r>=2?'ok':r>=1?'':'bad'}">첫 벽까지 손절 거리의 ${r.toFixed(2)}배 — ${r>=2?'거기서 절반, 나머지는 한 번에':r>=1?'절반 없이 전량 관리 (아니면 스캘핑으로 거기서 전량)':'1배 미만, 자리를 다시 보세요'}</div>`}
-    if(T)h+=`<div class="tmr"><span>체결가</span><div><input id="tmE" inputmode="decimal" value="${fx(T.e)}"><span>처음 손절</span><input id="tmS" inputmode="decimal" value="${fx(T.s0)}"></div></div><div class="tmr"><span>체결 봉</span><div><button data-b="-1">◀</button><b>${tmHM(T.bt)}</b><button data-b="1">▶</button><i class="n">실제 체결과 다르면 고치세요</i></div></div>`+(tmS0Q&&tmS0Q.id===T.id?`<div class="tmr"><span></span><div><i class="n bad">처음 손절을 ${tmF(T.s0)} → ${tmF(tmS0Q.v)}, 넓히는 쪽이에요. OKX에 실제로 그렇게 걸려 있을 때만 바꾸세요 — 기록에 남아요</i><button data-s0="1">넓히기</button><button data-s0="0">그대로 두기</button></div></div>`:'');
+    if(T)h+=`<div class="tmr"><span>체결가</span><div><input id="tmE" inputmode="decimal" value="${fx(T.e)}"><span>처음 손절</span><input id="tmS" inputmode="decimal" value="${fx(T.s0)}"></div></div><div class="tmr"><span>체결 봉</span><div><button data-b="-1">◀</button><b>${tmHM(T.bt)}</b><button data-b="1">▶</button><i class="n">실제 체결과 다르면 고치세요</i></div></div>`+(tmLnQ&&tmLnQ.id===T.id?`<div class="tmr"><span></span><div><i class="n bad">${tmLnTxt(tmLnQ)}</i><button data-ln="0">그대로 두기</button><button data-ln="1">바꾸기</button></div></div>`:'')+(tmS0Q&&tmS0Q.id===T.id?`<div class="tmr"><span></span><div><i class="n bad">처음 손절을 ${tmF(T.s0)} → ${tmF(tmS0Q.v)}, 넓히는 쪽이에요. OKX에 실제로 그렇게 걸려 있을 때만 바꾸세요 — 기록에 남아요</i><button data-s0="1">넓히기</button><button data-s0="0">그대로 두기</button></div></div>`:'');
     else h+=`<button id="tmGoB" title="OKX에서 체결된 뒤에 누르세요">✓ 들어감 — 관리 선 켜기</button>`;
     h='<div class="tmh"><b>거래 관리 선</b><span>5분봉이 마감할 때만 움직여요</span></div>'+h}
   if((S.tmLog||[]).length)h+=`<button class="tmrb" data-rec="1">나란히 기록 ${S.tmLog.length}건 ▸</button>`;
@@ -4061,11 +4072,11 @@ function tmRecPaint(){const el=$('tmR');if(!el||!tmRO)return;const box=el.firstC
     h+=`<div class="trc" data-id="${q.id}"><div class="trt"><span class="tg ${u?'u':'d'}">${short(q.inst)} ${u?'롱':'숏'}</span><b>${tmDT(q.bt)}</b><span>진입 ${tmP2(q,q.e)} · 손절 ${tmP2(q,q.s0)}${a&&a.pb!=null?` · 되돌림 ${a.pb}봉`:''}${a&&a.wr!=null?` · 첫 벽 ${a.wr.toFixed(2)}배`:''}</span></div>
       <div class="tru">${TMSU.map(([k,n])=>`<button data-su="${k}"${q.su===k?' class="on"':''}>${n}</button>`).join('')}${q.su?'':'<span>돌파 되돌림을 고르면 20건에 들어가요</span>'}</div>
       <div class="trg">${TMN.map(([k,n])=>{const x=tmRes(q,k);let v,w='',c='';if(!x)v=busy?'계산 중':er?'—':'…';else if(x.no){v='안 함';w=x.no}else if(x.live){v='진행 중';w=x.wait?'관문을 기다리는 중':''}else{v=tmX(x.r);c=x.r>0?'p':'m';w=k==='me'?x.why:`${x.why} ${tmP2(q,x.px)} · ${tmDT(x.t)}`}return`<div${k==='v1'?' class="v"':''}><span>${n}</span><b class="${c}">${v}</b><i>${w}</i></div>`}).join('')}</div>
-      ${er&&!busy?`<div class="tre">${er.t} — 1분 뒤 다시 받아요</div>`:''}${a&&a.amb?'<div class="tre">진입한 봉이 손절 자리도 지나갔어요. 순서를 알 수 없어 살아 있었다고 보고 계산했어요</div>':''}${q.s0w&&q.s0w.length?`<div class="tre">거래 중에 처음 손절을 넓혔어요 — ${q.s0w.map(w=>tmP2(q,w.a)+' → '+tmP2(q,w.b)+' ('+tmHM(w.t)+')').join(', ')}. 아래 숫자는 넓힌 손절 기준이에요</div>`:''}
+      ${er&&!busy?`<div class="tre">${er.t} — 1분 뒤 다시 받아요</div>`:''}${a&&a.amb?'<div class="tre">진입한 봉이 손절 자리도 지나갔어요. 순서를 알 수 없어 살아 있었다고 보고 계산했어요</div>':''}${q.s0w&&q.s0w.length?`<div class="tre">거래 중에 처음 손절을 넓혔어요 — ${q.s0w.map(w=>tmP2(q,w.a)+' → '+tmP2(q,w.b)+' ('+tmHM(w.t)+')').join(', ')}. 아래 숫자는 넓힌 손절 기준이에요</div>`:''}${q.lnw&&q.lnw.length?`<div class="tre">거래 중에 선을 바꿔 판정이 약해졌어요 — ${q.lnw.map(w=>w.lost.map(x=>x==='act'?'뜬 정리 신호를 지움':x==='stop'?'손절 옮기기를 되돌림('+tmP2(q,w.s[0])+' → '+tmP2(q,w.s[1])+')':'넘은 관문을 풂').join('·')+' ('+tmHM(w.t)+')').join(', ')}</div>`:''}
       <div class="tri"><label>돌파 시작점 <input data-f="bo" inputmode="decimal" autocomplete="off" value="${a&&a.bo!=null?tmP2(q,a.bo).replace(/,/g,''):q.bo??''}" placeholder="직접 넣기"></label><small>${q.bo!=null?'직접 넣음':a&&a.boA!=null?'자동':''}</small><label>내 정리 값 <input data-f="xp" inputmode="decimal" autocomplete="off" value="${(m=>m?tmP2(q,m.px).replace(/,/g,''):'')(tmMine(q,0))}"></label></div></div>`}
   box.innerHTML=h;box.scrollTop=top}
 function tmRecTxt(){const L=[...(S.tmLog||[])].filter(q=>q.g),sm=tmSum(),o=[`나란히 기록 · 돌파 되돌림 ${sm.n}/${TMGOAL}건 (손절 금액의 몇 배, 수수료 뺀 값)`];
-  for(const q of L){const a=q.alt;o.push('',`${tmDT(q.bt)} ${short(q.inst)} ${q.g>0?'롱':'숏'} · ${(TMSU.find(x=>x[0]===q.su)||[0,'셋업 안 고름'])[1]} · 진입 ${tmP2(q,q.e)} · 처음 손절 ${tmP2(q,q.s0)}${q.gate?' · 관문 '+[...new Set([Math.min(...q.gate),Math.max(...q.gate)])].map(p=>tmP2(q,p)).join('~'):''}${q.wall!=null?' · 첫 벽 '+tmP2(q,q.wall):''}${a&&a.bo!=null?' · 돌파 시작점 '+tmP2(q,a.bo):''}${a&&a.pb!=null?' · 되돌림 '+a.pb+'봉':''}${q.s0w&&q.s0w.length?' · 거래 중 처음 손절 넓힘 '+q.s0w.map(w=>tmP2(q,w.a)+'→'+tmP2(q,w.b)).join(', '):''}`);
+  for(const q of L){const a=q.alt;o.push('',`${tmDT(q.bt)} ${short(q.inst)} ${q.g>0?'롱':'숏'} · ${(TMSU.find(x=>x[0]===q.su)||[0,'셋업 안 고름'])[1]} · 진입 ${tmP2(q,q.e)} · 처음 손절 ${tmP2(q,q.s0)}${q.gate?' · 관문 '+[...new Set([Math.min(...q.gate),Math.max(...q.gate)])].map(p=>tmP2(q,p)).join('~'):''}${q.wall!=null?' · 첫 벽 '+tmP2(q,q.wall):''}${a&&a.bo!=null?' · 돌파 시작점 '+tmP2(q,a.bo):''}${a&&a.pb!=null?' · 되돌림 '+a.pb+'봉':''}${q.s0w&&q.s0w.length?' · 거래 중 처음 손절 넓힘 '+q.s0w.map(w=>tmP2(q,w.a)+'→'+tmP2(q,w.b)).join(', '):''}${q.lnw&&q.lnw.length?' · 거래 중 선 바꿈: '+q.lnw.map(w=>w.lost.map(x=>x==='act'?'뜬 정리 신호를 지움':x==='stop'?'손절 옮기기를 되돌림('+tmP2(q,w.s[0])+' → '+tmP2(q,w.s[1])+')':'넘은 관문을 풂').join('·')+' ('+tmHM(w.t)+')').join(', '):''}`);
     for(const[k,n]of TMN){const x=tmRes(q,k);o.push(`- ${n}: ${!x?'계산 전':x.no?'안 함 ('+x.no+')':x.live?'진행 중':tmX(x.r)+' ('+x.why+' '+tmP2(q,x.px)+')'}`)}}return o.join('\n')}
 function tmRec(){let el=$('tmR');if(!el){el=document.createElement('div');el.id='tmR';el.innerHTML='<div role="dialog" aria-label="나란히 기록"></div>';document.body.appendChild(el);
     const shut=()=>{tmRO=false;el.hidden=true;tmPS='';tmPaint()};
@@ -4079,8 +4090,9 @@ function tmRec(){let el=$('tmR');if(!el){el=document.createElement('div');el.id=
   tmRO=true;el.hidden=false;tmRecPaint();tmRecRun()}
 if(!PANE){
   $('tmb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,T=tmT();if(b.dataset.go){pick(b.dataset.go);return}
-    if(a==='ack'&&T&&tmV){T.ack=tmV.stop;const b5=tmA();if(b5&&b5.length)T.ev=[...(T.ev||[]),{k:'ack',bt:b5[b5.length-1].t,t:Date.now(),s:tmV.stop}];tmTouch()}else if(a==='half')tmHalf();else if(a==='end')tmEnd();else if(a==='undo')tmBack();else if(a==='rec')tmRec();else if(a==='ed'){if(!calcOpen)$('calcT').onclick();else if(S.sideHid)setSideHid(false);tmPS='';tmPaint();requestAnimationFrame(()=>$('tmP').scrollIntoView({block:'nearest',behavior:'smooth'}))}};
+    if(a==='ack'&&T&&tmV){T.ack=tmV.stop;const b5=tmA();if(b5&&b5.length)T.ev=[...(T.ev||[]),{k:'ack',bt:b5[b5.length-1].t,t:Date.now(),s:tmV.stop}];tmTouch()}else if(a==='lny'||a==='lnn')tmLnAns(a==='lny');else if(a==='half')tmHalf();else if(a==='end')tmEnd();else if(a==='undo')tmBack();else if(a==='rec')tmRec();else if(a==='ed'){if(!calcOpen)$('calcT').onclick();else if(S.sideHid)setSideHid(false);tmPS='';tmPaint();requestAnimationFrame(()=>$('tmP').scrollIntoView({block:'nearest',behavior:'smooth'}))}};
   $('tmP').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tmGoB'){tmGo();return}if(b.dataset.rec){tmRec();return}
+    if(b.dataset.ln){tmLnAns(b.dataset.ln==='1');return}
     if(b.dataset.s0){const T=tmT(),q=tmS0Q;tmS0Q=null;if(b.dataset.s0==='1'&&T&&q&&q.id===T.id&&T.g*(T.e-q.v)>0){T.s0w=[...(T.s0w||[]),{t:Date.now(),a:T.s0,b:q.v}];tmS0Do(T,'s0',q.v)}else{tmPS='';tmPaint()}return}
     if(b.dataset.arm){armed=armed===b.dataset.arm||b.dataset.arm==='gt'&&armed==='gh'?null:b.dataset.arm;paint();return}
     const T=tmT();if(b.dataset.b&&T){const t=T.bt+b.dataset.b*3e5,A=tmA();if(A&&t<=A[A.length-1].t&&t>A[20].t){T.bt=t;tmTouch()}return}
