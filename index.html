@@ -3810,7 +3810,7 @@ function tmRun(A,T,tk,tick){
     act:act?{...act,p:z(act.p),c:z(act.c)}:null,hist:hist.map(h=>({...h,s:z(h.s),v:z(h.v)})),mk,t0:A[i0].t,tl:A[n].t}}
 /* ---------- (12/23 형) 나란히 기록 — 끝난 거래를 다른 방식으로 했다면 어땠을지 같은 봉으로 계산 ----------
    돈은 버전 1로만 넣고, 나머지는 계산만: 걸어 두기(목표 2배·손절만) · 손절을 돌파 시작점 · 관문 순간 진입 · 관문 봉 종가 진입
-   단위 R = 그 방식의 손절 거리(손절 금액을 똑같이 맞췄을 때의 몇 배), 수수료 뺀 값. 롱 기준, 숏은 부호를 뒤집어 같은 식
+   단위 = 그 방식으로 손절됐을 때 잃는 금액(손절 거리 + 진입·손절 수수료, 계산기의 손절 금액과 같음)의 몇 배, 수수료 뺀 값. 롱 기준, 숏은 부호를 뒤집어 같은 식
    마감된 봉만 봄. 한 봉에 손절과 목표가 다 닿으면 손절로 침. 24시간이 지나면 그때 종가로 끝냄. 관리는 tmRun 그대로, 첫 벽이 2배 이상이면 거기서 절반 */
 const TMX={cap:288,tg:2,big:1.5,back:40},TWO=2-1e-6;   // TWO = 「정확히 2배」가 소수 오차로 1.9999배가 되지 않게
 /* (12/25 형) 셋업 2번(추세 좁음) 20번 시험 — 처음 손절은 되돌림 끝 바로 너머로 짧게, 관문 전에는 손절선만, 손절 거리 2배에서 절반, 나머지는 관리하는 손절까지.
@@ -3834,7 +3834,7 @@ function tmAlt(A,T,tk,tick,fee){
   // j 봉에서 E에 들어가 S에 손절. o: mg 관리, tg 목표 배수, inv 무효화선, chk 진입 봉의 손절도 봄(봉 시작 전에 들어간 경우)
   const sim=(j,E,S,o)=>{const R=E-S;if(!(R>0))return{no:'손절이 진입보다 유리한 쪽'};const W=!o.mg?null:o.w2?E+2*R:wl!=null&&(wl-E)/R>=TWO?wl:null,tg=o.tg?E+o.tg*R:null,ev=[];let hist=[{t:A[j].t,s:S}],act=null,got=0,left=1,hf=0,mx=0;
     const eng=()=>{const r=tmRun(A.slice(0,Math.min(A.length,j+TMX.cap+2)),{g,e:g*E,s0:g*S,bt:A[j].t,gate:G0,inv:o.inv==null?null:g*o.inv,one:o.one??o.inv==null,wall:W==null?null:g*W,ev,...(o.ln||{})},tk,tick);if(r.err)throw Error(r.err);hist=r.hist.map(h=>({t:h.t,s:g*h.s}));act=r.act&&r.act.k!=='hit'?r.act:null};
-    if(o.mg)eng();const U=o.ex?R+fee*(Math.abs(E)+Math.abs(S)):R;   // 셋업 2번은 계산기와 같이 손절 때 수수료까지 합친 금액이 1배 (손절이 짧으면 수수료가 커서 거리로만 나누면 손실이 −2배처럼 부풀어 보임)
+    if(o.mg)eng();const U=R+fee*(Math.abs(E)+Math.abs(S));   // 1배 = 계산기와 같이 손절 때 수수료까지 합친 금액 (손절되면 −1배). 거리로만 나누면 손절이 짧을수록 손실이 부풀어 보임 (12/25 형: 셋업 1번도 맞춤)
     const fin=(x,why,i)=>({r:(got*R+left*(x-E)-fee*(Math.abs(E)+hf*.5*Math.abs(W||0)+left*Math.abs(x)))/U,px:g*x,why,t:A[i].t,e:g*E,s:g*S,et:A[j].t,half:hf,mx});
     for(let i=j;i<n&&i<=j+TMX.cap;i++){let ss=S;for(const h of hist)if(h.t<=A[i].t)ss=h.s;const on=i>j||o.chk;
       if(on&&L(i)<=ss)return fin(Math.min(ss,O(i)),ss>S+1e-9?'당긴 손절':'처음 손절',i);
@@ -3865,7 +3865,7 @@ function tmAlt(A,T,tk,tick,fee){
   const all=Object.values(out);
   return{out,done:all.every(x=>!x.live),amb,bo:b0??null,boA:bo?bo.p:null,pb:bo?bo.pb:null,w,wr}}
 // 실제로 한 것: 절반 익절 값과 정리한 값으로 (정리 단추를 누른 때의 값 — 손절에 닿아 끝났으면 손절가. 다르면 고칠 수 있음)
-function tmMine(T,fee){const g=T.g,e=g*T.e,R=e-g*T.s0,h0=(T.ev||[]).find(x=>x.k==='half'),h=h0&&{p:T.hp??h0.p},x=T.xp!=null?T.xp:T.v&&T.v.act&&T.v.act.k==='hit'?T.v.act.p:T.px;if(!(R>0)||x==null)return null;const l=h?.5:1;return{r:((h?.5*(g*h.p-e):0)+l*(g*x-e)-fee*(T.e+(h?.5*h.p:0)+l*x))/(T.su==='s2'?R+fee*(T.e+T.s0):R),px:x}}
+function tmMine(T,fee){const g=T.g,e=g*T.e,R=e-g*T.s0,h0=(T.ev||[]).find(x=>x.k==='half'),h=h0&&{p:T.hp??h0.p},x=T.xp!=null?T.xp:T.v&&T.v.act&&T.v.act.k==='hit'?T.v.act.p:T.px;if(!(R>0)||x==null)return null;const l=h?.5:1;return{r:((h?.5*(g*h.p-e):0)+l*(g*x-e)-fee*(T.e+(h?.5*h.p:0)+l*x))/(R+fee*(T.e+T.s0)),px:x}}
 /* 여기부터 화면 쪽. 판정은 첫 칸(본 창)만 하고 결과(tmV)를 다른 칸에 나눠 줌 → 칸마다 답이 갈리지 않음
    S.tm[종목] = 진행 중인 거래(다른 창·새로고침에도 남음, 기기 연동은 안 함), S.tmPl[종목] = 들어가기 전에 고른 선, S.tmLog = 끝난 거래(최근 200개, 이 기기에만) */
 var tmGapAt=0,tmV=null,tmKey='',tmSent='',tmCC={k:'',r:null},tmBS='',tmPS='',tmUn=null,tmHalfAt=0,tmHalfQ=0,tmS0Q=null,tmLnQ=null;
@@ -4071,7 +4071,7 @@ function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;con
   const a=document.activeElement;if(h===tmPS||a&&a.tagName==='INPUT'&&el.contains(a))return;tmPS=h;el.innerHTML=h;el.hidden=!h}
 /* ---------- 나란히 기록 창 (12/23 형) — 거래가 끝난 뒤에만 봄. 평균은 돌파 되돌림 20건이 모인 뒤에만 보임(그 전에는 규칙을 안 바꾸기로 함) ---------- */
 const TMN=[['v1','버전 1 규칙대로'],['me','내가 한 것'],['hold','목표 2배·손절 걸어 두기'],['wide','손절을 돌파 시작점에'],['now','관문 돌파 순간 진입'],['cls','관문 봉 종가 진입']],TMN2=[['v1','정한 규칙대로 (2배에서 절반)'],['me','내가 한 것'],['hold','2배에서 전부 익절'],['dbl','손절 거리를 두 배로 넓혀서'],['wide','손절을 레그 시작점 너머에']],tmNs=su=>su==='s2'?TMN2:TMN,
-  TMSU=[['bo','셋업 1번(돌파 되돌림)'],['s2','셋업 2번(추세 좁음)'],['etc','다른 셋업'],['no','연습·빼기']],TMGOAL=20,TMAV=2;   // TMAV = 계산 방식 번호. 바뀌면 적어 둔 계산을 한 번 다시 함
+  TMSU=[['bo','셋업 1번(돌파 되돌림)'],['s2','셋업 2번(추세 좁음)'],['etc','다른 셋업'],['no','연습·빼기']],TMGOAL=20,TMAV=3;   // TMAV = 계산 방식 번호. 바뀌면 적어 둔 계산을 한 번 다시 함
 let tmRO=false,tmRBusy='',tmRErr={};
 const tmX=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'배',tmDT=t=>{const d=new Date(t);return d.getMonth()+1+'/'+d.getDate()+' '+tmHM(t)},tmP2=(q,p)=>comma((Math.round(p/q.tick)*q.tick).toFixed(Math.max(0,Math.min(8,Math.round(-Math.log10(q.tick)+.499)))));
 async function tmKs(inst,from,to){let a=[],after=to+1;
@@ -4101,7 +4101,7 @@ function tmRecPaint(){const el=$('tmR');if(!el||!tmRO)return;const box=el.firstC
     const me=s.rows.find(x=>x.k==='me');
     h+=`<div class="trs">${nm} <b>${s.n}번</b><div class="trw"><table><tr><th>방식</th><th>들어감</th><th>이김</th><th>평균</th><th>${two?'규칙대로와':'버전 1과'} 차이</th></tr>${s.rows.map(x=>`<tr><td>${x.nm}</td><td>${x.inN}</td><td>${x.win}</td><td>${tmX(x.m)}</td><td>${x.k==='v1'?'—':`${tmX(x.d)} ± ${x.se.toFixed(2)}<br><small>${Math.abs(x.d)<2*x.se||x.n<TMGOAL?'아직 구분 안 됨':x.d>0?'나아 보임':'못해 보임'}</small>`}</td></tr>`).join('')}</table></div>
       <p>${two?`손절 전에 2배에 닿음 ${s.hit}번 (${Math.round(s.hit/s.n*100)}%)${s.run!=null?` · 그때 나머지 절반은 평균 손절 거리의 ${s.run.toFixed(1)}배에서 나옴`:''}<br>「내가 한 것」 합계 ${tmX(me.sum)}. 마이너스면 손절을 넓히는 것부터 (형 결정 12/25)<br>`:'안 들어간 거래는 0으로 쳐요. '}차이가 오차(±)의 2배를 넘어야 우연이 아닐 만해요.</p></div>`}
-  h+=L.length?'<p class="trn">숫자는 손절 금액의 몇 배인지 (수수료 뺀 값). 손절 금액을 똑같이 맞췄다고 치고 계산해요.'+(L.some(q=>q.su==='s2')?' 셋업 2번은 계산기처럼 손절 때 수수료까지 합친 금액이 1배예요.':'')+'</p>':'<p class="trn">아직 끝난 거래가 없어요. 「들어감」으로 켠 거래를 「정리」하면 여기에 쌓여요.</p>';
+  h+=L.length?'<p class="trn">숫자는 손절 금액의 몇 배인지 (수수료 뺀 값). 손절 금액을 똑같이 맞췄다고 치고 계산해요. 계산기처럼 손절 때 수수료까지 합친 금액이 1배라, 손절되면 −1배예요.</p>':'<p class="trn">아직 끝난 거래가 없어요. 「들어감」으로 켠 거래를 「정리」하면 여기에 쌓여요.</p>';
   for(const q of L){const a=q.alt,u=q.g>0,er=tmRErr[q.id],busy=tmRBusy===q.id;
     h+=`<div class="trc" data-id="${q.id}"><div class="trt"><span class="tg ${u?'u':'d'}">${short(q.inst)} ${u?'롱':'숏'}</span><b>${tmDT(q.bt)}</b><span>진입 ${tmP2(q,q.e)} · 손절 ${tmP2(q,q.s0)}${a&&a.pb!=null?` · 되돌림 ${a.pb}봉`:''}${a&&a.wr!=null&&!q.w2?` · 첫 벽 ${a.wr.toFixed(2)}배`:''}</span></div>
       <div class="tru">${TMSU.map(([k,n])=>`<button data-su="${k}"${q.su===k?' class="on"':''}>${n}</button>`).join('')}${q.su?'':'<span>셋업을 고르면 그 20번에 들어가요</span>'}</div>
