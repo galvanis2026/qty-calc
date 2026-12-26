@@ -88,6 +88,7 @@ html,body{height:100%}
 .rch{display:flex;gap:4px;flex:1}
 .rch button{flex:1;height:32px;padding:0;border-radius:99px;border:1px solid var(--line);background:#11141a;color:var(--ink);font-size:14px;font-weight:600}
 .rch button.on{border-color:var(--warn);color:var(--warn)}
+.styc{display:flex;gap:4px;margin-top:6px}.styc button{flex:1;height:32px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:#11141a;color:var(--dim);font-size:13.5px;font-weight:600;white-space:nowrap}.styc button.on{background:#2a2f3a;border-color:#4a5163;color:var(--ink)}
 .qty{display:flex;align-items:center;gap:6px;margin:6px 0 2px}
 .qty .n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .copy{margin-left:auto;height:34px;padding:0 12px;border-radius:9px;border:0;background:var(--en);color:#fff;font-weight:700;font-size:15px}
@@ -465,6 +466,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
   <div class="res">
     <div style="display:flex;align-items:center;gap:5px"><span class="lbl" style="font-size:12px">손절<br>USDT</span><input id="rIn" class="rin" type="number" inputmode="decimal">
     <div class="rch" id="rCh"><button data-v="25">25</button><button data-v="35">35</button><button data-v="50">50</button><button data-v="70">70</button><button data-v="100">100</button></div></div>
+    <div class="styc" id="styC" title="진입 전에 정하고 들어간 뒤에는 안 바꾸기 · 좁은 손절 수수료 경고는 스캘핑일 때만"><button data-v="">끌고 가기 · 범위</button><button data-v="1">스캘핑</button></div>
     <div class="qty"><span class="dir" id="dir" style="background:#3a3f4a">—</span><span class="n" id="qN">—</span><span id="qU" class="lbl">BTC</span><button class="copy" id="copy">수량 복사</button></div>
     <div class="cps"><button class="cp en" id="cE" data-l="진입">진입 —</button><button class="cp sl" id="cS" data-l="손절">손절 —</button></div>
     <div class="grid">
@@ -2729,7 +2731,7 @@ function paint(){
   if(document.activeElement!==$('iE'))$('iE').value=entry==null?'':fx(entry);
   if(document.activeElement!==$('iS'))$('iS').value=stop==null?'':fx(stop);
   $('hint').textContent=tlOn?tlHintTxt():pathOn?'경로 그리기 중'+(lastPT?' · '+lastPT:''):!calcOpen?'':armTxt();
-  if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
+  if(document.activeElement!==$('rIn'))$('rIn').value=S.R;document.querySelectorAll('#rCh button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.R));document.querySelectorAll('#styC button').forEach(b=>{const o=b.dataset.v===(S.scp||'');b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});$('qU').textContent=spec.ccy;$('cE').textContent='진입 '+(entry==null?'—':fx(entry));$('cS').textContent='손절 '+(stop==null?'—':fx(stop));
   const r=calc(),W2=[];if(!specOk()&&entry!=null&&stop!=null)W2.push('종목 정보(계약 크기·호가 단위)를 받는 중이에요 — 받으면 수량이 나와요');
   if(!r){['qN','gD','gC','gR','gN','gF','gP','t1','t15','t2'].forEach(i=>$(i).textContent='—');$('dir').textContent='—';$('dir').style.background='#3a3f4a'}
   else{
@@ -2743,17 +2745,17 @@ function paint(){
     $('t1').textContent=fx(r.t1);$('t15').textContent=fx(r.t15);$('t2').textContent=fx(r.t2);
     if(r.ct<spec.min)W2.push(`1R ${S.R} USDT로는 최소 수량(${spec.min}계약)도 안 돼요. 손절폭이 너무 넓어요`);
     {/* (12/18 형 결정) 좁은 손절 경고 — 손절 금액을 고정하면 손절이 좁을수록 물량이 커지고 수수료도 커짐. 백테스트 1·2에서 5분봉 좁은 손절은 수수료에 다 먹혔음
-        손절 자리는 바꾸지 않음(전고점·전저점 그대로). 손절 금액 중 수수료 비중이 20% 넘으면 경고. 40% 넘으면(⛔) 1배만 먹을 거면 패스, 2배 이상 볼 자리면 들어감 (12/25 형 결정 — 전에는 무조건 패스). 20% 아래가 되는 손절폭(≈ 수수료의 4배)도 같이 보여 줌
+        손절 자리는 바꾸지 않음(전고점·전저점 그대로). 손절 금액 중 수수료 비중이 20% 넘으면 경고. 40% 넘으면(⛔) 1배만 먹을 거면 패스 (12/25 형 결정 — 전에는 무조건 패스). (12/26 형) 계산기에서 「스캘핑」(S.scp)을 골랐을 때만 띄움. 끌고 갈 거래·범위 거래에서는 자리가 먼저라 안 띄움, 「지우기」를 누르면 처음 상태로. 20% 아래가 되는 손절폭(≈ 수수료의 4배)도 같이 보여 줌
         (12/18 형) 프랍(Breakout)은 환급이 없어 따로 — 프랍 계좌가 켜져 있으면 프랍 수수료(S.propFee, 한 번 0.04%)로도 계산. 비중은 손절 금액과 상관없어서 계좌(1만·5만불)마다 같음 */
       const wl=[],fOk=entry*feeRaw(S.fEn||'tk')+stop*feeRaw(S.fSl||'tk'),pOn=S.propAcc&&Object.values(S.propAcc).some(a=>a&&a.on!==false),fPr=(entry+stop)*(+S.propFee||0)/100;
       const one=(nm,fp1,real)=>{const fr=fp1/(r.dist+fp1);return{nm,fr,need:4*fp1,fz:real*fp1}};
       wl.push(one('OKX',fOk,r.qty));if(pOn&&fPr>0)wl.push(one('프랍',fPr,null));
-      const bad=wl.filter(w=>w.fr>=0.2);
+      const bad=S.scp==='1'?wl.filter(w=>w.fr>=0.2):[];
       if(bad.length){const mx=Math.max(...bad.map(w=>w.fr)),pc=w=>Math.round(w.fr*100)+'%',ok=wl[0];
         const head=wl.length>1?'손절 금액 중 수수료 비중 '+wl.map(w=>`${w.nm} ${pc(w)}${w.fr>=0.4?' ⛔':''}`).join(' · ')
           :(S.fee==='1'?`손절 금액 중 수수료가 ${pc(ok)} (${ok.fz.toFixed(1)} USDT)`:`수수료 설정이 꺼져 있어 손절 때 수수료 약 ${ok.fz.toFixed(1)} USDT가 더 나가요 (실제 손실의 ${pc(ok)})`);
         const pass=bad.filter(w=>w.fr>=0.4).map(w=>w.nm);
-        W2.push(`${mx>=0.4?'⛔':'⚠️'} 손절폭이 좁아요 — ${head}${pass.length?'<br>→ '+(wl.length>1?(pass.length===wl.length?'둘 다 ':pass.join('·')+(pass[0]==='프랍'?'은 ':'는 ')):'')+'<b>1배만 먹을 거면 패스, 2배 이상 볼 자리면 OK</b>':''}<br>20% 아래가 되는 손절폭: ${wl.map(w=>(wl.length>1?w.nm+' ':'')+'약 '+fx(rt(w.need))+' ('+(w.need/entry*100).toFixed(2)+'%)').join(' · ')} 이상 (손절을 넓히라는 뜻은 아님)`)}}
+        W2.push(`${mx>=0.4?'⛔':'⚠️'} 손절폭이 좁아요 — ${head}${pass.length?'<br>→ '+(wl.length>1?(pass.length===wl.length?'둘 다 ':pass.join('·')+(pass[0]==='프랍'?'은 ':'는 ')):'')+'<b>1배만 먹을 거면 패스</b>':''}<br>20% 아래가 되는 손절폭: ${wl.map(w=>(wl.length>1?w.nm+' ':'')+'약 '+fx(rt(w.need))+' ('+(w.need/entry*100).toFixed(2)+'%)').join(' · ')} 이상 (손절을 넓히라는 뜻은 아님)`)}}
     if(last&&!tmSame()&&(r.long?last>=entry:last<=entry))W2.push('현재가가 이미 진입가를 넘었어요. 추격 진입 주의');
     if(last&&!tmSame()&&(r.long?last<=stop:last>=stop))W2.push('현재가가 손절가 바깥에 있어요');
   }
@@ -2775,7 +2777,7 @@ const arm=k=>{armed=armed===k?null:k;if(armed)active=armed;paint()};
 $('aE').onclick=()=>arm('en');$('aS').onclick=()=>arm('sl');
 
 $('swap').onclick=()=>{[entry,stop]=[stop,entry];paint()};
-$('clear').onclick=()=>{entry=stop=null;active='en';armed=null;if(!PANE&&S.tmPl&&S.tmPl[S.inst]){const m={...S.tmPl};delete m[S.inst];S.tmPl=m;save()}paint()};   // (12/23) 고른 관문·무효화선·첫 벽도 같이 지움 — 남아 있으면 다음 진입에 옛 관문이 되살아났음
+$('clear').onclick=()=>{entry=stop=null;active='en';armed=null;if(S.scp){S.scp='';save()}if(!PANE&&S.tmPl&&S.tmPl[S.inst]){const m={...S.tmPl};delete m[S.inst];S.tmPl=m;save()}paint()};   // (12/23) 고른 관문·무효화선·첫 벽도 같이 지움 — 남아 있으면 다음 진입에 옛 관문이 되살아났음
 $('goRT').onclick=goLatest;
 $('aBtn').onclick=()=>{if(autoY){autoY=false;mLo=lo;mHi=hi}else autoY=true;draw()};
 async function copyText(t,el,label){
@@ -2837,7 +2839,7 @@ function topSet(b){const w=topW();if(w===window)setBar(b);else w.__top.setBar(b)
 if(PANE)window.__top={bar:()=>S.bar,inst:()=>S.inst,px:()=>topPx,pmsg:()=>$('pMsg').textContent,setBar,pick:(id,k)=>pick(id,k),ind:()=>pikTake()};
 if(!TFMS[S.bar])S.bar='5m';paintBars();
 $('sT').value=S.tick;$('sMag').value=S.mag;$('sLay').value=S.scr||'auto';$('sLay').onchange=()=>{S.scr=$('sLay').value;save();applySize();setTimeout(()=>{placeDT();resize();if(typeof placeBar==='function')placeBar()},50)};
-$('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});
+$('rIn').oninput=()=>{S.R=+$('rIn').value||0;save();paint()};$('rIn').onblur=paint;document.querySelectorAll('#rCh button').forEach(b=>b.onclick=()=>{S.R=+b.dataset.v;save();paint()});document.querySelectorAll('#styC button').forEach(b=>b.onclick=()=>{S.scp=b.dataset.v;save();paint()});
 $('sT').oninput=()=>{S.tick=Math.max(0,+$('sT').value||0);save()};
 $('sMag').onchange=()=>{S.mag=$('sMag').value;save()};
 if(!S.okxB2){S.okxB2=1;if(/Android/i.test(navigator.userAgent))S.okxB='app';try{save()}catch(e){}}
@@ -3496,7 +3498,7 @@ const CVF={n:['p','종류별 · 2번 좁음 (롱 H1·H2 / 숏 L1·L2)','tp'],m2:
   re1:['p','종류별 · 5번 끝에서 반전 — 첫 신호','re'],re2:['p','종류별 · 5번 끝에서 반전 — 두 번째 신호','re'],rfa:['p','종류별 · 6번 돌파 실패 — 꼬리만 밖','re'],rfc:['p','종류별 · 6번 돌파 실패 — 종가가 밖에 나갔다 복귀','re'],rcard:['b','섞어서 시험 · 카드 자리','re'],rall:['b','섞어서 시험 · 전체','re'],
   ta:['p','종류별 · 돌파 성공 → 리테스트','tr'],tb:['p','종류별 · 돌파 실패 → 반대','tr'],ti:['p','종류별 · 삼각형 안 변에서 (특칙 자리 포함)','tr'],tall:['b','섞어서 시험 · 전체','tr'],
   ml:['p','종류별 · 7번 MTR — LL·DB (숏 HH·DT)','mt'],mh:['p','종류별 · 7번 MTR — HL (숏 LH)','mt'],mk:['p','종류별 · 8번 크트키','mt'],ma:['p','종류별 · 9번 AR박스','mt'],mx:['b','섞어서 시험 · MTR과 추세선 돌파 없는 자리','mt'],mall:['b','섞어서 시험 · 전체','mt'],
-  fq:['p','종류별 · 거래범위 돌파 → 상자 끝 리테스트','fl'],ft:['p','종류별 · 추세선 돌파 → 추세선 리테스트','fl'],fw:['b','섞어서 시험 · 손절폭 0.28% 이상 (계산기 경고 없는 자리)','fl'],fall:['b','섞어서 시험 · 전체','fl']},
+  fq:['p','종류별 · 거래범위 돌파 → 상자 끝 리테스트','fl'],ft:['p','종류별 · 추세선 돌파 → 추세선 리테스트','fl'],fw:['b','섞어서 시험 · 손절폭 0.28% 이상','fl'],fall:['b','섞어서 시험 · 전체','fl']},
   CVST={n:'좁음',m:'보통',w:'넓음',o:'기타',g:'갭형',s:'계단형',e1:'끝에서 반전 · 첫 신호',e2:'끝에서 반전 · 두 번째 신호',fa:'돌파 실패 · 꼬리만 밖',fb:'돌파 실패 · 종가 1봉 밖',fc:'돌파 실패 · 종가 2~4봉 밖',
     ta:'삼각형 돌파 성공 → 리테스트',tb:'삼각형 돌파 실패 → 반대',ti:'삼각형 안 · 변에서 반전',tn:'좁은 삼각형 · 추세 방향 돌파 바로',ml:'MTR · LL',md:'MTR · DB',mh:'MTR · HL',mx:'추세선 돌파 없음 · 극점 양봉',kt:'크트키',ab:'AR박스 · 진입 b 중단 돌파',aa:'AR박스 · 진입 a 하단 리테스트',qr:'거래범위 돌파 → 상자 끝 리테스트 깃발',ql:'추세선 돌파 → 추세선 리테스트 깃발',qx:'거래범위·추세선 돌파 → 리테스트 깃발'},
   CVSET={tp:'2·3·4번 추세 되돌림',bo:'1번 돌파 되돌림',re:'5·6번 범위 양 끝',tr:'삼각형 (범위 묶음)',mt:'7·8·9번 MTR',fl:'깃발 리테스트'},CVFILE={tp:'bt/cand-trend-pb.json?v=3',bo:'bt/cand-bo-pb.json?v=1',re:'bt/cand-range.json?v=1',tr:'bt/cand-tri.json?v=1',mt:'bt/cand-mtr.json?v=1',fl:'bt/cand-flag-rt.json?v=1'};
@@ -3588,7 +3590,7 @@ function cvWhyFl(x){const w=x.w;if(!w)return'';const u=x.up,[tf,rl,rd,rh,tv,td,s
   return cvBox(`① 큰 ${u?'상승':'하락'} 돌파봉 묶음 ${nb}봉 — 시작 ${comma(st)} · 깃대 ${u?'꼭대기':'바닥'} ${comma(top)}${yl?' · 거래량 노란 선 넘음':''} (레이더 '돌파 뒤 깃발'과 같은 조건)<br>
     ② 넘은 선 — ${rl!=null?`${tf}분 거래범위 ${u?'위':'아래'} 끝 ${comma(rl)} (상자 높이 ${comma(rh)})`:''}${rl!=null&&tv!=null?' · ':''}${tv!=null?`${stp?'급한 ':''}추세선 (진입 봉 자리 ${comma(tv)})`:''}<br>
     ③ ${x.H}번째 깃발 — 되돌림 ${pb}봉 · 깃발 ${D} ${comma(lo)} · 리테스트: ${rl!=null?'상자 끝 '+far(rd):''}${rl!=null&&tv!=null?' · ':''}${tv!=null?'추세선 '+far(td):''}<br>
-    ④ 깃발 선을 ${u?'양봉':'음봉'} 종가로 넘음 → 다음 봉 시가 진입 · 손절 = 깃발 ${D} 너머 · 위험 ${x.rp.toFixed(2)}%${x.rp<.28?' — <b>계산기 ⚠️ 자리 (손절폭 0.28% 미만)</b>':''}<br>
+    ④ 깃발 선을 ${u?'양봉':'음봉'} 종가로 넘음 → 다음 봉 시가 진입 · 손절 = 깃발 ${D} 너머 · 위험 ${x.rp.toFixed(2)}%<br>
     · 측정 움직임 기준선: 구간 ${comma(mL)} (${rr(mL)}) ${rL!=null?cvRn(rL):''}${mB!=null?` · 몸통 ${comma(mB)} (${rr(mB)}) ${rB!=null?cvRn(rB):''}`:''}${mR!=null?` · 범위 ${comma(mR)} (${rr(mR)}) ${rR!=null?cvRn(rR):''}`:''} <span style="opacity:.8">— 거기서 전량 정리했다면 수수료 후</span><br>
     <span style="opacity:.8">형 조건(선 돌파 + 리테스트 깃발)을 숫자로 옮긴 규칙 — 선은 자동선·상자라 형 눈보다 느슨함 · 13개월 기계 결과 수수료 후 1R −0.31R · 2R −0.32R (손절폭 0.28% 이상만 −0.11R · −0.15R), 승률은 같은 거리를 아무 봉에서나 잰 것과 같음 · 진입 신호 아님</span>`)}
 function cvWhy2(x){if(x.set==='fl')return cvWhyFl(x);if(x.set==='bo')return cvWhyBo(x);if(x.set==='re')return cvWhyRe(x);if(x.set==='tr')return cvWhyTr(x);if(x.set==='mt')return cvWhyMt(x);const w=x.w;if(!w)return'';const [pb,dp,tch,emd,nab,cp,rab,leg]=w,u=x.up,HL=(u?'H':'L')+x.H,f=v=>(+v).toFixed(2).replace(/\.?0+$/,'');
