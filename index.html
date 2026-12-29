@@ -2817,14 +2817,17 @@ $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
 document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();setTp(b.dataset.t);if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
 /* (12/15) 주문창 채우기: 계산기 값을 OKX 트리거 주문창에 채움 — PC 크롬 확장 프로그램 '플래그 레이더 주문 채우기'가 OKX 탭을 찾아(없으면 열어) 채움. 주문 버튼은 형이 직접
    확장 프로그램이 없으면(폰 등) 지금처럼 OKX 화면만 엶 */
-function setTp(k){S.tpSel=k;save();$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
-setTp(S.tpSel==null?'t1':S.tpSel);$('tpSel').onchange=()=>setTp($('tpSel').value);
+/* (12/29 형 "그래") 끌고 가는 셋업(1·2·3·7·9번)을 고르면 그 계획만 익절 「없음」(q.tp='') — 전에는 1.5:1로 채워져 절반 자리(2배) 전에 전량이 팔렸음. 평소 고른 값 S.tpSel은 그대로 */
+function tpNow(){if(!PANE&&entry!=null&&stop!=null){const T=tmT(),q=T&&T.e===entry&&T.s0===stop?T:T?null:tmPl();if(q&&q.tp!=null)return q.tp}return S.tpSel||''}
+function tpPaint(){const k=tpNow();if($('tpSel').value!==k)$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
+function setTp(k){const q=!PANE&&!tmT()&&entry!=null&&stop!=null?tmPl():null;if(q&&q.tp!=null){q.tp=k;S.tmPl={...(S.tmPl||{}),[S.inst]:q};tmPS=''}else S.tpSel=k;save();tpPaint();if(q)tmPaint()}
+if(S.tpSel==null)S.tpSel='t1';tpPaint();$('tpSel').onchange=()=>setTp($('tpSel').value);
 function sendOkx(){
   if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}
   if(r.ct<spec.min){msg(`수량이 최소 수량(${spec.min}계약)보다 작아요 — 손절 금액이나 손절폭을 바꾸세요`);return}
   if(!/-SWAP$/.test(S.inst||'')){msg('선물(무기한) 종목만 채울 수 있어요');openOKX(S.inst);return}
   if(!document.documentElement.dataset.qcExt){openOKX(S.inst);msg('확장 프로그램이 없어서 OKX 화면만 열었어요 — PC 크롬에 설치하면 값까지 채워져요');return}
-  const k=S.tpSel||'',p={inst:S.inst,entry,stop,tp:k?r[k]:null,ct:r.ct,qty:+r.qty.toFixed(8),notional:+r.notional.toFixed(2),long:r.long,dec:dec(spec.tickS),ccy:spec.ccy,
+  const k=tpNow(),p={inst:S.inst,entry,stop,tp:k?r[k]:null,ct:r.ct,qty:+r.qty.toFixed(8),notional:+r.notional.toFixed(2),long:r.long,dec:dec(spec.tickS),ccy:spec.ccy,
     fid:Date.now(),ctVal:spec.ctVal,risk:+S.R||0,feePer:entry*feeRate(S.fEn)+stop*feeRate(S.fSl)};   // (12/27) 뒤 네 값은 검증용
   vfySend('okx',p.fid,[['okx','OKX']]);window.postMessage({qcFill:1,p},location.origin);msg('OKX 주문창으로 보내는 중…');vfyWait('okx',4000);
 }
@@ -2842,7 +2845,7 @@ function sendProp(){
   if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}
   if(!extGE('1.1')){propI='';openProp();msg('확장 프로그램(1.1 이상)이 없어서 프랍 화면만 열었어요 — PC 크롬에서 확장 프로그램을 새로 고치면 값까지 채워져요');return}
   if(!Object.values(S.propAcc).some(a=>a.on!==false)){msg('프랍 계좌가 모두 꺼져 있어요 — ⚙에서 켜세요');return}
-  const base=(S.inst||'').split('-')[0].toLowerCase(),k=S.tpSel||'';
+  const base=(S.inst||'').split('-')[0].toLowerCase(),k=tpNow();
   const p={slug:base+'-usd',entry,stop,tp:k?r[k]:null,long:r.long,dec:dec(spec.tickS),acc:S.propAcc,fee:(+S.propFee||0)/100,fid:Date.now()};
   vfySend('prop',p.fid,Object.entries(S.propAcc).filter(([,a])=>a&&a.on!==false).map(([id,a])=>[id,'프랍 '+(a.name||id.slice(0,4))]));window.postMessage({qcProp:1,p},location.origin);msg('프랍 터미널로 보내는 중…');vfyWait('prop',25000);
 }
@@ -2859,7 +2862,7 @@ $('sendProp').onclick=sendProp;
 const VFY={rows:[],inst:'',sig:'',long:true,en:0,sl:0,open:new Set(),h:'',ack:{},pi:0,po:0};window.__vfy=()=>VFY;
 function extGE(v){const e=document.documentElement.dataset.qcExt;if(!e)return false;const a=e.split('.').map(Number),b=v.split('.').map(Number);for(let i=0;i<3;i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return true}   // (12/28) 확장 버전 비교는 숫자로
 const vfyCan=()=>extGE('1.4');
-const vfySig=site=>{const r=calc();return[S.inst,entry,stop,r?r[S.tpSel||'']||'':'',site==='okx'?(r?r.qty:''):JSON.stringify([S.propAcc,S.propFee])].join('|')};
+const vfySig=site=>{const r=calc();return[S.inst,entry,stop,r?r[tpNow()]||'':'',site==='okx'?(r?r.qty:''):JSON.stringify([S.propAcc,S.propFee])].join('|')};
 function vfySend(site,fid,list){if(!vfyCan())return;
   if(VFY.inst!==S.inst)VFY.rows=[];VFY.inst=S.inst;VFY.rows=VFY.rows.filter(w=>w.site!==site);
   const sig=vfySig(site),t=Date.now();for(const[id,name]of list)VFY.rows.push({site,id,name,fid,t,sig,long:entry>stop,en:entry,sl:stop,st:'wait',stage:'fill',items:[]});
@@ -3999,6 +4002,9 @@ function tmPl(){if(entry==null||stop==null||entry===stop)return null;const g=ent
   const q={...p};if(q.w2)q.wall=tm2x(entry,stop);const far=z=>g>0?Math.max(...z):Math.min(...z);if(q.gate&&g*(far(q.gate)-entry)<=0)q.gate=null;if(q.wall!=null&&g*(q.wall-entry)<=0)q.wall=null;if(q.inv!=null&&(g*(q.inv-stop)<=0||g*(entry-q.inv)<=0))q.inv=null;return tmGvIn(q,g)}   // 진입가를 다시 찍어 자리가 안 맞게 된 옛 선은 버림
 // (12/25 형) 「2배 절반 익절」 = 첫 벽 자리를 손절 거리의 정확히 2배에 둠(w2). 진입·손절을 고치면 따라 움직임, 절반 익절한 뒤에는 그대로
 const tm2x=(e,s0)=>+rt(e+2*(e-s0)).toFixed(8);
+// (12/29) 끌고 가는 셋업 = 손절 거리 2배에서 절반(형 12/28). 고르면 「2배 절반 익절」과 주문창 익절 「없음」을 같이 채움. 4·5·6번(목표에서 끝)·8번(15분 20 EMA에서 절반)은 안 채움. 빼거나 바꾸면 자동으로 채운 것만 뺌
+const TMSW=[1,2,3,7,9];
+function tmAuto(q){if(TMSW.includes(q.sn)){q.w2=1;q.wall=tm2x(entry,stop);q.tp=''}else if(q.tp!=null){delete q.tp;if(q.w2){q.w2=0;q.wall=null}}}
 const tmSame=()=>!!(tmV&&!tmV.plan&&tmV.inst===S.inst&&entry===tmV.e&&stop===tmV.s0);   // 계산기 값이 이 거래 그대로면 계산기 선은 안 그림(겹침)
 function tmTouch(){const T=tmT();if(T)T.rev=(T.rev||0)+1;tmKey='';save();draw();tmPaint()}
 // 고를 후보: 관문·첫 벽 = 가로 저항(자동선 지지·저항, 종가로 안 깨진 직전 고점, 거래범위 끝), 무효화선 = 진입 앞 저점들
@@ -4134,7 +4140,7 @@ function tmBar(){if(PANE)return;const b=$('tmb'),T=tmT(),v=tmV;let h='',c='';
 function tmGo(){if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}if(tmT())return;
   const A=tmA();if(!A){msg('5분봉을 받는 중이에요 — 잠시 뒤 다시 누르세요');return}const p=tmPl()||{},g=r.long?1:-1,n=A.length-1,GB0=tmGvB();
   let q=n;for(let i=n;i>n-3;i--)if(A[i].l<=entry&&A[i].h>=entry){q=i;break}   // 체결 봉 = 진입가를 지나간 가장 최근 봉 (3봉 안)
-  S.tm={...(S.tm||{}),[S.inst]:{id:Date.now(),rev:1,g,e:entry,s0:stop,ack:stop,bt:A[q].t,gate:p.gate||null,inv:p.one?null:p.inv??null,one:!!p.one,wall:p.wall??null,...(p.w2?{w2:1}:{}),...(p.su?{su:p.su}:{}),...(p.sn?{sn:p.sn}:{}),...(p.gv!=null&&!p.gbad?{gv:p.gv,gvn:p.gvn||null}:{}),...(GB0&&p.gb&&!p.gbad?{gn:GB0.n+1,gid:GB0.id,gsn:GB0.sn??null}:{}),ev:[]}};
+  S.tm={...(S.tm||{}),[S.inst]:{id:Date.now(),rev:1,g,e:entry,s0:stop,ack:stop,bt:A[q].t,gate:p.gate||null,inv:p.one?null:p.inv??null,one:!!p.one,wall:p.wall??null,...(p.w2?{w2:1}:{}),...(p.su?{su:p.su}:{}),...(p.sn?{sn:p.sn}:{}),...(p.tp!=null?{tp:p.tp}:{}),...(p.gv!=null&&!p.gbad?{gv:p.gv,gvn:p.gvn||null}:{}),...(GB0&&p.gb&&!p.gbad?{gn:GB0.n+1,gid:GB0.id,gsn:GB0.sn??null}:{}),ev:[]}};
   if(GB0){const m={...S.tmGv};delete m[S.inst];S.tmGv=m}   // 묶음은 새 거래 안으로(gn·gid). 다른 방향이나 끝난 묶음이면 여기서 끝
   if(S.tmPl)delete S.tmPl[S.inst];armed=null;tmUn=null;msg('');if(!mmAny()){tmT().mm=1;mmToggle()}tmTouch();paint()}
 function tmEnd(){const T=tmT();if(!T)return;const v=tmV&&!tmV.err?{stop:tmV.stop,inv:tmV.inv,st:tmV.st,act:tmV.act,wr:tmV.wr,mk:tmV.mk,hist:tmV.hist}:null;
@@ -4181,11 +4187,11 @@ function tmSetDo(q,k,v,live){
   if(k==='inv'){q.one=v==='one';q.inv=v==='one'?null:v}
   else if(k==='wall'){q.w2=v==='2x'?1:0;q.wall=v==='2x'?tm2x(live?q.e:entry,live?q.s0:stop):v}
   else if(k==='su'){const was=q.su;q.su=v||null;q.sn=v==='bo'?1:v==='s2'?2:null;   // 셋업 2번(추세 좁음)을 고르면 정한 규칙(관문 전 손절선만 · 2배에서 절반)을 같이 채움, 빼면 같이 뺌. 거래 중에는 이름만 바꿈
-    if(!live&&v==='s2'){q.one=true;q.inv=null;q.w2=1;q.wall=tm2x(entry,stop)}else if(!live&&was==='s2'){q.one=false;if(q.w2){q.w2=0;q.wall=null}}}
+    if(!live&&v==='s2'){q.one=true;q.inv=null;q.w2=1;q.wall=tm2x(entry,stop)}else if(!live&&was==='s2'){q.one=false;if(q.w2){q.w2=0;q.wall=null}}if(!live)tmAuto(q)}
   else if(k==='gv'){if(Array.isArray(v)){q.gv=v[0];q.gvn=v[1]||null}else{q.gv=v;q.gvn=null}}
-  else if(k==='sn'){const was=q.su;q.sn=v||null;q.su=v?'etc':null;if(!live&&was==='s2'){q.one=false;if(q.w2){q.w2=0;q.wall=null}}}   // 3~9번: 포기선 후보와 횟수에만 씀. 나란히 기록에서는 「다른 셋업」
+  else if(k==='sn'){const was=q.su;q.sn=v||null;q.su=v?'etc':null;if(!live&&was==='s2'){q.one=false;if(q.w2){q.w2=0;q.wall=null}}if(!live)tmAuto(q)}   // 3~9번: 포기선 후보와 횟수, 3·7·9번은 2배 절반(tmAuto). 나란히 기록에서는 「다른 셋업」
   else q[k]=v}
-function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;const T=tmT(),q=T||tmPl(),e=T?T.e:entry,s0=T?T.s0:stop;let h='';
+function tmPaint(){if(PANE)return;tpPaint();const el=$('tmP');if(!el||!calcOpen)return;const T=tmT(),q=T||tmPl(),e=T?T.e:entry,s0=T?T.s0:stop;let h='';
   if(q&&specOk()&&!RP){const g=q.g,A=tmA(),c=A?tmCand(A,g,e,s0,T?T.bt:null,q.su==='s2'):null,u=g>0;
     const chip=(k,v,t,nm,on)=>`<button data-k="${k}" data-v='${JSON.stringify(v)}'${on?' class="on"':''}>${t}${nm?`<i>${nm}</i>`:''}</button>`,
       inp=(id,v,l)=>`<input id="${id}" inputmode="decimal" autocomplete="off" aria-label="${l}" placeholder="—" value="${v==null?'':fx(v)}">`,
@@ -4199,7 +4205,7 @@ function tmPaint(){if(PANE)return;const el=$('tmP');if(!el||!calcOpen)return;con
     h+=row('무효화선',inp('tmI',q.inv,'무효화선'),I.map(z=>chip('inv',z.p,tmF(z.p),z.nm,q.inv===z.p)).join('')+chip('inv','one','손절선만','',q.one),'iv');
     h+=row('첫 벽',inp('tmW',q.wall,'첫 벽'),chip('wall','2x','2배 절반 익절',tmF(tm2x(e,s0)),!!q.w2)+W.map(z=>chip('wall',z.p,tmF(z.p),xr(z.p)+' · '+z.nm,!q.w2&&q.wall===z.p)).join(''),'wl');
     const bw=q.w2&&W.find(z=>g*(q.wall-z.p)>.1*c.ra);
-    if(q.w2)h+=`<div class="n ok">${tmF(q.wall)}에서 절반 익절 → 손절을 본전 이상으로 → 나머지는 옮긴 손절에 닿을 때까지</div>`+(bw?`<div class="n">그 앞에 벽이 있어요: ${tmF(bw.p)} (${xr(bw.p)} · ${bw.nm})</div>`:'');
+    if(q.w2)h+=`<div class="n ok">${tmF(q.wall)}에서 절반 익절 → 손절을 본전 이상으로 → 나머지는 옮긴 손절에 닿을 때까지${!T&&!tpNow()?' · 주문창 익절은 「없음」':''}</div>`+(!T&&tpNow()?`<div class="n bad">주문창 익절이 「${{t1:'1:1',t15:'1.5:1',t2:'2:1'}[tpNow()]}」이라 거기서 전량이 팔려요 — 절반만 팔려면 「없음」</div>`:'')+(bw?`<div class="n">그 앞에 벽이 있어요: ${tmF(bw.p)} (${xr(bw.p)} · ${bw.nm})</div>`:'');
     else if(q.wall!=null){const r=g*(q.wall-e)/Math.abs(e-s0);h+=`<div class="n ${r>=TWO?'ok':r>=1?'':'bad'}">첫 벽까지 손절 거리의 ${r.toFixed(2)}배 — ${r>=TWO?'거기서 절반, 나머지는 한 번에':r>=1?'절반 없이 전량 관리 (아니면 스캘핑으로 거기서 전량)':'1배 미만, 자리를 다시 보세요'}</div>`}
     {const sn=tmSn(q),GB=T?null:tmGvB(),GV=c&&A&&!q.gb?tmGvCand(A,g,e,s0,T?T.bt:null,sn):[],rs=q.gb&&GB?GB.sn:T&&T.gid!=null&&T.gsn!=null?T.gsn:sn,[gk,gm]=tmGvR(rs),un=u?'아래':'위';   // (12/29) 포기선
       h+=row('포기선',inp('tmG',q.gv,'포기선'),GV.map(z=>chip('gv',[z.p,z.nm],tmF(z.p),z.nm,q.gv===z.p)).join(''),'gv');
