@@ -1056,7 +1056,7 @@ function draw(){
      ctx.font='10px system-ui';if(!RP)ctx.fillText(left>=86400?Math.floor(left/86400)+'일 '+pad2(Math.floor(left%86400/3600))+'시간':left>=3600?Math.floor(left/3600)+':'+pad2(Math.floor(left%3600/60))+':'+pad2(left%60):pad2(Math.floor(left/60))+':'+pad2(left%60),pw+4,y+13)}}
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),W,PB()-PT());ctx.clip();
   // 익절·진입·손절
-  const r=calc();
+  AXQ=[];const r=calc();
   if(!HIDE.p){
   if(r&&showTP){for(const[m,v]of[[1,r.t1],[1.5,r.t15],[2,r.t2]])hline(v,'#22b573',[6,4],`${m}R`)}
   try{drawTm(0)}catch(e){}}
@@ -1072,6 +1072,7 @@ function draw(){
   drawAlerts();dgm('알림표시');
   drawRadMark();
   try{drawTm(1)}catch(e){console.log('거래 관리 선 그리기 오류',e)}
+  try{axFlush()}catch(e){console.log('가격표 자리 잡기 오류',e)}
   lwMark();dgm('레이더표시');
   ctx.restore();
   if(!HIDE.d)try{drawPaneTLs()}catch(e){DPN=null;console.log('지표 창 작도 그리기 오류',e)}
@@ -1883,7 +1884,7 @@ function drawHs(pn,toY,T,B){
     if(tAct(k))ring(idxToX(tToIdx(l.a.t)),y,5);
     if(l.al){ctx.fillStyle=l.c;ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.fillText('🔔',pw-20,y-9)}
     ctx.restore();
-    ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillStyle=l.c;ctx.fillRect(pw,y-9,AX,18);
+    ctx.font='bold 11px system-ui';ctx.textBaseline='middle';if(pn==='p'){axPut(y,l.c,hFmt(pn,l.a.p));return}ctx.fillStyle=l.c;ctx.fillRect(pw,y-9,AX,18);
     const n=parseInt(String(l.c).slice(1),16),lum=((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11);ctx.fillStyle=lum>150?'#000':'#fff';ctx.fillText(hFmt(pn,l.a.p),pw+3,y)});
 }
 /* (12/23 형: "수평선 있잖아. 수직선도 하나 만들어줘") 수직선 v: 찍은 봉의 시각에 세로로, 가격 창부터 아래 지표 창까지 한 줄 (트레이딩뷰와 같음).
@@ -2067,7 +2068,7 @@ function drawVP(pass){const ls=tls();if(!C.length||!ls.some(l=>VPK(l.k)&&tVis(l)
       `진입 신호 아님 · 예측 아님 · 구간 고가 ${comma(fx(r.hi))} ~ 저가 ${comma(fx(r.lo))}를 ${N}칸(한 칸 ${fmtD(r.st)})으로, OKX ${bn} 거래량을 봉의 고가~저가에 고르게 나눠 셈`].join('\n');
     label(key,short,full,x0,yT)}
   ctx.restore();ctx.textBaseline='middle';
-  if(pass&&tags.length){ctx.font='bold 11px system-ui';for(const[y,col,p]of tags){if(y<T||y>Bt)continue;ctx.fillStyle=col;ctx.fillRect(pw,y-9,AX,18);const nn=parseInt(String(col).slice(1),16),lum=((nn>>16&255)*.3+(nn>>8&255)*.59+(nn&255)*.11);ctx.fillStyle=lum>150?'#000':'#fff';ctx.textAlign='left';ctx.fillText(comma(fx(p)),pw+3,y)}}}
+  if(pass)for(const[y,col,p]of tags)axPut(y,col,comma(fx(p)))}
 // 고르기: 막대 위나 선 위만 (상자 안 빈 곳을 끌면 차트가 움직이게)
 function vpHit(l,x,y,R){const H=VPHIT.get(l);if(!H)return false;if(x>=H.x0-2&&x<=H.x1+2&&y>=H.y0-2&&y<=H.y1+2)return true;
   if(x>=Math.max(0,H.xl)-R&&x<=H.xr+R)for(const ly of H.L)if(Math.abs(ly-y)<R)return true;return false}
@@ -2131,7 +2132,7 @@ function avDraw(l,act){
   for(let i=Math.max(0,b-1);i<=Math.min(C.length-1,e+1);i++){if(r[i]==null)continue;const x=idxToX(i),y=pToY(r[i]);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true}ctx.stroke();
   if(act)for(const[hx,hy]of hds(l))ring(hx,hy,5);
 }
-function avTag(l){const r=avArr(l),v=r[C.length-1];if(v==null)return;const y=pToY(v);if(y<PT()||y>PB())return;ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillStyle=l.c;ctx.fillRect(plotW(),y-9,AX,18);ctx.fillStyle='#fff';ctx.fillText(comma(fx(v)),plotW()+3,y)}
+function avTag(l){const r=avArr(l),v=r[C.length-1];if(v==null)return;const y=pToY(v);axPut(y,l.c,comma(fx(v)),'#fff')}
 // 고칠 수 있는 손잡이 [x, y, (x,y)=>옮기기]
 function hds(l){
   const snap=(x,y)=>dSnap(x,y);
@@ -2246,6 +2247,36 @@ function drawPaneTLs(){
     if(tKind==='x')rcDraw({...S.xStyle,a:tA,b},x1,y1,x2,y2,false);else tlLine(S.tStyle,x1,y1,x2,y2,true)});
 }
 // 선택·그리는 중인 추세선의 양 끝을 가격축·시간축에 파란 박스로 (트레이딩뷰와 같음)
+/* (12/29 형: "수평선 가격 때문에 봉 카운팅 시간이 가려진다 — 트레이딩뷰처럼") 가격축 가격표 서로 비키기
+   현재가 칸(가격 + 봉 마감까지 남은 시간)과 거래 관리 이름표는 제자리. 수평선·프로파일·고정 VWAP·익절 가격표는 axPut으로 모았다가
+   한 번에 자리를 잡음: 현재가보다 위 가격은 위로, 아래 가격은 아래로 밀고 가격 순서는 그대로(한쪽 자리가 없을 때만 반대쪽으로). 그래도 모자라면 간격을 좁히되 현재가 칸은 절대 안 덮음(잘라서 그림)
+   ★ 가격축에 새 가격표를 만들 때는 직접 fillRect 하지 말고 axPut(y, 색, 글자[, 글자색])을 쓸 것 */
+var AXQ=[];
+const axPut=(y,c,t,fg)=>{if(y>=PT()-1&&y<=PB()+1)AXQ.push({y,c,t,fg:fg||axFg(c)})};
+const axFg=c=>{const n=parseInt(String(c).slice(1,7),16);return(n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#000':'#fff'};
+function axCur(){const k=C[LI()];if(!k)return null;const y=pToY(k.c||last);return y>=PT()&&y<=PB()?[y-9,y+(RP?9:21),y]:null}   // 현재가 칸 [위, 아래, 가격 높이]
+function axLay(Q,cb,O,T,B,cy){   // Q 가격표, cb 현재가 칸, O 다른 고정 칸 → 각 q.z
+  const SP=19,A=[...O.map(b=>({b})),...(cb?[{b:cb,cur:1}]:[])].sort((a,b)=>a.b[2]-b.b[2]||a.b[0]-b.b[0]),n=A.length,G=[];
+  let e=T-1;for(let i=0;i<=n;i++){G.push({lo:e+1,hi:i<n?A[i].b[0]-1:B,q:[]});if(i<n)e=Math.max(e,A[i].b[1])}
+  Q.sort((a,b)=>a.y-b.y);for(const q of Q){let i=0;while(i<n&&A[i].b[2]<q.y)i++;G[i].q.push(q)}
+  let ci=A.findIndex(a=>a.cur);if(ci<0)ci=cy<T?-1:n;const cap=g=>Math.max(0,Math.floor((g.hi-g.lo+1.01)/SP));
+  // 위쪽 칸 0..ci, 아래쪽 칸 ci+1..n. 한쪽이 꽉 차면(현재가가 창 끝에 붙었을 때 등) 현재가에 가까운 것부터 반대쪽 빈 곳으로
+  const U=G.slice(0,ci+1).reverse(),D=G.slice(ci+1),cnt=a=>a.reduce((v,g)=>v+g.q.length,0),room=a=>a.reduce((v,g)=>v+cap(g),0);
+  if(U.length&&D.length){for(let v=Math.min(cnt(U)-room(U),room(D)-cnt(D));v>0;v--)D[0].q.unshift(U.find(g=>g.q.length).q.pop());
+    for(let v=Math.min(cnt(D)-room(D),room(U)-cnt(U));v>0;v--)U[0].q.push(D.find(g=>g.q.length).q.shift())}
+  for(const[a,up]of[[U,1],[D,0]]){const far=g=>up?g.q.shift():g.q.pop(),near=g=>up?g.q.pop():g.q.shift(),toFar=(g,q)=>up?g.q.push(q):g.q.unshift(q),toNear=(g,q)=>up?g.q.unshift(q):g.q.push(q);   // a[0] = 현재가에 가까운 칸
+    for(let i=0;i<a.length-1;i++)while(a[i].q.length>cap(a[i]))toFar(a[i+1],far(a[i]));
+    if(cnt(a)<=room(a))for(let i=a.length-1;i>0;i--)while(a[i].q.length>cap(a[i]))toNear(a[i-1],near(a[i]))}
+  for(const g of G){const q=g.q,m=q.length;if(!m)continue;const s=m>1?Math.max(0,Math.min(SP,(g.hi-g.lo-18)/(m-1))):0;let z=g.lo+9-s;
+    for(let i=0;i<m;i++)z=q[i].z=Math.max(q[i].y,z+s);z=g.hi-9+s;for(let i=m-1;i>=0;i--)z=q[i].z=Math.min(q[i].z,z-s)}
+  return Q}
+function axFlush(){const Q=AXQ;AXQ=[];if(!Q.length)return;const pw=plotW(),T=PT(),B=PB(),k=C[LI()],cb=axCur(),O=TMPY.map(b=>[b[0]+1.5,b[1]-1.5,b[2]]);axLay(Q,cb,O,T,B,k?pToY(k.c||last):T);
+  ctx.save();for(const b of[...(cb?[cb]:[]),...O])if(Q.some(q=>q.z+9>b[0]&&q.z-9<b[1])){ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(pw,b[0],AX,b[1]-b[0]);ctx.clip('evenodd')}
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+  for(const q of Q){const z=Math.round(q.z);ctx.fillStyle=q.c;ctx.fillRect(pw,z-9,AX,18);ctx.fillStyle=q.fg;ctx.fillText(q.t,pw+3,z+.5)}ctx.restore()}
+function axFree(ys){const b=axCur();if(!b)return ys;const z=[...ys];let u=b[0]-10,d=b[1]+10;   // 현재가에 가까운 것부터
+  for(const i of ys.map((_,i)=>i).sort((i,j)=>Math.abs(ys[i]-b[2])-Math.abs(ys[j]-b[2])))if(ys[i]<=b[2]){z[i]=Math.min(ys[i],u);if(z[i]!==ys[i])u=z[i]-19}else{z[i]=Math.max(ys[i],d);if(z[i]!==ys[i])d=z[i]+19}
+  return z}
 function axisMarks(m){
   const pw=plotW(),BL='#2962ff',BAND='rgba(41,98,255,.22)';
   const xs=m.map(q=>ptXY(q)[0]),ys=m.map(q=>pToY(q.p));
@@ -2254,8 +2285,9 @@ function axisMarks(m){
     const x1=Math.max(0,Math.min(...xs)),x2=Math.min(pw,Math.max(...xs));if(x2>x1){ctx.fillStyle=BAND;ctx.fillRect(x1,H-BOT,x2-x1,BOT)}
   }
   ctx.font='bold 11px system-ui';ctx.textBaseline='middle';
+  const zs=axFree(ys);
   m.forEach((q,j)=>{
-    const y=ys[j];if(y>=PT()&&y<=PB()){ctx.fillStyle=BL;ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fx(q.p),pw+3,y)}
+    const y=zs[j];if(ys[j]>=PT()&&ys[j]<=PB()){ctx.fillStyle=BL;ctx.fillRect(pw,y-9,AX,18);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fx(q.p),pw+3,y)}
     const x=xs[j];if(x>=0&&x<=pw){const d=new Date(q.t),tl=`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
       ctx.font='11px system-ui';const tw=ctx.measureText(tl).width+12,bx=Math.min(pw-tw,Math.max(0,x-tw/2));
       ctx.fillStyle=BL;ctx.fillRect(bx,H-BOT,tw,BOT);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tl,bx+tw/2,H-BOT/2);ctx.font='bold 11px system-ui'}
@@ -2519,7 +2551,7 @@ cv.addEventListener('mousedown',e=>{if(e.button===2&&(tlOn||pathOn))ctxSkip=Date
 function hline(p,col,dash,label,bold){
   const y=pToY(p);if(y<0||y>H-BOT)return;
   ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=bold?2:1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.stroke();ctx.restore();
-  ctx.fillStyle=col;ctx.fillRect(plotW(),y-9,AX,18);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textBaseline='middle';ctx.fillText(label,plotW()+3,y)
+  axPut(y,col,label,'#fff')
 }
 
 /* ---------- 터치 ---------- */
@@ -4136,7 +4168,7 @@ function drawTm(k){const v=tmOn(),pw=plotW(),T0=PT(),B0=PB(),y=p=>Math.round(pTo
   const xw=tmXW(),mp=hov&&!g?hov:null;ctx.setLineDash([]);
   for(const pass of[0,1])for(const q of L){ctx.font='bold 12px system-ui';const ask=q.ask&&tmXA&&tmXA.k===q.k&&Date.now()<tmXA.until,nm=ask?q.n.replace(' ✓','')+' 지울까요?':q.n,w=Math.ceil(ctx.measureText(nm).width)+11+(q.x?xw:0),x0=pw-w,dk=q.c===TMC.v||q.c===TMC.g,fg=dk?'#111':'#fff';
     if(!pass){if(Math.abs(q.z-q.y)>3){ctx.strokeStyle=q.c;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x0-9,q.y);ctx.lineTo(x0,q.z);ctx.stroke()}continue}   // 이음선을 먼저 다 긋고 이름표를 그 위에
-    TMPY.push([q.z-hh-2,q.z+hh+2]);
+    TMPY.push([q.z-hh-2,q.z+hh+2,q.y]);
     ctx.fillStyle='#0b0d11';ctx.fillRect(x0-1.5,q.z-hh-.5,w+AX+1.5,hh*2+1);ctx.fillStyle=q.c;ctx.fillRect(x0,q.z-hh+.5,w+AX,hh*2-1);ctx.fillStyle=fg;ctx.textAlign='left';ctx.fillText(nm,x0+6,q.z+.5);
     ctx.font='bold 11px system-ui';ctx.fillText(tmF(q.p),pw+4,q.z+.5);
     if(q.x){const b={k:q.k,ask:q.ask,x0:pw-xw,x1:pw-1,y0:q.z-hh+.5,y1:q.z+hh-.5};TMXB.push(b);const on=ask||mp&&mp.x>=b.x0&&mp.x<=b.x1&&mp.y>=b.y0&&mp.y<=b.y1;
