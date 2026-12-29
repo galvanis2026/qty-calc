@@ -43,6 +43,9 @@ def main():
     for n,r in(('5분',m5),('15분',m15)):
         y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
         print(n,'마감봉',hm(x[0]),x[1:5],'양봉' if x[4]>x[1] else '음봉',f'종가 자리 {q:.0f}% 길이 {x[2]-x[3]:.1f}(평균 {av:.1f}) | 20 EMA {emas(r)[-1]:.1f}')
+        z=y[-20:];Z=emas(y)[-20:];up=sum(v[4]>e for v,e in zip(z,Z));ih=max(range(20),key=lambda i:z[i][2]);il=min(range(20),key=lambda i:z[i][3])
+        dn=(z[ih][2]-min(v[3] for v in z[ih:]))/av;ri=(max(v[2] for v in z[il:])-z[il][3])/av
+        print(f'   국면 재료: 20봉 중 EMA 위 {up}봉 | 20봉 고점에서 {19-ih}봉째 되돌림 {dn:.1f}배, 저점에서 {19-il}봉째 반등 {ri:.1f}배 (평소 봉 길이 기준, 좁은 채널은 1~3봉·2배 미만)')
     w=c[-144:];hi=max(x[2] for x in w);lo=min(x[3] for x in w);z=(now-lo)/(hi-lo)*100
     print(f'최근 12시간 {lo}~{hi}, 지금 {z:.0f}%','위 1/3' if z>67 else '아래 1/3' if z<33 else '⚠ 가운데')
     a50=sum(x[2]-x[3] for x in c[-50:])/50;t=c[-20:];H=max(x[2] for x in t)-min(x[3] for x in t)
