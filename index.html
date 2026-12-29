@@ -2180,6 +2180,9 @@ function hAlerts(p0,p1,bt0){
       if(RP||!navigator.locks)ring();else{const key=(l.id||S.inst+'|'+v)+'|'+bt;   // (12/20) 창·칸이 여럿이어도 한 번만 — 먼저 잡은 창이 울리고 적어 둠
         navigator.locks.request('qtyHA',()=>{let o={};try{o=JSON.parse(localStorage.getItem('qtyHA')||'{}')}catch(e){}if(o[key])return;const n=Date.now();for(const k in o)if(n-o[k]>864e5)delete o[k];o[key]=n;try{localStorage.setItem('qtyHA',JSON.stringify(o))}catch(e){}ring()}).catch(ring)}}}
 }
+/* (12/29 형: "수평선에 마우스를 대면 손가락 모양이 안 나오네, 수직선·추세선은 되는데") 수평선·고정 VWAP은 어디를 잡아도 손잡이(j:0)로 옮겨서 끝점처럼 화살표가 나왔음
+   → 선에 댄 것이면 손가락. 고정 VWAP을 골랐을 때 시작점 동그라미 위만 화살표 */
+function lnGrab(h,x,y){const l=tls()[h.k];if(h.j<0||l.k==='h')return true;if(l.k!=='w')return false;const q=h.k===tsel&&hds(l)[0];return!(q&&Math.hypot(q[0]-x,q[1]-y)<11)}
 function tlHit(x,y,R){try{return tlHit0(x,y,R)}finally{DPN=null}}
 // 고른 작도의 손잡이 — 수직선이 그 끝점 위를 지나가도 손잡이가 먼저 잡히게
 function selHd(x,y,R){const l=tls()[tsel];if(!l||!tVis(l)||l.k==='b'||l.k==='v')return null;const P=pnOf(l);if(P===false||(P?y<P.y0||y>P.y1:l.k!=='h'&&(y<PT()||y>PB())))return null;
@@ -2646,7 +2649,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointerleave',()=>{if(patHov){patHov=null;draw()}if(legHov||paneHov){legHov=null;paneHov=null;draw()}});
 cv.addEventListener('pointermove',e=>{
   if(isMouse(e)&&!P.size){hov={x:e.offsetX,y:e.offsetY};splitCross(C.length&&e.offsetX<plotW()&&e.offsetY<H-BOT?idxToT(xToIdx(e.offsetX)):null,e.offsetY>=PT()&&e.offsetY<=PB()?yToP(e.offsetY):null);cv.style.cursor=e.offsetX>plotW()&&(e.offsetY>=PT()&&e.offsetY<=PB()||axPane(e.offsetY))?'ns-resize':e.offsetY>H-BOT?'ew-resize':e.offsetX<plotW()&&sepHit(e.offsetY,4)?'row-resize':'crosshair';const lh=legHit(e.offsetX,e.offsetY),ph=paneOf(e.offsetY);if(lh&&(lh.b||lh.k==='pat'))cv.style.cursor='pointer';const nh=lh&&lh.k==='pat'?lh.key:null;if(nh!==patHov){patHov=nh;draw()}const nk=lh?lh.k:null;if(nk!==legHov||ph!==paneHov){legHov=nk;paneHov=ph}}
-  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=h.j<0&&!tls()[h.k].lock?'pointer':'default';if(mkHit(e.offsetX,e.offsetY,2)||!h&&mkHit(e.offsetX,e.offsetY,4,1)||tmxHit(e.offsetX,e.offsetY,1))cv.style.cursor='pointer'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
+  if(isMouse(e)&&!P.size&&!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h)cv.style.cursor=lnGrab(h,e.offsetX,e.offsetY)&&!tls()[h.k].lock?'pointer':'default';if(mkHit(e.offsetX,e.offsetY,2)||!h&&mkHit(e.offsetX,e.offsetY,4,1)||tmxHit(e.offsetX,e.offsetY,1))cv.style.cursor='pointer'}   // 선 전체 = 손가락, 끝점·잠긴 작도 = 기본 화살표
   if(g&&g.type==='bdraw'&&P.has(e.pointerId)){if(Math.hypot(e.offsetX-g.lx,e.offsetY-g.ly)>=2&&bCur&&bCur.length<3000){bCur.push(inPn(bCur.pn,()=>bAt(e.offsetX,e.offsetY)));g.lx=e.offsetX;g.ly=e.offsetY;draw()}return}
   if(tlOn&&isMouse(e)&&!g){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(pathOn&&isMouse(e)&&(!g||g.type==='pan'&&!g.moved)){prev={x:e.offsetX,y:e.offsetY};if(!g){draw();return}}
@@ -2675,7 +2678,7 @@ cv.addEventListener('pointermove',e=>{
     g.moved=true;cv.style.cursor='grabbing';const a=g.a,n=LBA.get(g.h.key)||a,x=Math.max(2,Math.min(plotW()-a.w-4,a.bx+dx)),y=Math.max(PT()+2,Math.min(PB()-a.hh-2,a.by+dy));lbGrp(1)[a.mk]=[Math.round(x-n.ax),Math.round(INV?n.ay-y-a.hh:y-n.ay)];draw();return}
   if(g.type==='tone'){tPrev={x:e.offsetX,y:e.offsetY};draw();return}
   if(g.type==='tdraw'){tPrev={x:e.offsetX,y:e.offsetY};if(Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)>6)g.moved=true;draw();return}
-  if(g.type==='tmove'||g.type==='tend'){cv.style.cursor=g.type==='tmove'?'pointer':'default';
+  if(g.type==='tmove'||g.type==='tend'){cv.style.cursor=g.type==='tmove'||(tls()[g.k]||{}).k==='h'?'pointer':'default';
     if(!g.moved&&Math.abs(e.offsetX-g.x0)+Math.abs(e.offsetY-g.y0)<=4)return;g.moved=true;const l=tls()[g.k];if(!l)return;
     if(isPn(l)&&!pnOf(l))return;DPN=pnOf(l)||null;try{
     if(g.type==='tend'){const Hh=hds(l);if(Hh&&Hh[g.j])Hh[g.j][2](e.offsetX,e.offsetY);else l[g.j?'b':'a']=dSnap(e.offsetX,e.offsetY)}
