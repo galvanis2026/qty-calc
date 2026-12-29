@@ -1239,7 +1239,7 @@ const flX=v=>[idxToX(tToIdx(v.t0))-barW/2,idxToX(tToIdx(v.t1+3e5-1))+barW/2];
 function flBands(T,Bt){const pw=plotW(),E=RP?RP.T:Date.now();for(const v of flEvents()){const[x0,x1]=flX(v);if(x1<0||x0>pw)continue;const key='fl|'+v.ty+'|'+v.t1;
   if(!(E-v.t1-3e5<=FLP.fresh*6e4||patPin.has(key)||patHov===key))continue;   // 띠는 방금 것(20분 안)과 대거나 고정한 것만 — 지난 것까지 다 칠하면 칸이 띠로 덮임 (실제 기록에서 하루 30~40개)
   ctx.fillStyle=FLTX[v.ty].b;ctx.fillRect(x0,T,x1-x0,Bt-T)}}
-function flTags(T,Bt){const ev=flEvents();if(!ev.length)return;const pw=plotW(),E=RP?RP.T:Date.now(),put=[];ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
+function flTags(T,Bt){if(HIDE.l)return;const ev=flEvents();if(!ev.length)return;const pw=plotW(),E=RP?RP.T:Date.now(),put=[];ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   for(let n=ev.length-1;n>=0;n--){const v=ev[n],X=FLTX[v.ty],[x0,x1]=flX(v);if(x1<0||x0>pw)continue;
     const key='fl|'+v.ty+'|'+v.t1,pin=patPin.has(key),hov=patHov===key,fresh=E-v.t1-3e5<=FLP.fresh*6e4,cx=(x0+x1)/2,w=fresh?ctx.measureText(X.s).width+10:14,bx=Math.max(2,Math.min(pw-w-4,cx-w/2));
     let by=T+21;for(let z=0;z<3&&put.some(r=>r.y===by&&bx<r.x1+3&&bx+w>r.x0-3);z++)by+=fresh?17:9;
@@ -1380,7 +1380,7 @@ const MS=new Set();   // (12/22) 여러 개 고른 작도 — 아래 '작도 관
    전에는 묶음이 숨겨진 채 S.hid만 뒤집혀서 화면은 그대로이고, 다 보이기로 돌아가면 오히려 그 지표가 빠졌음. HX는 저장 안 함 — 묶음을 다시 보이면 비움(paintHid) */
 const HX=new Set(),hidG=k=>BRK[k]?HIDE.b:HIDE.i,vis1=k=>hidG(k)?HX.has(k):!S.hid[k];
 function visSet(k,v){if(hidG(k)){if(v){HX.add(k);S.hid[k]=false}else HX.delete(k)}else S.hid[k]=!v}
-const HIDE={d:false,b:false,i:false,p:false},hidK=k=>!vis1(k)||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임) · (12/22 형) 인디케이터를 브룩스(b)와 보조(i: VWAP·EMA·거래량·RSI·MACD·흐름)로 나눔
+const HIDE={d:false,b:false,i:false,p:false,l:false},hidK=k=>!vis1(k)||ivOff(k);   // (12/15) 감추기 옵션: 드로잉·인디케이터·진입손절선 (다시 열면 다 보임) · (12/29 형) l = 이름표 상자만(선·상자 테두리·H1 번호는 그대로) · (12/22 형) 인디케이터를 브룩스(b)와 보조(i: VWAP·EMA·거래량·RSI·MACD·흐름)로 나눔
 const INAME={vol:'거래량',vwap:'VWAP',ema:'Multi EMA',rsi:'RSI',macd:'MACD',pf:'포지션 흐름',dc:'델타·CVD'},IFLAG={vol:'iVol',vwap:'iVwap',ema:'iEma',rsi:'iRsi',macd:'iMacd',pf:'iPf',dc:'iDc'},P2I={v:'vol',rsi:'rsi',macd:'macd',pf:'pf',dc:'dc'};
 function icon(kind,x,y,on){   // 18x18 단추 안 아이콘
   ctx.save();ctx.strokeStyle=on===false?'#5d606b':'#d1d4dc';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';const cx=x+9,cy=y+9;ctx.beginPath();
@@ -3194,18 +3194,18 @@ if(!PANE){
   setTimeout(()=>hubSend({t:'hello'}),300);
 }
 // 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
-function paintHid(){for(const k of[...HX])if(!hidG(k))HX.delete(k);const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
-  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선'].filter(Boolean).join('·')+(HX.size?` (${[...HX].map(k=>BRK[k]||INAME[k]).join('·')}만 따로 보임)`:'')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
+function paintHid(){for(const k of[...HX])if(!hidG(k))HX.delete(k);const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p||HIDE.l;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
+  $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선',HIDE.l&&'이름표'].filter(Boolean).join('·')+(HX.size?` (${[...HX].map(k=>BRK[k]||INAME[k]).join('·')}만 따로 보임)`:'')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
 function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p;
   const it=(k,t,on,sub)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span><span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left">${t}${sub?`<small style="opacity:.6;font-weight:400;font-size:11px">${sub}</small>`:''}</span></button>`;
-  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('b','브룩스 지표 숨기기',HIDE.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('i','보조 지표 숨기기',HIDE.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
-  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v;HX.clear()}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
+  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('b','브룩스 지표 숨기기',HIDE.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('l','이름표만 숨기기',HIDE.l,'거래범위·3번 넘음·장 시작 같은 글 상자. 선과 H1 번호는 그대로')+it('i','보조 지표 숨기기',HIDE.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v;if(!v)HIDE.l=false;HX.clear()}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
   m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
   let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
 // (12/18 형) 눈 단추: 그냥 누르면 바로 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
 // (12/22 형: "브룩스 패턴 얘네가 제일 어지러운데, 지우면 RSI까지 다 지워진다") 그냥 누르면 브룩스 지표만 숨김
 let hidLP=null,hidLPd=false;
-$('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.b||HIDE.i||HIDE.p)HIDE.d=HIDE.b=HIDE.i=HIDE.p=false;else HIDE.b=true;paintHid();draw();otPaint()};
+$('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.b||HIDE.i||HIDE.p||HIDE.l)HIDE.d=HIDE.b=HIDE.i=HIDE.p=HIDE.l=false;else HIDE.b=true;paintHid();draw();otPaint()};
 $('hidOn').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openHid()});
 $('hidOn').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(hidLP);hidLPd=false;hidLP=setTimeout(()=>{hidLPd=true;openHid()},500)});
 for(const ev of['pointerup','pointerleave','pointercancel'])$('hidOn').addEventListener(ev,()=>clearTimeout(hidLP));
@@ -4724,12 +4724,12 @@ function drawAuto(){
     ctx.globalAlpha=dead?.3:.85;ctx.strokeStyle=col;ctx.lineWidth=dead?2:1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(idxToX(xe),pToY(q.a.p+sl*(xe-q.a.i)));ctx.stroke();hitL([x0,idxToX(xe)],[y0,pToY(q.a.p+sl*(xe-q.a.i))],PT(),PB(),`급한 ${q.up?'상승':'하락'} 추세선${dead?' (이탈)':''}`,col);
     if(dead){ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✕',idxToX(q.j),pToY(q.a.p+sl*(q.j-q.a.i)));ctx.textAlign='left'}
     else{ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x0,y0,2.2,0,7);ctx.fill();
-      if(S.alA.lb!=='off'){ctx.globalAlpha=.8;ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline=q.up?'top':'bottom';ctx.fillText(S.alA.lb==='short'?'급한 선':q.up?'급한 상승 추세선':'급한 하락 추세선',x0,y0+(q.up?5:-5));ctx.textAlign='left'}}}
+      if(S.alA.lb!=='off'&&!HIDE.l){ctx.globalAlpha=.8;ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline=q.up?'top':'bottom';ctx.fillText(S.alA.lb==='short'?'급한 선':q.up?'급한 상승 추세선':'급한 하락 추세선',x0,y0+(q.up?5:-5));ctx.textAlign='left'}}}
   // 상위 시간봉 지지·저항 (12~14판): 지금 화면에 보이는 봉들의 고가~저가(위·아래 평소 봉 길이 1배 여유) 안의 것만. 띠를 두 배 두께로 더 진하게 + 테두리
   if(R.htf&&R.htf.length){let vH=-Infinity,vL=Infinity;for(let j=Math.max(0,Math.floor(fiX(0)));j<=Math.min(n-1,Math.ceil(fiX(pw)));j++){vH=Math.max(vH,C[j].h);vL=Math.min(vL,C[j].l)}
     for(const q of R.htf){if(q.p>vH+R.ra||q.p<vL-R.ra||nwNo(!nwK||nwK.has(q)))continue;const col=q.up?ALC.dn:ALC.up,hf=(+S.alA.hzT||0.35)*R.ra,[y1,yb]=yr(q.p+hf,q.p-hf),hh=Math.max(4,yb-y1);
       const ha=1-alHtfA()/100;ctx.globalAlpha=ha;ctx.fillStyle=col;ctx.fillRect(0,y1,pw,hh);ctx.globalAlpha=Math.min(.6,ha*2.1);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(-2,y1+.5,pw+4,hh-1);hitR(0,y1,pw,y1+hh,PT(),PB(),`상위 ${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,col,1);
-      if(S.alA.lb!=='off')putLb(`${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,pToY(q.p),col)}}
+      if(S.alA.lb!=='off'&&!HIDE.l)putLb(`${q.nm} ${q.up?'저항':'지지'} ${fp(rt(q.p))}`,pToY(q.p),col)}}
   R.lines.forEach(L=>{const col=L.sd>0?ALC.up:ALC.dn,fb=S.alFb[alFbKey(L)];if(fb&&fb.v<0||nwNo(!nwK||nwK.has(L)))return;   // 👎 받은 선은 숨김
     const i0=L.a.i,x0=idxToX(i0),fe=fiX(pw);
     if(L.k==='h'&&!L.ch&&S.alA.hz!=='dash'){   // 12/14 수평 지지·저항 = 옅은 띠 (트레이딩뷰 자동선 9판과 같음: 두께 평소 봉 길이 0.35배, 투명도 78)
@@ -4738,7 +4738,7 @@ function drawAuto(){
     else{ctx.globalAlpha=L.weak?0.6:0.9;ctx.strokeStyle=col;ctx.lineWidth=L.weak?1:1.5;ctx.setLineDash(L.ch?[2,4]:L.k==='h'?[8,5]:[]);
     ctx.beginPath();ctx.moveTo(x0,pToY(alV(L,i0)));ctx.lineTo(pw,pToY(alV(L,fe)));ctx.stroke();ctx.setLineDash([]);hitL([x0,pw],[pToY(alV(L,i0)),pToY(alV(L,fe))],PT(),PB(),alNm(L,fb),col)}
     if(L.k==='t'&&!L.ch)for(const q of[L.a,L.b]){ctx.beginPath();ctx.arc(idxToX(q.i),pToY(q.p),3,0,7);ctx.fillStyle=col;ctx.fill()}
-    if(S.alA.lb==='off')return;   // 이름표 숨김 (선만)
+    if(S.alA.lb==='off'||HIDE.l)return;   // 이름표 숨김 (선만)
     putLb(S.alA.lb==='short'?`${L.nm} ${fp(rt(alV(L,C.length-2)))}`:`자동 ${L.nm} ${fp(rt(alV(L,C.length-2)))}${L.weak?' (약)':''}${L.tn?` · 반응 ${L.ok}/${L.tn}`:''}${fb&&fb.v>0?' 👍':''}`,pToY(alV(L,fe)),col)});
   ctx.restore();ctx.textBaseline='middle';ctx.globalAlpha=1;
 }
@@ -4860,7 +4860,7 @@ function drawTc(){if(S.alA.on!=='1'||S.alA.tc==='0'||hidK('bAl')||C.length<80)re
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
   for(const t of[R.dn,R.up]){if(!t)continue;const col=t.up?ALC.up:ALC.dn,at=x=>t.lp+t.lm*(x-t.ls),xi=n+2,xo=idxToX(xi),yo=pToY(at(xi));if(xo<0||idxToX(t.ls)>pw)continue;
     ctx.globalAlpha=.85;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(idxToX(t.ls),pToY(t.lp));ctx.lineTo(idxToX(n+7),pToY(at(n+7)));ctx.stroke();hitL([idxToX(t.ls),idxToX(n+7)],[pToY(t.lp),pToY(at(n+7))],PT(),PB(),'좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?'':' 후보'),col);   // 자동선이 겹침 정리로 안 그린 선일 수도 있어 여기서도 그음
-    ctx.globalAlpha=1;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t;if(lbOn(key))hiLine(idxToX(t.ls),pToY(t.lp),idxToX(n+7),pToY(at(n+7)),col);const full=lbPin(key),hov=lbHov(key),txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;if(HIDE.l)continue;const key='tc|'+(t.up?'u':'d')+'|'+C[t.s].t;if(lbOn(key))hiLine(idxToX(t.ls),pToY(t.lp),idxToX(n+7),pToY(at(n+7)),col);const full=lbPin(key),hov=lbHov(key),txt=tcText(t),short='좁은 '+(t.up?'상승':'하락')+' 채널'+(t.ok?' ✓':' 후보');ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?txt:short).split('\n').flatMap(q=>patWrap(q,pw-24)),w=Math.max(...lines.map(q=>ctx.measureText(q).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),tD=iv(t.up),by=tD?yo+5:yo-hh-5;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
@@ -5095,7 +5095,7 @@ function xcText(o){const{d,sig}=o,dn=d<0,f=v=>fp(rt(v)),act=dn?'숏':'롱',bd=dn
   if(o.lt)T.push(o.lt);
   T.push('형 실수: 선에 닿은 꼬리 하나 보고 신호봉 전에 진입 / 중첩을 보고 확신해 손절을 넓히는 것','13개월 1,460번 세어 보니 꺾임과 넘어감이 반반 (12/21) — 겹쳤다고 확신하지 않기. 진입 신호 아님, 볼 자리 표시');
   return{...o,lv,short,full:T.join('\n'),key:'xc|'+o.t.q.key+'|'+o.h.nm+'|'+d}}
-function drawLt(){if(hidK('bAl'))return;let o=null,e=null,x2=null;try{o=ltCalc()}catch(x){console.log('선 닿음 경고 오류',x)}try{e=ecCalc()}catch(x){console.log('EMA 중첩 오류',x)}
+function drawLt(){if(HIDE.l||hidK('bAl'))return;let o=null,e=null,x2=null;try{o=ltCalc()}catch(x){console.log('선 닿음 경고 오류',x)}try{e=ecCalc()}catch(x){console.log('EMA 중첩 오류',x)}
   try{x2=xcCalc()}catch(x){console.log('선 중첩 오류',x)}
   // (12/24 밤) 2중첩 말풍선이 '좁게 옴 · 금지'인데 15분 20 EMA 중첩에 자리를 내주면 금지 없이 초록이 뜨던 것 → 금지를 EMA 말풍선에 옮겨 붙임
   const ltTight=e=>{const c=ecText({...e,lt:'좁게 '+(e.d<0?'올라옴':'내려옴')+' — 5분 좁은 채널이 이어지는 동안은 '+(e.d<0?'숏':'롱')+' 진입 안 함 (16E-17). 급한 추세선을 종가로 이탈한 뒤의 '+(e.d<0?'L2':'H2')+'부터 (08D-22)'});c.short+=' · 좁게 옴, '+(e.d<0?'숏':'롱')+' 금지';c.lv='no';c.tg=1;return c};
@@ -5132,7 +5132,7 @@ function ltBub(o){const pw=plotW(),col=CAC[o.lv],xo=idxToX(o.j),yo=pToY(o.v),up=
   if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);dr();ctx.restore()};
   PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key:o.key,t:o.full,c:col});ctx.restore();ctx.textBaseline='middle'}
 // (12/21) 좁은 거래범위 이름표 — 다른 이름표가 다 놓인 뒤, 띠의 아래·위 왼쪽 → 오른쪽 → 가운데 중 이름표·캔들과 덜 겹치는 자리. 진행 중은 연두로 채운 글자표, 끝난 것은 테두리만
-function drawNrLb(){if(!NRL.length)return;const pw=plotW();ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
+function drawNrLb(){if(HIDE.l||!NRL.length)return;const pw=plotW();ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   for(const b of NRL){const{key,short,full}=b,open=S.rng.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
     const sz=t=>{const L=t.split('\n');return[L,Math.max(...L.map(q=>ctx.measureText(q).width))+10,L.length*14+4]},[L0,w0,h0]=sz(short),xc=(x,w)=>Math.max(2,Math.min(pw-w-4,x)),yc=(y,h)=>Math.max(PT()+2,Math.min(PB()-h-2,y));
     const ov=(x,y)=>{let s=0;for(const r of PATLB)if(x<r.x1+2&&x+w0>r.x0-2&&y<r.y1+1&&y+h0>r.y0-1)s+=1e4;
@@ -5220,7 +5220,7 @@ function cntAdvOne(c,o){if(!o)return null;const X=cntCtx(c),hm=o.hm,Lf=c.length-
   return{i,nu,trig,lv,ctx,wt:withT,show,sg:sg.g,short:(trig?'발동 · ':'')+s1+(lv==='go'||lv==='care'||/신호봉/.test(s1)?'':' · 신호봉 '+sgT),full:T.join('\n')}}
 function cntAdvAll(c,R){for(const k of['H','L'])if(R[k]){R[k].adv=null;try{R[k].adv=cntAdvOne(c,R[k])}catch(e){console.log('카운팅 판정 오류',e)}}}
 // 판정 말풍선 그리기: 후보 상자 바깥쪽(H는 아래, L은 위)에 한 줄. 마우스를 대면(폰은 십자선) 전체 안내, 누르면 고정. 패턴 이름표까지 다 그린 뒤에 그림
-function drawCntAdv(){if(hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')return;const R=cntCache.r;if(!R)return;const pw=plotW();
+function drawCntAdv(){if(HIDE.l||hidK('bCnt')||S.cnt.side==='off'||S.cnt.adv==='0')return;const R=cntCache.r;if(!R)return;const pw=plotW();
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   for(const o of[S.cnt.side!=='dn'?R.H:null,S.cnt.side!=='up'?R.L:null]){const a=o&&o.adv;if(!a||!a.show||a.i>=C.length)continue;
     const hm=o.hm,dn=iv(hm),col=CAC[a.lv]||CAC.wait,x=idxToX(a.i);if(x<-30||x>pw+30)continue;
@@ -5658,7 +5658,7 @@ function drawMM(){const M=mmList();if(!PANE)mmPaint(M);
     const short='MM '+q.map(v=>v.nm+(v.done&&!done?'✓':'')).join('·')+' '+comma(fx(rt(tg)))+(done?' ✓':'');
     const full=[...q.map(v=>v.txt+(v.done?' · ✓ 닿음':'')),...(q.length>1?['기준선 '+q.length+'개가 붙어 있음 — 여러 저항이 같은 가격에 겹치면 이익 실현을 고려 (20A-11)']:[]),'기준선 — 여기서 멈추는지, 반전 신호가 나오는지 관찰. 추세 쪽은 이익 실현, 반대쪽은 스캘프가 나오는 자리 (20A-7·11D-5)','안 멈추고 지나가면 다음 기준선을 봄 (20A-9) · 진입 신호 아님'].join('\n');
     if(!off)for(const v of q){const yy=Math.round(pToY(v.tg))+.5;ctx.globalAlpha=v.done?.5:.95;ctx.strokeStyle=col;ctx.lineWidth=on?2.2:1.3;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xs,yy);ctx.lineTo(xr,yy);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;hitL([xs,xr],[yy,yy],T0,B0,'MM '+v.nm+' '+comma(fx(rt(v.tg)))+(v.done?' ✓':''),col)}
-    const open=(S.pat.full&&S.pat.full.mm)||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short+sfx+(off?(off<0?' ↑':' ↓'):'')).split('\n');
+    if(HIDE.l)continue;const open=(S.pat.full&&S.pat.full.mm)||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short+sfx+(off?(off<0?' ↑':' ↓'):'')).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4,ya=Math.max(T0,Math.min(B0,y));
     let bx=Math.max(2,Math.min(pw-w-4,xr-w)-(tmV&&!tmV.hide?52:0)),by=off<0?T0+2+(nT++)*(hh+2):off>0?B0-hh-2-(nB++)*(hh+2):Math.max(T0+2,Math.min(B0-hh-2,iv(up)?ya-hh-3:ya+3));   // 거래 관리 이름표 자리를 비움
     for(let t=0;t<8;t++){const o=PL.find(r=>bx<r[2]+3&&bx+w+3>r[0]&&by<r[3]+1&&by+hh+1>r[1]);if(!o||o[0]-w-4<2)break;bx=o[0]-w-4}PL.push([bx,by,bx+w,by+hh]);   // 이름표끼리 겹치면 왼쪽으로 비킴
@@ -5797,7 +5797,7 @@ function drawPat(){if(hidK('bPat'))return;const R=patCur();if(!R)return;const pw
     if(B.cat==='num'){ctx.font=(B.sm?'10px':'bold 10px')+' system-ui';const t=B.short,w=ctx.measureText(t).width+6,yy=sty==='above'?y-14:y+4;
       ctx.globalAlpha=.8;ctx.fillStyle=B.col;ctx.fillRect(x-w/2,yy,w,12);ctx.globalAlpha=1;ctx.fillStyle=B.sm&&B.col!==PATC.tri?'#fff':'#111';ctx.textAlign='center';ctx.fillText(t,x,yy+6.5);ctx.textAlign='left';
       if(B.lnk){PATLB.push({x0:x-w/2-2,y0:yy-2,x1:x+w/2+2,y1:yy+14,key:B.key,t:B.lnk,c:B.col});if(patHov===B.key||patPin.has(B.key)){ctx.strokeStyle=B.col;ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1.5,yy-1.5,w+3,15)}}continue}
-    const full=S.pat.full[B.cat]||lbPin(B.key),hov=lbHov(B.key);
+    if(HIDE.l)continue;const full=S.pat.full[B.cat]||lbPin(B.key),hov=lbHov(B.key);
     ctx.font=(B.tiny&&!full&&!hov?'bold 9.5px':'bold 10.5px')+' system-ui';const lines=(full||hov?B.full:B.short).split('\n').flatMap(t=>patWrap(t,pw-24));   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
     const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=B.sty==='right'?x+6:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;
@@ -5981,12 +5981,12 @@ function ssSpot(B,L,pv,fx){
 function ssPdDraw(R,pw,top,bot){const v=R.pv,col='#d1d4dc',x0=v.i0!=null?Math.max(0,idxToX(v.i0)):0,dt=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()+'('+'일월화수목금토'[d.getDay()]+') '+ssHM(t)};if(x0>=pw)return;
   for(const[p,nm,o]of[[v.h,'어제 고점',-1],[v.l,'어제 저점',1]]){const y=pToY(p),key='ss|pd|'+(o<0?'h':'l');if(y<top||y>bot)continue;
     const full=nm+' '+comma(rt(p))+'\n마지막으로 끝난 미국 정규장의 '+(o<0?'고점':'저점')+': '+dt(v.t)+' ~ '+dt(v.e)+(v.half?' (조기 마감)':'')+'\n주말과 미국 휴장일은 건너뜀. 정규장 밖에서 나온 고점·저점은 안 넣음\n장 초반에 이 선을 넘었다 돌아오면 두 번째 신호를 봄 — 셋업 6번(범위 돌파 실패) 모양\n진입 신호 아님 — 신호봉과 맥락은 직접 확인',open=S.ss.full||lbPin(key)||lbHov(key);
-    ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.75;ctx.lineWidth=1.2;ctx.setLineDash([7,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.restore();hitL([x0,pw],[y,y],top,bot,nm+' '+comma(rt(p)),col);if(lbOn(key))hiLine(x0,y,pw,y,col,[7,4]);
+    ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.75;ctx.lineWidth=1.2;ctx.setLineDash([7,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(pw,y);ctx.stroke();ctx.restore();hitL([x0,pw],[y,y],top,bot,nm+' '+comma(rt(p)),col);if(lbOn(key))hiLine(x0,y,pw,y,col,[7,4]);if(HIDE.l)continue;
     ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);const ls=(open?full:nm+' '+comma(rt(p))).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...ls.map(t=>ctx.measureText(t).width))+10,hh=ls.length*14+4,up=(o<0)!==INV;
     let bx=pw-w-4,by=Math.max(top+2,Math.min(bot-hh-2,up?y-hh-2:y+2));[bx,by]=lbMv(key,key,bx,by,w,hh,pw-w/2,y,col);
     ctx.globalAlpha=1;ctx.fillStyle=lbBg(ls);rr(bx,by,w,hh,4);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.6;ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=col;lbTxt(ls,bx,by);PATLB.push({x0:bx,y0:by,x1:bx+w,y1:by+hh,key,t:full,c:col})}}
 // 자리 말풍선: 마지막 봉 가까운 빈 곳(범례·먼저 그린 이름표·캔들을 덜 가리는 자리)에, 봉까지 가는 선
-function ssSpDraw(sp,L,full,pw,top,bot){const key='ss|st',open=S.ss.full||lbPin(key)||lbHov(key);ctx.font='bold 12px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
+function ssSpDraw(sp,L,full,pw,top,bot){if(HIDE.l)return;const key='ss|st',open=S.ss.full||lbPin(key)||lbHov(key);ctx.font='bold 12px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);
   const ls=(open?full.split('\n── ')[0]:sp.t).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...ls.map(t=>ctx.measureText(t).width))+16,hh=ls.length*14+10,x=idxToX(L.i1),k=C[L.i1],cx=v=>Math.max(2,Math.min(pw-w-4,v)),cy=v=>Math.max(top+2,Math.min(bot-hh-2,v)),ov=(a,b,q)=>Math.max(0,Math.min(a+w,q.x1)-Math.max(a,q.x0))*Math.max(0,Math.min(b+hh,q.y1)-Math.max(b,q.y0));
   const lg=(LEG.length?LEG:LEGP).filter(q=>q.y0>=top&&q.y1<=bot);lg.push({x0:0,x1:150,y0:top,y1:top+20});const lb=PATLB.filter(q=>q.key!==key);let bx=0,by=0,bs=Infinity;
   for(const X of[x-w+14,x-w/2,x+barW/2+10]){const a=cx(X),j0=Math.max(0,xToIdx(a)-1),j1=Math.min(C.length-1,xToIdx(a+w)+1);let y0=Infinity,y1=-Infinity;for(let j=j0;j<=j1;j++){y0=Math.min(y0,barT(C[j]));y1=Math.max(y1,barB(C[j]))}
@@ -6007,7 +6007,7 @@ const SSTIP={7:'7번 봉 — 첫 7봉(35분)이 끝날 때까지 당일(적어�
 function drawSs(){if(hidK('bSs'))return;const R=ssCur();if(!R)return;const pw=plotW(),top=PT(),bot=PB();
   ctx.save();ctx.beginPath();ctx.rect(0,top,pw-2,bot-top);ctx.clip();ctx.setLineDash([]);
   // 이름표: 평소에는 짧게, 마우스(폰은 십자선)를 대거나 눌러 고정하면 전체 안내. ax·ay = 기준점에서 어느 쪽으로 붙일지
-  const lb=(x,y,short,full,key,ax,ay,plain)=>{const open=S.ss.full||lbPin(key)||lbHov(key);ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+  const lb=(x,y,short,full,key,ax,ay,plain)=>{if(HIDE.l&&!plain)return;const open=S.ss.full||lbPin(key)||lbHov(key);ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
     const lines=(open?full:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=ax<0?x-w:ax>0?x:x-w/2,by=ay<0?y-hh:y;bx=Math.max(2,Math.min(pw-w-4,bx));by=Math.max(top+2,Math.min(bot-hh-2,by));
     if(!plain)[bx,by]=lbMv(key,key,bx,by,w,hh,x,y,SSC);
@@ -6088,7 +6088,7 @@ function drawRng(){if(hidK('bRng'))return;const R=rngCur();if(!R)return;const pw
     ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,(y0+y1)/2);ctx.lineTo(x1,(y0+y1)/2);ctx.stroke();ctx.setLineDash([]);
     {const rn=String(b.short||'거래범위').split('\n')[0],ym=(y0+y1)/2;for(const[ys,nm]of[[pToY(b.top),rn+' · 위 끝 '+fp(rt(b.top))],[pToY(b.bot),rn+' · 아래 끝 '+fp(rt(b.bot))],[ym,rn+' · 가운데']])hitL([x0,x1],[ys,ys],PT(),PB(),nm,col);hitL([x0,x0+.01],[y0,y1],PT(),PB(),rn,col);hitL([x1,x1+.01],[y0,y1],PT(),PB(),rn,col)}
     const key='rng|'+C[b.s].t,full=S.rng.full||lbPin(key),hov=lbHov(key);if(TFMS[S.bar]>=TFMS['15m']){const bm=TFMS[S.bar];VPBOX.set(key,{t0:C[b.s].t,t1:b.done?C[b.end].t+bm:null,bm,top:b.top,bot:b.bot,nm:(TFL[S.bar]||S.bar)+' 거래범위'})}if(lbOn(key)){hiBox(x0,y0,x1-x0,y1-y0,col);ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=1;ctx.lineWidth=1.8;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x0,(y0+y1)/2);ctx.lineTo(x1,(y0+y1)/2);ctx.stroke();ctx.restore()}
-    const lines=(full||hov?b.full:b.short).split('\n');
+    if(HIDE.l)continue;const lines=(full||hov?b.full:b.short).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,x0)),by=hov&&!full?Math.max(PT()+2,Math.min(H-BOT-hh-2,y0-hh-3)):y0-hh-3;[bx,by]=lbMv(key,key,bx,by,w,hh,x0,y0,col,1);
     const dr=()=>{ctx.globalAlpha=b.done?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1;};dr();if(hov&&!full)patTop=()=>{ctx.save();ctx.font='bold 10.5px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.lineWidth=1;dr();ctx.restore()};
@@ -6139,7 +6139,7 @@ function drawNrBg(){if(S.rng.on!=='1'||S.rng.bg==='0'||hidK('bRng'))return;const
 function drawRngX(){NRL=[];if(hidK('bRng'))return;const R=rngXCur();if(!R)return;const pw=plotW(),bm=TFMS[S.bar]||3e5,n=C.length-1,xr=Math.min(pw,idxToX(n)+barW*3),px=C[n].c;
   const xL=t=>idxToX(tToIdx(t))-barW/2,xR=t=>idxToX(tToIdx(t-bm))+barW/2;
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
-  const label=(key,short,full,col,x0,ya,below,dim)=>{const open=S.rng.full||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short).split('\n');
+  const label=(key,short,full,col,x0,ya,below,dim)=>{if(HIDE.l)return;const open=S.rng.full||lbPin(key),hov=lbHov(key),lines=(open||hov?full:short).split('\n');
     ctx.font='bold 10.5px system-ui';const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,x0)),by=Math.max(PT()+2,Math.min(PB()-hh-2,below?ya+3:ya-hh-3));[bx,by]=lbMv(key,key,bx,by,w,hh,x0,ya,col,1);   // 상자 끝이 화면 밖이어도 이름표는 가격 창 안에
     const dr=()=>{ctx.globalAlpha=dim?.6:1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by);ctx.globalAlpha=1};dr();
@@ -6348,7 +6348,7 @@ function gapCur(){if(S.gap.on!=='1'||C.length<62)return null;const z=C[C.length-
   if(gapCache.k!==k){let r=null;try{const cc=C.slice(0,-1);r=gapCalc(cc);if(r){r.B=[];if(bw)try{r.B=bwCalc(cc,{rng:sR||rngCalc(cc),al:sA,pat:sP?bwPatEv(cc):null,x:S.gap.bwx==='1'})}catch(e){console.log('돌파 감시 계산 오류',e)}}}catch(e){console.log('갭 계산 오류',e)}gapCache={k,r}}return gapCache.r}
 function drawGap(){if(hidK('bGap'))return;const R=gapCur();if(!R)return;const pw=plotW(),UP='#26c6da',DN='#ec6fa0';
   ctx.save();ctx.beginPath();ctx.rect(0,PT(),pw-2,PB()-PT());ctx.clip();ctx.textBaseline='middle';ctx.textAlign='left';
-  const lab=(x,y,sty,short,fullT,key,col)=>{const full=S.gap.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
+  const lab=(x,y,sty,short,fullT,key,col)=>{if(HIDE.l)return;const full=S.gap.full||lbPin(key),hov=lbHov(key);ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?fullT:short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;   // 긴 안내문은 차트 폭에 맞춰 줄을 나눔 (폰)
     let bx=sty==='left'?x-w-4:x-w/2,by=sty==='above'?y-hh-8:sty==='below'?y+8:y-hh/2;bx=Math.max(2,Math.min(pw-w-4,bx));if(hov&&!full)by=Math.max(PT()+2,Math.min(H-BOT-hh-2,by));[bx,by]=lbMv(key,key,bx,by,w,hh,x,y,col,sty==='left');
     const dr=()=>{ctx.globalAlpha=1;ctx.fillStyle=lbBg(lines);rr(bx,by,w,hh,4);ctx.fill();if(lines.length>1)ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;lbTxt(lines,bx,by)};dr();
@@ -6370,7 +6370,7 @@ function drawBw(){if(hidK('bGap'))return;const R=gapCur();if(!R||!R.B||!R.B.leng
     ctx.globalAlpha=.9;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(idxToX(b.i1),pToY(b.p1));ctx.lineTo(Math.min(pw,idxToX(b.i2)),pToY(b.p2));ctx.stroke();ctx.setLineDash([]);hitL([idxToX(b.i1),Math.min(pw,idxToX(b.i2))],[pToY(b.p1),pToY(b.p2)],PT(),PB(),String(b.short||'돌파 감시선').split('\n')[0],col);
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(xo,pToY(b.c0),3.5,0,7);ctx.fill();ctx.strokeStyle='#0b0d11';ctx.lineWidth=1;ctx.stroke();
     if(b.vj>=0&&b.vj<C.length){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(b.st==='fail'?'✕':b.st==='neutral'?'–':'✓',idxToX(b.vj),pToY(b.dir>0?C[b.vj].h:C[b.vj].l)+(b.dir>0?-12:12)*VD());ctx.textAlign='left'}
-    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir;if(lbOn(key))hiLine(idxToX(b.i1),pToY(b.p1),Math.min(pw,idxToX(b.i2)),pToY(b.p2),col,[6,3]);const full=S.gap.full||lbPin(key),hov=lbHov(key),dn=iv(b.dir>0);ctx.font='bold 10.5px system-ui';
+    ctx.globalAlpha=1;const key='bw|'+C[b.i0].t+'|'+b.k+b.dir;if(lbOn(key))hiLine(idxToX(b.i1),pToY(b.p1),Math.min(pw,idxToX(b.i2)),pToY(b.p2),col,[6,3]);if(HIDE.l)continue;const full=S.gap.full||lbPin(key),hov=lbHov(key),dn=iv(b.dir>0);ctx.font='bold 10.5px system-ui';
     const lines=(full||hov?b.full:b.short).split('\n').flatMap(t=>patWrap(t,pw-24)),w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10,hh=lines.length*14+4;
     let bx=Math.max(2,Math.min(pw-w-4,xo-w/2)),by=dn?barB(C[b.i0])+30:barT(C[b.i0])-30-hh;
     const hit=()=>PATLB.find(r=>bx<r.x1&&bx+w>r.x0&&by<r.y1&&by+hh>r.y0);
