@@ -627,7 +627,17 @@ let paneInd0=false,pikRaw='';
 if(PANE){const pc=(S.panes||[])[PANE-1]||{};if(pc.inst)S.inst=pc.inst;if(pc.bar)S.bar=pc.bar;if(pc.ind)pikPut(pc.ind);else paneInd0=true;S.rad={...(S.rad||{}),on:false};document.documentElement.classList.add('pane')}
 // (12/16) 텔레그램 알림의 '레이더 ↗' 링크: ?inst=NVDA-USDT-SWAP → 그 종목으로 열고 주소는 바로 지움. 앱이 이미 열려 있으면 아래 launchQueue로 받음
 function linkInst(u){try{const id=(new URL(u,location.href).searchParams.get('inst')||'').toUpperCase();return /^[A-Z0-9]+-USDT-SWAP$/.test(id)?id:''}catch(e){return ''}}
-if(!PANE){const id=linkInst(location.href);if(id){S.inst=id;S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+/* (12/29 형: "딱 첫 화면 구성만 그렇게") 알림 링크(?inst=)로 들어온 첫 화면 = 캔들 + 보조 지표 + 거래범위 상자 + 어제 고점·저점. 나머지 브룩스 지표는 노란 이름표나 눈 단추 한 번이면 전부.
+   눈 단추(HIDE.b)와 고른 것만 보이기(HX)를 그대로 씀 — 지표 설정·범례·저장값(S)은 안 건드림. 다른 종목으로 바꾸거나 새로 고침하면 전에 보던 대로. 멀리 떨어진 VWAP·EMA는 이 화면에서만 가격 축에서 뺌(어제 VWAP 때문에 캔들이 눌림) */
+var AV=null,avId0='',AVR=null;   // AVR = 이름표 자리 (누르면 지표 전부 보기)
+function avOn(id){if(PANE)return;AV={id,b:AV?AV.b:HIDE.b,hx:AV?AV.hx:[...HX]};HIDE.b=true;HX.clear();for(const k of['bRng','bSs'])if(!S.hid[k])HX.add(k);paintHid();draw();otPaint()}
+function avChk(){AVR=null;if(!AV)return;if(!HIDE.b){AV=null;return}if(S.inst===AV.id)return;const a=AV;AV=null;HIDE.b=a.b;HX.clear();if(a.b)for(const k of a.hx)HX.add(k);paintHid()}
+function drawAv(){if(!AV||RP)return;let a=null;try{a=allLog().find(x=>x.id===AV.id&&Date.now()-x.at<18e5)}catch(e){}   // 30분 안의 가장 늦은 알림 = 들어온 이유
+  const pw=plotW(),t1=short(AV.id)+(a?' · '+(ALAB[a.st]||'알림')+(a.dir?a.dir>0?' ▲':' ▼':'')+' '+new Date(a.at).toTimeString().slice(0,5):' · 알림에서 옴'),t2='여기를 누르면 지표 전부';
+  ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';ctx.setLineDash([]);ctx.font='bold 12px system-ui';const w1=ctx.measureText(t1).width;ctx.font='11px system-ui';const w2=ctx.measureText(t2).width,w=Math.max(w1,w2)+14,h=36;
+  let x=Math.max(2,Math.min(pw-w-4,Math.max((pw-w)/2,170))),y=PT()+4;for(let z=0;z<4;z++){const r=PATLB.find(r=>x<r.x1&&x+w>r.x0&&y<r.y1&&y+h>r.y0);if(!r)break;y=r.y1+3}
+  ctx.fillStyle='rgba(19,23,34,.88)';rr(x,y,w,h,5);ctx.fill();ctx.strokeStyle='#f5c400';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#f5c400';ctx.font='bold 12px system-ui';ctx.fillText(t1,x+7,y+11);ctx.fillStyle='#b2b5be';ctx.font='11px system-ui';ctx.fillText(t2,x+7,y+26);ctx.restore();AVR={x0:x,y0:y,x1:x+w,y1:y+h}}
+if(!PANE){const id=linkInst(location.href);if(id){avId0=id;S.inst=id;S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 /* (12/15) 차트 분할: 2·3·4번 칸은 같은 앱을 ?pane=N 으로 띄운 iframe. 칸은 레이더·알림·계산기·리플레이 없이 차트만.
    칸이 저장하는 것은 자기 종목·시간봉(S.panes[N-1])과 그 종목의 작도뿐 — 나머지 설정은 첫 칸(본 창)이 주인 */
 /* ---------- (12/19) 기기 간 연동: 작도·즐겨찾기·지표 켜짐 (형: "트레이딩뷰는 다 연동되잖아") ----------
@@ -964,7 +974,7 @@ var DGM=null;function dgm(k){if(DGM){const n=performance.now();DGM.a.push([k,n-D
 function draw(){
   if(window.__pHid)return;   // (12/20 형) 다른 칸을 크게 보는 동안 가려진 칸은 그리지 않음 — 시세·알림·십자선 받기는 그대로, 돌아오면 최신으로 다시 그림
   try{tmTick();tmRoom()}catch(e){}   // (12/23) 거래 관리 선
-  LY=LAY();HIT={l:[],r:[]};HOVN=null;
+  try{avChk()}catch(e){}LY=LAY();HIT={l:[],r:[]};HOVN=null;
   ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);if(!C.length||!W)return;
   if(!RP&&!oldBusy&&C.length<20000&&xToIdx(0)<30&&oldEnd!==cKey()+'|'+C[0].t&&Date.now()>=oldWait)loadOlder(null,1).then(n=>{if(n)draw()});   // 왼쪽 끝 가까이 오면 지난 봉 300개 더
   const[b,e]=visRange();
@@ -973,7 +983,7 @@ function draw(){
     const rr0=calc();
     for(const v of[entry,stop,showTP&&rr0?rr0.t1:null,...(()=>{try{return tmYs()}catch(e){return[]}})()])if(v!=null&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}
     {let MR=null;try{MR=e>=C.length-2?mmList():null}catch(_){}if(MR)for(const m of MR.lv){const v=m.tg;if(!m.done&&v>l-(h-l)*0.6&&v<h+(h-l)*0.6){l=Math.min(l,v);h=Math.max(h,v)}}}   // (12/20) 측정 움직임 기준선이 가까우면 화면 안에 들어오게 (진입·손절과 같은 기준)
-    {const I=ind();for(const L of[I.vw,...I.em.map(x=>x.v)])if(L)for(let i=b;i<=e;i++){const v=L[i];if(v!=null){l=Math.min(l,v);h=Math.max(h,v)}}}
+    {const I=ind(),q=(h-l)*.2,l0=l-q,h0=h+q;for(const L of[I.vw,...I.em.map(x=>x.v)])if(L)for(let i=b;i<=e;i++){const v=L[i];if(v!=null&&(!AV||v>=l0&&v<=h0)){l=Math.min(l,v);h=Math.max(h,v)}}}
     const pad=(h-l)*0.1||1;lo=l-pad;hi=h+pad;
   }else{lo=mLo;hi=mHi}
   const pw=plotW();
@@ -1044,7 +1054,7 @@ function draw(){
   dgm('갭');try{drawPat()}catch(e){console.log('패턴 그리기 오류',e)}try{drawMM()}catch(e){console.log('측정 움직임 그리기 오류',e)}dgm('패턴');
   try{drawBw()}catch(e){console.log('돌파 감시 그리기 오류',e)}dgm('돌파감시');
   try{drawTc()}catch(e){console.log('좁은 채널 후보 그리기 오류',e)}dgm('좁은채널');
-  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');try{drawNrLb()}catch(e){console.log('좁은 거래범위 이름표 오류',e)}
+  try{drawLt()}catch(e){console.log('선 닿음 경고 그리기 오류',e)}dgm('선닿음');try{drawNrLb()}catch(e){console.log('좁은 거래범위 이름표 오류',e)}try{drawAv()}catch(e){console.log('알림 첫 화면 오류',e)}
   try{drawCntAdv()}catch(e){console.log('카운팅 판정 그리기 오류',e)}dgm('판정');
   drawAlerts();dgm('알림표시');
   drawRadMark();
@@ -1403,12 +1413,13 @@ function paneBtns(pk,T){
   const list=[];if(i>0)list.push(['up']);if(i<ks.length-1)list.push(['down']);if(pk!=='p'){list.push(['trash']);list.push(['col',!!LY[pk].col&&!S.lay.max])}list.push(['max',S.lay.max===pk]);
   let x=pw-6-list.length*22;for(const[kind,on]of list){const r=[];btn(x,T+3,kind,on,r);PBTN.push({...r[0],pk});x+=22}}
 window._dbg=()=>({PBTN,LEG,S,PT:PT()});
-function legHit(x,y){for(const L of LEG){for(const b of L.b)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:L.k,b:b.kind};if(x>=L.x0&&x<=L.x1&&y>=L.y0&&y<=L.y1)return{k:L.k}}for(const b of PBTN)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:P2I[b.pk]||b.pk,pb:b.kind,pk:b.pk};const pk=patHit(x,y);if(pk)return{k:'pat',key:pk};return null}
+function legHit(x,y){if(AVR&&x>=AVR.x0-4&&x<=AVR.x1+4&&y>=AVR.y0-4&&y<=AVR.y1+4)return{k:'av'};for(const L of LEG){for(const b of L.b)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:L.k,b:b.kind};if(x>=L.x0&&x<=L.x1&&y>=L.y0&&y<=L.y1)return{k:L.k}}for(const b of PBTN)if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return{k:P2I[b.pk]||b.pk,pb:b.kind,pk:b.pk};const pk=patHit(x,y);if(pk)return{k:'pat',key:pk};return null}
 function paneOf(y){const L=LYc();for(const k of L.ks)if(y>=L[k].y0&&y<L[k].y0+L[k].h)return k;return null}
 function sepHit(y,R){const L=LYc();for(let i=1;i<L.ks.length;i++){const a=L.ks[i-1],b=L.ks[i];if(Math.abs(y-L[b].y0)<=R&&!L[a].col&&!L[b].col)return{a,b}}return null}
 function syncInd(){for(const[id,k]of[['sIVol','iVol'],['sIRsi','iRsi'],['sIMacd','iMacd'],['sIVwap','iVwap'],['sIEma','iEma']])if($(id))$(id).value=S[k]||'1'}
 function legAct(h){
   const k=h.k;if(h.b==='help'){flHelp();return}
+  if(k==='av'){HIDE.b=false;paintHid();draw();otPaint();return}   // 알림 첫 화면 이름표: 눈 단추와 같음
   if(k==='pat'){const was=patPin.has(h.key)&&(!LWON()||LW.open);if(LWON()){patPin.clear();if(!was)patPin.add(h.key);if(!LW.open){LW.open=1;lwSave()}}else was?patPin.delete(h.key):patPin.add(h.key);draw();return}
   if(k==='fold'){S.legFold=S.legFold==='1'?'0':'1';legHov=legPin=null;save();draw();return}   // 범례 접기·펴기 ˄˅ (12/16 슬라이드 작업 때 위 주석 뒤에 붙어 꺼져 있던 것)
   if(h.pb){const o=S.lay.order,ks=LYc().ks,i=ks.indexOf(h.pk);
@@ -3271,7 +3282,7 @@ function otClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.
   if(a==='del'){MS.delete(o);if(isP){paths().splice(k,1);if(sel===k)sel=-1;else if(sel>k)sel--;pathUI()}else{tls().splice(k,1);if(tsel===k)tsel=-1;else if(tsel>k)tsel--}save();tlUI();msUI();draw();otPaint();msg((isP?'경로':KNAME[o.k||'t']||'작도')+'을(를) 지웠어요');return}}
 $('otOn').innerHTML='<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h16M6 14h16M6 21h16"/><circle cx="3" cy="7" r=".6" fill="currentColor"/><circle cx="3" cy="14" r=".6" fill="currentColor"/><circle cx="3" cy="21" r=".6" fill="currentColor"/></svg>';
 $('otOn').onclick=e=>{e.stopPropagation();otOpen()};
-paintHid();
+paintHid();if(avId0)avOn(avId0);
 document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
 /* (12/20 형: "크롬처럼 작업표시줄 아이콘 오른쪽 클릭 → 새 창") manifest shortcuts 「새 레이더 창」(./?nw=1). 앱이 열려 있으면 focus-existing이라 열린 창으로 들어옴 → 여기서 새 창을 띄움.
    브라우저가 막으면(사용자 동작이 아니라서) 화면 가운데 「⧉ 새 창 열기」 단추를 띄워 한 번 누르게 함 */
@@ -3330,7 +3341,7 @@ if(!PANE){const tg=b=>e=>{e.stopPropagation();const m=$('lyM');if(!m.hidden){m.h
 var nwSelf=/[?&]nw=1/.test(location.search);
 if(!PANE&&nwSelf)try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]nw=1/,'').replace(/^&/,'?'))}catch(e){}   // 새 창 자체로 열렸을 때(앱이 안 떠 있었음)는 이 창이 곧 새 창
 if(!PANE&&'launchQueue' in window)try{launchQueue.setConsumer(p=>{const tu=p&&p.targetURL||'';const nw=/[?&]nw=1/.test(tu);
-  if(nw){if(nwSelf)nwSelf=false;else nwOpen();return}nwSelf=false;const id=tu?linkInst(tu):'';if(id&&id!==S.inst)pick(id)})}catch(e){}   // (12/16) 열린 앱으로 알림 링크가 들어올 때 (focus-existing)
+  if(nw){if(nwSelf)nwSelf=false;else nwOpen();return}nwSelf=false;const id=tu?linkInst(tu):'';if(id){if(id!==S.inst)pick(id);avOn(id)}})}catch(e){}   // (12/16) 열린 앱으로 알림 링크가 들어올 때 (focus-existing)
 function splitBar(b){hmTfSync(b);if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'int',bar:b})}
 /* ---------- (12/15) 십자선 ⊕ 메뉴 · 가기 · 지표 템플릿 (트레이딩뷰처럼) ---------- */
 function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p',a:q,b:q,c:S.hStyle.c,w:S.hStyle.w,d:S.hStyle.d};if(al)o.al=true;
