@@ -23,6 +23,12 @@ def cand(c,e4):   # 유력 후보 「채널 안 반대 돌파 깃발」 (side-fl
             ok=k-b>=5 and rest and 1<=n<=3 and max(y[2] for y in q[k-2:])<=max(y[2] for y in q[b+1:k-2]) and x[4]<x[1] and r>0 and (x[4]-x[3])/r<=1/3
             out.append(dict(d='숏' if s<0 else '롱',b=c[b][0],mult=(o-cl)/av,n=k-b,opp=opp,ok=ok,e=abs(e),st=abs(st),tp=abs(m),rr=rr,bp=abs(bp),L=n+1));break
     return out
+def walls(c,p,s):   # 진짜 벽 ③: 앞뒤 30분에서 제일 높은 고점(낮은 저점) 중 그 뒤로 안 깨진 것만. 자동선·갭·EMA는 벽이 아님
+    o=[];n=len(c)
+    for i in range(6,n-3):
+        v=[(x[2] if s>0 else -x[3]) for x in c[i-6:i+7]];w=v[6]
+        if w==max(v) and w>s*p and w>=max((x[2] if s>0 else -x[3]) for x in c[i+1:]): o.append(abs(w))
+    return sorted(set(o),reverse=s<0)
 def boxes(c):   # 깨진 좁은 상자와 리테스트 (구조물 확인용, 셋업 판정 아님)
     k=len(c)-1
     for e in range(k-1,max(70,k-37),-1):          # 상자 마지막 봉, 최근 것부터
@@ -73,6 +79,7 @@ def main():
     for sg,nm in((1,'위로'),(-1,'아래로')):
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
+    print('벽(뚜렷한 고점·저점) 위',walls(c,now,1)[:3],'아래',walls(c,now,-1)[:3])
     o=boxes(c)
     if o:
         sd='숏' if o['s']<0 else '롱';ed='하단' if o['s']<0 else '상단'
@@ -81,7 +88,7 @@ def main():
         elif not o['re']: print(h,f"| 아직 {ed} {o['lv']} 리테스트 없음 — 되돌아오면 {sd} 신호봉을 볼 자리")
         else: print(h,f"| {ed} {o['lv']} 리테스트 {', '.join(hm(t)[6:] for t in o['re'][-3:])}, 안으로 마감 못 함")
         if o.get('sig'):
-            t,en,st,r=o['sig'];g=o['s'];print(f"   ↳ {hm(t)[6:]} {sd} 신호봉: 진입 {en:.1f} 손절 {st:.1f} (거리 {r:.1f}) 1배 {en+g*r:.1f} 2배 {en+2*g*r:.1f} — 앞에 큰 채널선·벽이 있는지 꼭 볼 것")
+            t,en,st,r=o['sig'];g=o['s'];print(f"   ↳ {hm(t)[6:]} {sd} 신호봉: 진입 {en:.1f} 손절 {st:.1f} (거리 {r:.1f}) 1배 {en+g*r:.1f} 2배 {en+2*g*r:.1f} | 앞 벽 {[(v,round(abs(v-en)/r,1)) for v in walls(c,en,g)[:2]]}배 — 국면을 정한 채널선이 앞에 있는지만 더 볼 것")
     F=cand(c,e4)
     for f in F:
         print(('★ 유력 후보 「채널 안 반대 돌파 깃발」' if f['opp'] else '· 옆으로 가는 깃발(큰 방향과 같은 쪽 — 후보 아님)'),f"{f['d']} | 돌파봉 {hm(f['b'])} 몸통 {f['mult']:.1f}배, {f['n']}봉째, 돌파 지점 {f['bp']}",
@@ -90,6 +97,5 @@ def main():
     if P:
         E,S=P;up=E>S;s=1 if up else -1;b=c[-24:];hi=max(x[2] for x in b);lo=min(x[3] for x in b);z=(E-lo)/(hi-lo)*100;y=c[-60:]
         print(f"[{'롱' if up else '숏'} {E}/{S}] 24봉 안 자리 {z:.0f}%",'⚠ 가운데 1/3' if 33<=z<=67 else '',f'손절 거리 {abs(E-S):.1f}')
-        W=sorted({x[2] if up else x[3] for i,x in enumerate(y) if 2<=i<58 and (x[2]>=max(v[2] for v in y[i-2:i+3]) if up else x[3]<=min(v[3] for v in y[i-2:i+3])) and s*((x[2] if up else x[3])-E)>0},reverse=not up)[:4]
-        print('앞 벽',[(v,round(abs(v-E)/abs(E-S),1)) for v in W],'배')
+        print('앞 벽',[(v,round(abs(v-E)/abs(E-S),1)) for v in walls(c,E,s)[:3]],'배')
 if __name__=='__main__': main()
