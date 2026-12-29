@@ -209,9 +209,10 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .pbar button:active,.pbar button:hover{background:#2a2e39}
 .pbar button.on{color:#2962ff;background:#2962ff22}
 /* (12/15) 감추기 옵션 (트레이딩뷰 왼쪽 막대의 눈) */
-.hidm{position:absolute;z-index:46;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:5px 0;box-shadow:0 8px 24px #000a;min-width:210px}.hidm[hidden]{display:none}
+.hidm{position:fixed;z-index:70;box-sizing:border-box;width:max-content;max-width:calc(100vw - 8px);overflow-y:auto;overscroll-behavior:contain;background:#1e222d;border:1px solid #363a45;border-radius:8px;padding:5px 0;box-shadow:0 8px 24px #000a;min-width:210px}.hidm[hidden]{display:none}
 .hidm .hh{color:#787b86;font-size:12px;padding:4px 14px 6px}.hidm button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#d1d4dc;padding:7px 14px;text-align:left;cursor:pointer;font-size:13px}.hidm button:hover{background:#2a2e39}.hidm button .ck{width:14px;color:#2962ff;font-weight:700}
 #hidOn.hid{color:#f5a623!important;background:#f5a62322!important}
+#hidOn,#dtbM [data-f=hidOn]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .pbar button svg{display:block}
 .pbar .dgrip{width:14px;height:28px;display:flex;align-items:center;justify-content:center;color:#5d606b;cursor:grab;touch-action:none}
 .pbar .dsep{width:1px;height:18px;background:#363a45;margin:0 2px}
@@ -376,7 +377,7 @@ body.rp #calcT,body.rp #okxGo,body.rp #propGo{opacity:.35}
 .chc{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 html:not(.pane) body:not(.is-row) .chc{min-height:207px}
 /* (12/21 11:34 형) 폰·폴드: − +도 가로 줄에(차트 안에 있으면 포지션 흐름 범례를 가림), 히트맵을 열면 가로 줄은 차트와 히트맵 사이 */
-#bbZ{display:none;flex:none}@media (max-width:599px){.bbar .bbl{overflow-x:auto;scrollbar-width:none}.bbar .bbl::-webkit-scrollbar{display:none}.bbar .bbl .pbar{flex:none}.bbar .bbl .pbar>button{flex:none;min-width:28px}}   /* 접은 폰: 작도 도구는 옆으로 밀어서 */
+#bbZ{display:none;flex:none}@media (max-width:599px),(pointer:coarse){.bbar .bbl{overflow-x:auto;scrollbar-width:none}.bbar .bbl::-webkit-scrollbar{display:none}.bbar .bbl .pbar{flex:none}.bbar .bbl .pbar>button{flex:none;min-width:28px}}   /* 접은 폰: 작도 도구는 옆으로 밀어서 */
 html.ph #bbZ{display:flex;border-right:1px solid #2a2e39;padding-right:4px}html.ph .zb,html.zbar .zb{display:none!important}#bbZ>button{font-size:18px;line-height:1}#hmBtn .hmn{display:none}
 .chc.dbl{position:relative}.chc.dbl>#figs{row-gap:40px}.chc.dbl>.bbar{position:absolute;left:0;right:0;top:calc(50% - 17px);margin:0}
 @media (min-width:600px) and (max-width:899px){.bbar #hmBtn{width:auto!important;padding:0 7px!important;gap:5px}.bbar #hmBtn .hmn{display:inline;font-size:12.5px;font-weight:700}}
@@ -3141,7 +3142,7 @@ window.__qcRecv=(m,from)=>{const sp=m.sp||S.split;if(PANE&&m.sp)S.split={...S.sp
   else if(m.t==='tm'&&PANE){tmV=m.v;draw()}
   else if(m.t==='tmX'&&!PANE){if(m.inst===S.inst)tmXdo(m.k)}
   else if(m.t==='tmTap'&&!PANE){if(m.inst===S.inst)tmTap(m.k,m.p)}
-  else if(m.t==='act'&&!PANE){$('splitMenu').hidden=true;$('lyM').hidden=true;$('indMenu').hidden=true;actSet(from)}
+  else if(m.t==='act'&&!PANE){$('hidm').hidden=true;$('splitMenu').hidden=true;$('lyM').hidden=true;$('indMenu').hidden=true;actSet(from)}
   else if(m.t==='calcSet'&&!PANE){if(m.inst!==S.inst){msg('첫 칸과 종목이 달라서 계산기에 못 넣어요');return}calcPrice(m.kind,m.p)}
   else if(m.t==='hello'&&!PANE){calcK='';splitCalc();hubSend({t:'tm',v:tmV&&tmV.hide?null:tmV});rpSent=undefined;rpSync();splitMark();mxMark()}};
 /* 스케일 반전 단추 — 분할이면 고른 칸(파란 테두리)만 뒤집음. 단추는 본 창에만 있고 켜짐 표시는 고른 칸을 따름 */
@@ -3210,19 +3211,33 @@ if(!PANE){
 // 감추기 옵션 메뉴: 눈 단추 → 드로잉 / 인디케이터 / 진입·손절선 / 모두 (다시 누르면 보임)
 function paintHid(){for(const k of[...HX])if(!hidG(k))HX.delete(k);const any=HIDE.d||HIDE.b||HIDE.i||HIDE.p||HIDE.l;$('hidOn').classList.toggle('hid',any);$('hidOn').innerHTML=any?'<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14z"/><circle cx="14" cy="14" r="3.3"/><path d="M5 23 23 5"/></svg>':DI.eye;
   $('hidOn').title=(any?'지금 숨김: '+[HIDE.d&&'드로잉',HIDE.b&&'브룩스 지표',HIDE.i&&'보조 지표',HIDE.p&&'진입·손절선',HIDE.l&&'이름표'].filter(Boolean).join('·')+(HX.size?` (${[...HX].map(k=>BRK[k]||INAME[k]).join('·')}만 따로 보임)`:'')+' — 누르면 다 보임':'누르면 브룩스 지표 숨기기 (VWAP·EMA·RSI 등은 그대로)')+' · 오른쪽 클릭(폰·탭은 길게 누르기) = 감추기 옵션'}
-function openHid(){const m=$('hidm');if(!m.hidden){m.hidden=true;return}const all=HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p;
+/* (12/29 형 "4분할로 하니까 안 나와 … 핸드폰에서는 방법이 없더라고")
+   · 메뉴가 첫 칸 차트 상자(.fig, 넘치면 잘림) 안에 있어서, 분할하면 칸 밖 아래로 나가 안 보였음 → 본 창 맨 위(body)에 하나만 두고 고른 칸(w)의 감추기를 바꿈
+   · 안드로이드는 길게 누르면 contextmenu도 보내서, 우리 0.5초 타이머와 두 번 불려 열렸다가 바로 닫혔음 → 한 번 누를 때 한 번만 엶 */
+window.__hidSt=()=>({...HIDE,nm:`${(PANE||0)+1}번 칸 · ${TFL[S.bar]||S.bar}`});
+window.__hidDo=k=>{if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v;if(!v)HIDE.l=false;HX.clear()}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()};
+if(!PANE)document.body.appendChild($('hidm'));
+let hidW=null;
+function openHid(w,bt){const m=$('hidm'),H0=w.__hidSt(),all=H0.d&&H0.b&&H0.i&&H0.p;hidW=w;
   const it=(k,t,on,sub)=>`<button data-h="${k}"><span class="ck">${on?'✓':''}</span><span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left">${t}${sub?`<small style="opacity:.6;font-weight:400;font-size:11px">${sub}</small>`:''}</span></button>`;
-  m.innerHTML='<div class="hh">감추기 옵션</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>'+it('d','드로잉 숨기기',HIDE.d)+it('b','브룩스 지표 숨기기',HIDE.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('l','이름표만 숨기기',HIDE.l,'거래범위·3번 넘음·장 시작 같은 글 상자. 선과 H1 번호는 그대로')+it('i','보조 지표 숨기기',HIDE.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',HIDE.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
-  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.h;m.hidden=true;if(k==='ot'){otOpen(true);return}if(k==='a'){const v=!(HIDE.d&&HIDE.b&&HIDE.i&&HIDE.p);HIDE.d=HIDE.b=HIDE.i=HIDE.p=v;if(!v)HIDE.l=false;HX.clear()}else HIDE[k]=!HIDE[k];paintHid();draw();otPaint()});
-  m.hidden=false;const bt=$('hidOn').getBoundingClientRect(),fr=$('fig').getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
-  let x=bt.left-fr.left,y=bt.top-fr.top-h-6;if(y<4)y=bt.bottom-fr.top+6;m.style.left=Math.max(4,Math.min(fr.width-w-4,x))+'px';m.style.top=y+'px'}
+  m.innerHTML=`<div class="hh">감추기 옵션${splitOn()?' · '+H0.nm:''}</div><div class="hh" style="font-weight:400;opacity:.7">눈 단추를 그냥 누르면 브룩스 지표만 숨김</div>`+it('d','드로잉 숨기기',H0.d)+it('b','브룩스 지표 숨기기',H0.b,'자동선·패턴·거래범위·돌파·갭·카운팅·장 시간·MM')+it('l','이름표만 숨기기',H0.l,'거래범위·3번 넘음·장 시작 같은 글 상자. 선과 H1 번호는 그대로')+it('i','보조 지표 숨기기',H0.i,'VWAP·EMA·거래량·RSI·MACD·흐름')+it('p','진입·손절선 숨기기',H0.p)+it('a','모두 숨기기',all)+'<div class="hh" style="border-top:1px solid #2a2e39;margin-top:4px"></div>'+`<button data-h="ot"><span class="ck">☰</span>작도·지표 목록 열기</button>`;
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();m.hidden=true;try{w.__hidDo(b.dataset.h)}catch(x){console.log('감추기 오류',x)}});
+  m.style.maxHeight='';m.hidden=false;const up=bt.top-10,dn=innerHeight-bt.bottom-10,h=m.offsetHeight,u=h<=up||up>=dn;   // 단추 위에 자리가 있으면 위, 없으면 넓은 쪽 (모자라면 안에서 밀어 봄)
+  m.style.maxHeight=Math.max(120,u?up:dn)+'px';m.style.top=(u?Math.max(4,bt.top-6-Math.min(h,up)):bt.bottom+6)+'px';
+  m.style.left=Math.max(4,Math.min(innerWidth-m.offsetWidth-4,bt.left))+'px'}
 // (12/18 형) 눈 단추: 그냥 누르면 바로 숨기기(무언가 숨겨져 있으면 다 보이기) · 옵션 메뉴는 오른쪽 클릭이나 길게 누르기
 // (12/22 형: "브룩스 패턴 얘네가 제일 어지러운데, 지우면 RSI까지 다 지워진다") 그냥 누르면 브룩스 지표만 숨김
 let hidLP=null,hidLPd=false;
 $('hidOn').onclick=e=>{e.stopPropagation();if(hidLPd){hidLPd=false;return}$('hidm').hidden=true;if(HIDE.d||HIDE.b||HIDE.i||HIDE.p||HIDE.l)HIDE.d=HIDE.b=HIDE.i=HIDE.p=HIDE.l=false;else HIDE.b=true;paintHid();draw();otPaint()};
-$('hidOn').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openHid()});
-$('hidOn').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(hidLP);hidLPd=false;hidLP=setTimeout(()=>{hidLPd=true;openHid()},500)});
-for(const ev of['pointerup','pointerleave','pointercancel'])$('hidOn').addEventListener(ev,()=>clearTimeout(hidLP));
+let hidTch=false;
+// root 안의 눈 단추에 오른쪽 클릭·길게 누르기를 붙임. btn() = 지금 화면의 단추, win() = 그 단추가 다루는 창(칸)
+function hidWire(root,btn,win){const on=e=>{const b=btn();return b&&b.contains(e.target)?b:null},go=()=>{const b=btn(),w=win();if(b&&w&&w.__hidSt)openHid(w,b.getBoundingClientRect())};
+  root.addEventListener('pointerdown',e=>{clearTimeout(hidLP);hidLPd=false;hidTch=e.pointerType!=='mouse';if(!hidTch||!on(e))return;hidLP=setTimeout(()=>{if(!hidLPd){hidLPd=true;go()}},450)},true);
+  root.addEventListener('contextmenu',e=>{if(!on(e))return;e.preventDefault();e.stopImmediatePropagation();
+    if(hidTch){clearTimeout(hidLP);if(!hidLPd){hidLPd=true;go()}return}
+    const m=$('hidm');if(!m.hidden&&hidW===win()){m.hidden=true;return}go()},true);
+  for(const ev of['pointerup','pointerleave','pointercancel'])root.addEventListener(ev,()=>clearTimeout(hidLP))}
+if(!PANE)hidWire($('hidOn'),()=>$('hidOn'),()=>window);
 /* ---------- (12/22 형) 작도 관리: Ctrl+끌기 네모로 여러 작도 고르기 · 작도·지표 목록(트레이딩뷰 오브젝트 트리) ----------
    형: "작도는 할 수 있는데 작도 관리가 잘 안 된다 … 트레이딩뷰는 CTRL 누르고 네모 박스로 작도가 다 들어오고, 오브젝트 트리에서 하나씩 숨기고 지울 수 있다"
    · MS = 여러 개 고른 작도(작도·경로 객체 그대로). 고르면 위쪽에 「N개 · 숨기기 · 잠금 · 지우기」 줄, Delete = 지우기, Esc = 해제
@@ -3300,7 +3315,7 @@ function otClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.
 $('otOn').innerHTML='<svg width="18" height="18" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h16M6 14h16M6 21h16"/><circle cx="3" cy="7" r=".6" fill="currentColor"/><circle cx="3" cy="14" r=".6" fill="currentColor"/><circle cx="3" cy="21" r=".6" fill="currentColor"/></svg>';
 $('otOn').onclick=e=>{e.stopPropagation();otOpen()};
 paintHid();if(avId0)avOn(avId0);
-document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!$('hidOn').contains(e.target))m.hidden=true});
+document.addEventListener('pointerdown',e=>{const m=$('hidm');if(!m.hidden&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#hidOn,[data-f=hidOn]')))m.hidden=true});
 /* (12/20 형: "크롬처럼 작업표시줄 아이콘 오른쪽 클릭 → 새 창") manifest shortcuts 「새 레이더 창」(./?nw=1). 앱이 열려 있으면 focus-existing이라 열린 창으로 들어옴 → 여기서 새 창을 띄움.
    브라우저가 막으면(사용자 동작이 아니라서) 화면 가운데 「⧉ 새 창 열기」 단추를 띄워 한 번 누르게 함 */
 function nwAsk(){let b=$('nwAsk');if(!b){b=document.createElement('button');b.id='nwAsk';b.textContent='⧉ 새 레이더 창 열기';
@@ -7299,7 +7314,8 @@ function dtMirror(k){if(PANE)return;const M=$('dtbM');if(dtmObs){dtmObs.disconne
   copy();dtmObs=new MutationObserver(()=>{if(!dtmRaf)dtmRaf=requestAnimationFrame(copy)});dtmObs.observe(src,{subtree:true,childList:true,attributes:true,characterData:true})}
 if(!PANE){
   const M=$('dtbM'),tgt=e=>{const b=e.target.closest('[data-f]');if(!b||!dtmK)return null;try{const f=$('figs').querySelector(`iframe[data-k="${dtmK}"]`);return f.contentDocument.getElementById(b.dataset.f)}catch(x){return null}};
-  M.addEventListener('click',e=>{const t=tgt(e);if(!t)return;e.stopPropagation();t.click()});
+  hidWire(M,()=>M.querySelector('[data-f=hidOn]'),()=>{try{return $('figs').querySelector(`iframe[data-k="${dtmK}"]`).contentWindow}catch(x){return null}});   // 고른 칸의 눈 단추도 메뉴는 본 창에
+  M.addEventListener('click',e=>{const t=tgt(e);if(!t)return;e.stopPropagation();if(t.id==='hidOn'){if(hidLPd){hidLPd=false;return}$('hidm').hidden=true}t.click()});
   M.addEventListener('contextmenu',e=>{const t=tgt(e);if(!t)return;e.preventDefault();e.stopPropagation();const r=t.getBoundingClientRect();t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))});
   const A=$('bbA'),B=$('bbB'),mk=document.createElement('span');mk.hidden=true;mk.id='topMk';$('rpBtn').after(mk);
   B.append($('hmBtn'),$('splitBtn'),$('splitMenu'),$('sideBtn'),$('mxOn'));   // 화면 배치 단추 — 맨 오른쪽 끝이 크게 보기·분할로 돌아가기
