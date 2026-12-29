@@ -1,0 +1,63 @@
+import json,sys,subprocess,datetime as d
+from concurrent.futures import ThreadPoolExecutor as T
+K=d.timezone(d.timedelta(hours=9));hm=lambda t:d.datetime.fromtimestamp(t/1000,K).strftime('%m/%d %H:%M')
+def emas(r):
+    e=r[0][4];o=[]
+    for x in r: e+=(x[4]-e)*2/21;o.append(e)
+    return o
+def cand(c,e4):   # 유력 후보 「채널 안 반대 돌파 깃발」 (side-flag-setup-1229.md의 규칙 그대로)
+    out=[];E0=emas(c);k=len(c)-1
+    for s in(-1,1):
+        q=[(x[0],x[1],x[2],x[3],x[4]) if s<0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];E=[v if s<0 else -v for v in E0]
+        for b in range(k-1,max(20,k-21),-1):
+            _,o,h,l,cl=q[b];av=sum(abs(y[4]-y[1]) for y in q[b-20:b])/20;bp=min(y[3] for y in q[b-20:b])
+            if not(cl<o and o-cl>=2*av and cl<bp): continue
+            f=q[b+1:];top=max(y[2] for y in f);low=min(y[3] for y in f)
+            if top>=bp or any(q[j][4]>=E[j] for j in range(b+1,k+1)) or top-low>h-l: continue
+            n=0;rest=False
+            for j in range(b+1,k+1):
+                if q[j][3]<q[j-1][3]: n+=rest;rest=False
+                else: rest=True
+            m=max(2*cl-o,max(max(y[1],y[4]) for y in f)+min(min(y[1],y[4]) for y in f)-h)
+            x=q[k];r=x[2]-x[3];e=x[3]-.1;st=top+.1;rr=(e-m)/(st-e);opp=(c[k][4]>e4)==(s<0)
+            ok=k-b>=5 and rest and 1<=n<=3 and max(y[2] for y in q[k-2:])<=max(y[2] for y in q[b+1:k-2]) and x[4]<x[1] and r>0 and (x[4]-x[3])/r<=1/3
+            out.append(dict(d='숏' if s<0 else '롱',b=c[b][0],mult=(o-cl)/av,n=k-b,opp=opp,ok=ok,e=abs(e),st=abs(st),tp=abs(m),rr=rr,bp=abs(bp),L=n+1));break
+    return out
+def pushes(c,sg):
+    v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
+    for i in range(max(3,a),len(c)-3):
+        if v[i]==max(v[i-3:i+4]) and (not rec or v[i]>v[rec[-1]]):
+            if rec and i-rec[-1]<5: rec[-1]=i
+            else: rec.append(i)
+    return [(hm(c[i][0]),abs(v[i])) for i in rec[-3:]],(len(c)-1-rec[-1] if rec else 999),len(rec)
+def main():
+    I=sys.argv[1];P=[float(x) for x in sys.argv[2:4]] if len(sys.argv)>3 else None;cut=int(sys.argv[-1]) if len(sys.argv) in(3,5) else 0
+    def g(b):
+        u=f'https://www.okx.com/api/v5/market/{"history-" if cut else ""}candles?instId={I}&bar={b}&limit=300'+(f'&after={cut}' if cut else '')
+        r=json.loads(subprocess.run(['curl','-s','-m','8',u],capture_output=True,text=True).stdout)['data'][::-1]
+        ms={'5m':3e5,'15m':9e5,'4H':144e5}[b];r=[(int(x[0]),*map(float,x[1:5]),x[8]) for x in r]
+        return [(*x[:5],'1') for x in r if x[0]+ms<=cut] if cut else r
+    with T(3) as p: m5,m15,h4=p.map(g,['5m','15m','4H'])
+    c=[x for x in m5 if x[5]=='1'];h=[x for x in h4 if x[5]=='1'];e4=emas(h)[-1];now=m5[-1][4]
+    print('현재',now,'| 4시간 20 EMA',round(e4,1),'(위)' if now>e4 else '(아래)')
+    for n,r in(('5분',m5),('15분',m15)):
+        y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
+        print(n,'마감봉',hm(x[0]),x[1:5],'양봉' if x[4]>x[1] else '음봉',f'종가 자리 {q:.0f}% 길이 {x[2]-x[3]:.1f}(평균 {av:.1f}) | 20 EMA {emas(r)[-1]:.1f}')
+    w=c[-144:];hi=max(x[2] for x in w);lo=min(x[3] for x in w);z=(now-lo)/(hi-lo)*100
+    print(f'최근 12시간 {lo}~{hi}, 지금 {z:.0f}%','위 1/3' if z>67 else '아래 1/3' if z<33 else '⚠ 가운데')
+    a50=sum(x[2]-x[3] for x in c[-50:])/50;t=c[-20:];H=max(x[2] for x in t)-min(x[3] for x in t)
+    if H<=3*a50: print(f'⚠ 형 실수: 좁은 거래범위(20봉 높이가 평소 봉의 {H/a50:.1f}배) — 안에서 들어가지 말 것')
+    for sg,nm in((1,'위로'),(-1,'아래로')):
+        q,ago,n=pushes(c,sg)
+        if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
+    F=cand(c,e4)
+    for f in F:
+        print(('★ 유력 후보 「채널 안 반대 돌파 깃발」' if f['opp'] else '· 옆으로 가는 깃발(큰 방향과 같은 쪽 — 후보 아님)'),f"{f['d']} | 돌파봉 {hm(f['b'])} 몸통 {f['mult']:.1f}배, {f['n']}봉째, 돌파 지점 {f['bp']}",
+              f"| 신호봉 나옴: 진입 {f['e']:.1f} 손절 {f['st']:.1f} 측정 이동 {f['tp']:.0f} = {f['rr']:.1f}배{' (1배 미만, 패스)' if f['rr']<1 else ''}" if f['ok'] else '| 아직 신호봉 없음 (두 번째 신호부터, 종가가 봉 끝 1/3)')
+    if not F: print('유력 후보 없음')
+    if P:
+        E,S=P;up=E>S;s=1 if up else -1;b=c[-24:];hi=max(x[2] for x in b);lo=min(x[3] for x in b);z=(E-lo)/(hi-lo)*100;y=c[-60:]
+        print(f"[{'롱' if up else '숏'} {E}/{S}] 24봉 안 자리 {z:.0f}%",'⚠ 가운데 1/3' if 33<=z<=67 else '',f'손절 거리 {abs(E-S):.1f}')
+        W=sorted({x[2] if up else x[3] for i,x in enumerate(y) if 2<=i<58 and (x[2]>=max(v[2] for v in y[i-2:i+3]) if up else x[3]<=min(v[3] for v in y[i-2:i+3])) and s*((x[2] if up else x[3])-E)>0},reverse=not up)[:4]
+        print('앞 벽',[(v,round(abs(v-E)/abs(E-S),1)) for v in W],'배')
+if __name__=='__main__': main()
