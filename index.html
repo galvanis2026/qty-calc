@@ -1683,10 +1683,12 @@ const BMS=TFMS;   // (12/15) 시간봉 표는 TFMS 하나로
 const PCOL='#e2c044',VCOL='#2f6bff';
 const PCOLS=['#e2c044','#e9ecf1','#4fc3f7','#ff8a3d','#f06292','#22b573','#b388ff'],PWS=[1,1.5,2,3,4];
 let pathOn=false;
-S.pStyle={c:PCOL,w:1.5,...(S.pStyle||{})};
-// 경로 하나 = {p:[{t,p}...], c:색, w:굵기}  (예전 버전의 배열 형식은 자동 변환)
+S.pStyle={c:PCOL,w:1.5,d:0,...(S.pStyle||{})};
+// 경로 하나 = {p:[{t,p}...], c:색, w:굵기, d:선 모양, lock, iv, hide}  (예전 버전의 배열 형식은 자동 변환)
+/* (12/30 형: "이어 그리기를 클릭하면 추세선처럼 두께·색·버리기 창이 안 뜬다") 경로는 S.tls가 아니라 S.paths에 있어서 추세선 설정 줄(#tbar)이 못 봤음
+   → tCur()가 고른 경로도 돌려주고, barUI()가 그 줄을 띄움. 색·굵기·선 모양·설정 창·잠금·지우기·더보기(가시성·클론·카피·감추기)를 추세선과 같이 씀. l.p가 있으면 경로 */
 const paths=()=>{S.paths=S.paths||{};const a=S.paths[S.inst]=S.paths[S.inst]||[];a.forEach((x,i)=>{if(Array.isArray(x))a[i]={p:x,c:PCOL,w:1.5}});return a};
-const newPath=()=>({p:[],c:S.pStyle.c,w:S.pStyle.w});
+const newPath=()=>({p:[],c:S.pStyle.c,w:S.pStyle.w,d:S.pStyle.d||0});
 function tToIdx(t){
   if(!C.length)return 0;const bm=BMS[S.bar]||3e5,n=C.length-1;
   if(t<C[0].t)return Math.floor((t-C[0].t)/bm);
@@ -1711,27 +1713,28 @@ const PNKIND=k=>k==='t'||k==='x';   // 지표 창에서 되는 두 점 도구 (�
 const ptXY=q=>[idxToX(tToIdx(q.t)),dY(q.p)];
 function nearPathPt(x,y,endOnly,R){R=R||16;
   let best=null;
-  paths().forEach((pa,k)=>pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<R&&(!best||d<best.d))best={d,k,j}}));
+  paths().forEach((pa,k,A)=>(k===A.length-1||!pa.lock&&tVis(pa))&&pa.p.forEach((q,j)=>{if(endOnly&&j!==pa.p.length-1)return;const[px,py]=ptXY(q),d=Math.hypot(px-x,py-y);if(d<R&&(!best||d<best.d))best={d,k,j}}));
   return best;
 }
 let sel=-1;      // 선택된 경로 (그리기 중이 아닐 때 클릭해서 선택)
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 function hitPath(x,y){
   const ps=paths();
-  for(let k=ps.length-1;k>=0;k--){if(ps[k].hide)continue;const xy=ps[k].p.map(ptXY);
+  for(let k=ps.length-1;k>=0;k--){if(!tVis(ps[k]))continue;const xy=ps[k].p.map(ptXY);
     for(let j=0;j<xy.length;j++)if(Math.hypot(xy[j][0]-x,xy[j][1]-y)<11)return{k,j};
     for(let j=1;j<xy.length;j++)if(segD(x,y,xy[j-1][0],xy[j-1][1],xy[j][0],xy[j][1])<7)return{k,j:-1};}
   return null;
 }
 let prev=null;   // 그리는 중 커서(손가락) 위치 → 마지막 점에서 따라오는 고무줄 선
 function ring(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#0b0d11';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=VCOL;ctx.stroke()}
+const pDash=a=>{const d=a&&a.d||0;ctx.lineCap=d?'butt':'round';ctx.setLineDash(d?TDASH[d].map(v=>v*Math.max(1,a.w)):[])};
 function drawPaths(){
   const ps=paths();
   ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineCap='round';
   ps.forEach((pa,k)=>{
-    const pts=pa.p;if(!pts.length||pa.hide)return;
-    const act=pathOn&&k===ps.length-1,xy=pts.map(ptXY);
-    ctx.strokeStyle=pa.c;ctx.lineWidth=pa.w;ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    const pts=pa.p,act=pathOn&&k===ps.length-1;if(!pts.length||pa.hide||!act&&!tVis(pa))return;
+    const xy=pts.map(ptXY);
+    ctx.strokeStyle=pa.c;ctx.lineWidth=pa.w;pDash(pa);ctx.beginPath();xy.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();pDash(null);
     xy.forEach(([x,y],j)=>{
       if(act||k===sel)ring(x,y,4);
       if(S.pNum==='1'){
@@ -1747,7 +1750,7 @@ function drawPaths(){
     q=pathSnap(prev.x,prev.y);const[x,y]=ptXY(q);
     ctx.setLineDash([3,4]);ctx.strokeStyle='#5b6170';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW(),y);ctx.moveTo(x,0);ctx.lineTo(x,H-BOT);ctx.stroke();ctx.setLineDash([]);
     const a=ps[ps.length-1];
-    if(a&&a.p.length){const[lx,ly]=ptXY(a.p[a.p.length-1]);ctx.strokeStyle=a.c;ctx.lineWidth=a.w;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke()}
+    if(a&&a.p.length){const[lx,ly]=ptXY(a.p[a.p.length-1]);ctx.strokeStyle=a.c;ctx.lineWidth=a.w;pDash(a);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke();pDash(null)}
     ring(x,y,4);
   }
   ctx.restore();
@@ -1761,16 +1764,19 @@ function pathUI(){
   document.querySelector('.zb').style.display=pathOn?'none':'';
   if(!pathOn&&sel<0)$('ppop').hidden=true;
   const tp=styleTarget()||S.pStyle;
-  $('pSty').style.setProperty('--sc',tp.c);$('pSty').style.setProperty('--sw',Math.max(2,tp.w*1.5)+'px');
+  $('pSty').style.setProperty('--sc',tp.c);$('pSty').style.setProperty('--sw',Math.max(2,tp.w*1.5)+'px');barUI();
 }
+let pathEnd=0;   // 마무리한 때 — 마지막 점을 두 번 눌러 끝낸 것을 '두 번 누르기 = 설정 창'으로 잘못 읽지 않게
 function setPath(on,why){
+  if(on&&!pathOn&&sel>=0&&(paths()[sel]||{}).lock){msg('잠근 선이에요 — 자물쇠를 풀고 이어 그리세요');return}
+  if(!on&&pathOn)pathEnd=Date.now();
   if(on&&(tlOn||tsel>=0)){tlOn=false;tA=null;tPrev=null;tsel=-1;tlHint()}
   pathOn=on;const ps=paths();
   if(on){
     if(sel>=0&&sel<ps.length){ps.push(ps.splice(sel,1)[0]);delete ps[ps.length-1].done}   // 고른 선 → 그 선 끝에서 이어 그리기
     else if(!ps.length||ps[ps.length-1].done)ps.push({...newPath()});                       // 마무리된 선 → 새 선
     sel=-1;
-    const a=ps[ps.length-1];if(a.p.length){S.pStyle={c:a.c,w:a.w}}else{a.c=S.pStyle.c;a.w=S.pStyle.w}
+    const a=ps[ps.length-1];if(a.p.length){S.pStyle={c:a.c,w:a.w,d:a.d||0}}else{a.c=S.pStyle.c;a.w=S.pStyle.w;a.d=S.pStyle.d||0}
     msg((a.p.length?'이 선의 마지막 점에서 이어 그려요. ':'새 경로 — ')+'찍으면 점 추가 · 끌면 차트 이동 · 마지막 점을 다시 찍으면 마무리'+(COARSE?'':' (오른쪽 클릭·Esc도 마무리)'));
   }else{S.paths[S.inst]=ps.filter(p=>p.p.length);prev=null;msg(why||'')}
   save();pathUI();if(typeof tlUI==='function')tlUI();paint();
@@ -1787,7 +1793,7 @@ $('pUndo').onclick=()=>{const ps=paths(),a=ps[ps.length-1];if(a&&a.p.length){a.p
 $('pNew').onclick=()=>{const ps=paths();if(ps.length&&ps[ps.length-1].p.length)ps[ps.length-1].done=true;if(!ps.length||ps[ps.length-1].p.length)ps.push(newPath());save();msg('새 경로 — 첫 꼭짓점을 찍으세요');draw()};
 $('pDel').onclick=()=>{
   const ps=paths();
-  if(!pathOn&&sel>=0){ps.splice(sel,1);sel=-1;save();pathUI();msg('경로를 지웠어요');draw();return}while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
+  if(!pathOn&&sel>=0){ps.splice(sel,1);sel=-1;save();pathUI();otPaint();msg('경로를 지웠어요');draw();return}while(ps.length&&!ps[ps.length-1].p.length)ps.pop();   // 비어 있는 새 경로는 건너뛰고
   if(!ps.length){msg('지울 경로가 없어요');ps.push(newPath());return}
   ps.pop();ps.push(newPath());save();msg('경로를 지웠어요');draw();
 };
@@ -2309,6 +2315,7 @@ function axisMarks(m){
 function tlHintTxt(){return tKind==='vp'?(tA?'끝 봉을 찍으세요':'고정 범위 볼륨 프로필 — 시작 봉을 찍으세요 (끌어서 그려도 돼요)'):tKind==='av'?'고정 거래량 프로파일 — 시작 봉을 찍으세요 (지금까지)':tKind==='c'?(tB?'채널 폭 — 반대쪽 선 자리를 찍으세요':tA?'기준선 끝점을 찍으세요':'평행 채널 — 기준선 첫 점을 찍으세요'):tKind==='w'?'고정 VWAP — 시작할 봉을 찍으세요':tKind==='h'?'수평선 — 찍으면 그어져요 (지표 창에도 돼요)':tKind==='v'?'수직선 — 그을 봉을 찍으세요 (지표 창까지 한 줄로)':tKind==='x'?(tA?'반대쪽 모서리를 찍으세요':'사각형 — 첫 모서리를 찍으세요 (끌어서 그려도 돼요 · 지표 창에도 돼요)'):tKind==='f'?(tA?'끝점(1)을 찍으세요':'피보나치 되돌림 — 시작점(0)을 찍으세요 (끌어서 그려도 돼요)'):tKind==='L'?'매수 포지션 — 진입가를 찍으세요':tKind==='S'?'매도 포지션 — 진입가를 찍으세요':tKind==='b'?'브러시 — 누른 채로 끌어서 그리세요 (지표 창에도 돼요)':tKind==='r'?(tA?'끝점을 찍으세요':'가격범위 — 시작점을 찍으세요 (끌어서 그려도 돼요)'):(tA?'두 번째 점을 찍으세요':'추세선 — 첫 점을 찍으세요 (끌어서 그려도 돼요 · 지표 창에도 돼요)')}
 function tlHint(){$('hint').textContent=tlOn?tlHintTxt():'';}
 function tlUI(){
+  if(!pathOn&&sel>=0&&paths()[sel]&&!tVis(paths()[sel])){sel=-1;pathUI()}
   const ls=tls();if(tsel>=ls.length||ls[tsel]&&!tVis(ls[tsel]))tsel=-1;
   try{otPaint()}catch(e){}
   {const n=ls.filter(x=>x.hide).length+paths().filter(x=>x.hide).length;$('tHid').hidden=!n||pathOn;$('tHid').innerHTML=DI.eye+`<b>${n}</b>`}
@@ -2316,7 +2323,11 @@ function tlUI(){
   $('rOn').classList.toggle('on',tlOn&&tKind==='r');$('rOn').hidden=pathOn;
   $('bOn').classList.toggle('on',tlOn&&tKind==='b');$('bOn').hidden=pathOn;
   for(const k of['h','v','x','f','L','S','c','w','vp','av']){$(k+'On').classList.toggle('on',tlOn&&tKind===k);$(k+'On').hidden=pathOn}
-  const l=ls[tsel],bar=$('tbar');bar.hidden=!(l&&!tlOn&&!pathOn);if(bar.hidden){$('tpop').hidden=true;$('tmore').hidden=true;return}
+  barUI();
+}
+// 고른 작도(추세선 등 또는 경로)의 설정 줄
+function barUI(){
+  if(!$('tbC'))return;const l=tCur(),bar=$('tbar');bar.hidden=!(l&&!tlOn&&!pathOn);if(bar.hidden){$('tpop').hidden=true;$('tmore').hidden=true;return}
   placeBar();
   const rg=l.k==='r',br=l.k==='b'||l.k==='x',ps=l.k==='L'||l.k==='S';$('tbF').hidden=!(rg||br);$('tbT').hidden=!rg;$('tbD').hidden=rg||ps||l.k==='f'||l.k==='c'||l.k==='w';$('tbC').title=rg||br?'선 색':'색';
   $('tbA').hidden=l.k!=='h';$('tbA').classList.toggle('on',!!l.al);
@@ -2358,23 +2369,26 @@ const ICO={
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>'
 };
 $('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${DI.bell}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
-function tStyle(k,v){const l=tls()[tsel];if(!l)return;l[k]=v;const fb=(l.k==='b'||l.k==='x')&&k==='f';if(fb)l.fb=true;const D=S[KSTY[l.k]||'tStyle'];D[k]=v;if(fb)D.fb=true;save();tlUI();draw()}
+function tStyle(k,v){const l=tCur();if(!l)return;l[k]=v;if(l.p){S.pStyle[k]=v;save();pathUI();draw();otPaint();return}const fb=(l.k==='b'||l.k==='x')&&k==='f';if(fb)l.fb=true;const D=S[KSTY[l.k]||'tStyle'];D[k]=v;if(fb)D.fb=true;save();tlUI();draw()}
+const tCols=l=>l.p?[...new Set([...TCOLS,...PCOLS])]:TCOLS;
 function tPop(kind){
-  const p=$('tpop'),l=tls()[tsel];if(!l)return;
+  const p=$('tpop'),l=tCur();if(!l)return;
   if(!p.hidden&&p.dataset.k===kind){p.hidden=true;return}
   p.dataset.k=kind;
   const isC=kind==='c'||kind==='f'||kind==='tc';
-  p.innerHTML=isC?(kind==='f'&&(l.k==='b'||l.k==='x')?`<button data-nf="1" class="row ${l.fb?'':'on'}">배경 없음</button>`:'')+'<div class="tcs">'+TCOLS.map(c=>`<button data-v="${c}" class="${c===l[kind]?'on':''}" style="background:${c}"></button>`).join('')+'</div>'
-    :kind==='w'?TWS.map(w=>`<button data-v="${w}" class="row ${w===l.w?'on':''}"><i style="border-top-width:${w}px"></i>${w}px</button>`).join('')
+  p.innerHTML=isC?(kind==='f'&&(l.k==='b'||l.k==='x')?`<button data-nf="1" class="row ${l.fb?'':'on'}">배경 없음</button>`:'')+'<div class="tcs">'+tCols(l).map(c=>`<button data-v="${c}" class="${c===l[kind]?'on':''}" style="background:${c}"></button>`).join('')+'</div>'
+    :kind==='w'?(l.p?PWS:TWS).map(w=>`<button data-v="${w}" class="row ${w===l.w?'on':''}"><i style="border-top-width:${w}px"></i>${w}px</button>`).join('')
     :['라인','대쉬 라인','도트 라인'].map((n,d)=>`<button data-v="${d}" class="row ${d===(l.d||0)?'on':''}"><i style="border-top-style:${['solid','dashed','dotted'][d]}"></i>${n}</button>`).join('');
   p.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.nf){l.fb=false;S[KSTY[l.k]||'bStyle'].fb=false;save();tlUI();draw();p.hidden=true;return}tStyle(kind,isC?b.dataset.v:+b.dataset.v);p.hidden=true});
   const r=$('tb'+{c:'C',w:'W',d:'D',f:'F',tc:'T'}[kind]).getBoundingClientRect(),f=$('fig').getBoundingClientRect();
   $('tmore').hidden=true;p.style.left=Math.max(4,r.left-f.left)+'px';p.style.top=(r.bottom-f.top+4)+'px';p.hidden=false;
 }
 $('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=()=>tPop('tc');$('tbW').onclick=()=>tPop('w');$('tbD').onclick=()=>tPop('d');
-function cloneTL(shift){const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
-$('tbL').onclick=()=>{const l=tls()[tsel];if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
-$('tbX').onclick=()=>{const ls=tls();if(tsel<0)return;const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
+// 경로 클론·붙여넣기: 맨 끝은 '그리는 중인 선' 자리라 그 앞에 넣음
+function addPath(o,n,at){const c=JSON.parse(JSON.stringify(o)),bm=BMS[S.bar]||3e5;delete c.id;delete c.at;delete c.z;c.p.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;c.done=true;paths().splice(at,0,c);tsel=-1;sel=at;save();tlUI();pathUI();draw()}
+function cloneTL(shift){if(tsel<0&&sel>=0&&paths()[sel]){addPath(paths()[sel],shift?3:0,sel);return}const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
+$('tbL').onclick=()=>{const l=tCur();if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
+$('tbX').onclick=()=>{const ls=tls();if(tsel<0){if(sel>=0&&!pathOn)$('pDel').onclick();return}const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
   if(l.al&&(l.pn||'p')!=='p'){msg('알림은 가격 창 수평선만 돼요');l.al=false;save();tlUI();return}
   msg(l.al?`🔔 알림 켬 — 가격이 ${comma(fx(l.a.p))}을 지나면 소리·알림 (봉마다 한 번, 이 앱이 열려 있을 때)`:'알림 끔');
@@ -2383,7 +2397,7 @@ $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;del
 const IVS=[['1m','1분'],['5m','5분'],['15m','15분']];
 function tVis(l){return!l.hide&&!(l.iv&&l.iv[S.bar]===false)}
 let tClip=null;
-const tCur=()=>tls()[tsel];
+const tCur=()=>tsel>=0?tls()[tsel]:sel>=0&&!pathOn?paths()[sel]:undefined;   // 고른 작도 — 경로(l.p가 있음)도
 // 추세선 부가 표시: 미들 포인트 · 프라이스 라벨 · 텍스트 · 통계
 function tlExtras(l,x1,y1,x2,y2){
   ctx.save();ctx.setLineDash([]);const pw=plotW();
@@ -2409,22 +2423,23 @@ function tlExtras(l,x1,y1,x2,y2){
 let tsSnap=null,tsTab='s';
 const TSZ=[10,11,12,14,16,20,24,28];
 function openTS(){const l=tCur();if(!l)return;tsSnap=JSON.stringify(l);tsTab='s';$('tpop').hidden=true;$('tmore').hidden=true;
-  $('tsTitle').textContent=KNAME[l.k||'t'];tsTab=l.k==='L'||l.k==='S'?'i':'s';tsRender();$('tset').hidden=false}
+  $('tsTitle').textContent=l.p?'이어 그리기 (경로)':KNAME[l.k||'t'];tsTab=l.k==='L'||l.k==='S'?'i':'s';tsRender();$('tset').hidden=false}
 function closeTS(ok){const l=tCur();if(ok&&l&&VPK(l.k)){const D=S[KSTY[l.k]];for(const k in D)if(k in l)D[k]=JSON.parse(JSON.stringify(l[k]))}   // 프로파일 설정은 다음에 그릴 때 기본값
   if(!ok&&l&&tsSnap){const o=JSON.parse(tsSnap);for(const k in l)delete l[k];Object.assign(l,o)}
-  tsSnap=null;$('tset').hidden=true;if(l&&!tVis(l)){tsel=-1;msg('이 시간봉에서는 안 보이게 했어요')}save();tlUI();draw()}
+  tsSnap=null;$('tset').hidden=true;if(l&&!tVis(l)){tsel=-1;sel=-1;msg('이 시간봉에서는 안 보이게 했어요')}if(ok&&l&&l.p)S.pStyle={c:l.c,w:l.w,d:l.d||0};save();tlUI();pathUI();draw()}
 function tsRender(){
   const l=tCur();if(!l)return;const rg=l.k==='r',br=l.k==='b';
-  const K=l.k;const tabs=VPK(K)?[['i','인풋'],['s','모습'],['c','좌표'],['v','가시성']]:br?[['s','스타일'],['v','가시성']]:rg||K==='f'||K==='c'?[['s','스타일'],['c','좌표'],['v','가시성']]:K==='w'?[['s','스타일'],['v','가시성']]:K==='L'||K==='S'?[['i','인풋'],['s','스타일'],['v','가시성']]:[['s','스타일'],['t','텍스트'],['c','좌표'],['v','가시성']];
+  const K=l.k;const tabs=l.p?[['s','스타일'],['v','가시성']]:VPK(K)?[['i','인풋'],['s','모습'],['c','좌표'],['v','가시성']]:br?[['s','스타일'],['v','가시성']]:rg||K==='f'||K==='c'?[['s','스타일'],['c','좌표'],['v','가시성']]:K==='w'?[['s','스타일'],['v','가시성']]:K==='L'||K==='S'?[['i','인풋'],['s','스타일'],['v','가시성']]:[['s','스타일'],['t','텍스트'],['c','좌표'],['v','가시성']];
   if(!tabs.some(t=>t[0]===tsTab))tsTab='s';
   $('tsTabs').innerHTML=tabs.map(([k,n])=>`<button data-t="${k}" class="${k===tsTab?'on':''}">${n}</button>`).join('');
-  const sw=(p,v)=>`<div class="sws" data-c="${p}">`+TCOLS.map(c=>`<button data-v="${c}" class="${c===v?'on':''}" style="background:${c}"></button>`).join('')+'</div>';
+  const sw=(p,v)=>`<div class="sws" data-c="${p}">`+tCols(l).map(c=>`<button data-v="${c}" class="${c===v?'on':''}" style="background:${c}"></button>`).join('')+'</div>';
   const ck=(p,t,v)=>`<label class="tck"><input type="checkbox" data-p="${p}" ${v?'checked':''}>${t}</label>`;
   const sl=(p,o,v,num)=>`<select data-p="${p}" ${num?'data-n="1"':''}>`+o.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')+'</select>';
   const row=(t,h)=>`<div class="tr"><b>${t}</b>${h}</div>`;
-  const wO=TWS.map(w=>[w,w+'px']),dO=[[0,'라인'],[1,'대쉬 라인'],[2,'도트 라인']];
+  const wO=(l.p?PWS:TWS).map(w=>[w,w+'px']),dO=[[0,'라인'],[1,'대쉬 라인'],[2,'도트 라인']];
   let h='';
-  if(tsTab==='s'&&br)h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))
+  if(tsTab==='s'&&l.p)h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1));
+  else if(tsTab==='s'&&br)h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))
     +ck('fb','배경',l.fb)+row('',sw('f',l.f||l.c))+row('투명도',sl('fo',[[10,'10%'],[20,'20%'],[30,'30%'],[40,'40%'],[50,'50%'],[70,'70%']],l.fo??20,1));
   else if(tsTab==='s'&&K==='h')h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))+ck('al','🔔 알림 — 가격이 선을 지나면 (가격 창만)',l.al);
   else if(tsTab==='s'&&K==='v')h=row('선',sw('c',l.c))+row('',sl('w',wO,l.w,1)+sl('d',dO,l.d||0,1))+ck('lb','시간 라벨 (아래 시간축)',l.lb!==false);
@@ -2487,16 +2502,16 @@ $('tset').addEventListener('pointerdown',e=>{if(e.target===$('tset'))closeTS(fal
 $('tbS').onclick=openTS;
 // 더보기 메뉴: 보는차례 · 인터벌 가시성 · 클론 · 카피 · 감추기
 let mOpen={};
-function renderMore(){const p=$('tmore'),ls=tls(),l=ls[tsel];if(!l){p.hidden=true;return}const first=tsel===0,last=tsel===ls.length-1;
-  p.innerHTML=`<button class="mi" data-a="z">${ICO.layers}<span>보는차례</span><em>${mOpen.z?'⌄':'›'}</em></button>`
-    +(mOpen.z?`<div class="msub"><button data-a="zf" ${last?'disabled':''}>맨앞으로</button><button data-a="zb" ${first?'disabled':''}>맨뒤로</button><button data-a="zu" ${last?'disabled':''}>한단계앞으로</button><button data-a="zd" ${first?'disabled':''}>한단계뒤로</button></div>`:'')
+function renderMore(){const p=$('tmore'),ls=tls(),l=tCur();if(!l){p.hidden=true;return}const first=tsel===0,last=tsel===ls.length-1;
+  p.innerHTML=(l.p?'':`<button class="mi" data-a="z">${ICO.layers}<span>보는차례</span><em>${mOpen.z?'⌄':'›'}</em></button>`)
+    +(mOpen.z&&!l.p?`<div class="msub"><button data-a="zf" ${last?'disabled':''}>맨앞으로</button><button data-a="zb" ${first?'disabled':''}>맨뒤로</button><button data-a="zu" ${last?'disabled':''}>한단계앞으로</button><button data-a="zd" ${first?'disabled':''}>한단계뒤로</button></div>`:'')
     +`<button class="mi" data-a="v"><i></i><span>인터벌 가시성</span><em>${mOpen.v?'⌄':'›'}</em></button>`
     +(mOpen.v?'<div class="msub">'+IVS.map(([k,n])=>`<label><input type="checkbox" data-iv="${k}" ${!(l.iv&&l.iv[k]===false)?'checked':''}>${n}</label>`).join('')+'</div>':'')
     +`<hr><button class="mi" data-a="clone">${ICO.clone}<span>클론</span><kbd>Ctrl + Drag</kbd></button><button class="mi" data-a="copy"><i></i><span>카피</span><kbd>Ctrl + C</kbd></button>`
     +`<hr><button class="mi" data-a="hide">${ICO.eyeoff}<span>감추기</span></button>`}
 function zMove(to){const ls=tls(),[l]=ls.splice(tsel,1);const i=to==='zf'?ls.length:to==='zb'?0:to==='zu'?Math.min(ls.length,tsel+1):Math.max(0,tsel-1);ls.splice(i,0,l);tsel=i;{const p=ls[i-1],n=ls[i+1],z=p&&n?(p.z+n.z)/2:p?p.z+1:n?n.z-1:0;if(p&&!(z>p.z)||n&&!(z<n.z))ls.forEach((q,j)=>q.z=j);else l.z=z}save();renderMore();draw()}
 function copyTL(){const l=tCur();if(!l)return;tClip=JSON.parse(JSON.stringify(l));msg('카피했어요 — Ctrl+V로 붙여넣기 (다른 종목에도 돼요)')}
-function pasteTL(){if(!tClip)return;const ls=tls(),bm=BMS[S.bar]||3e5,same=ls.some(x=>x.a.t===tClip.a.t&&x.a.p===tClip.a.p&&x.b.t===tClip.b.t);
+function pasteTL(){if(!tClip)return;if(tClip.p){if(pathOn)return;const q=tClip.p[0],same=paths().some(x=>x.p[0]&&x.p[0].t===q.t&&x.p[0].p===q.p);addPath(tClip,same?3:0,0);msg('붙여넣었어요');return}const ls=tls(),bm=BMS[S.bar]||3e5,same=ls.some(x=>x.a.t===tClip.a.t&&x.a.p===tClip.a.p&&x.b.t===tClip.b.t);
   const n=same?3:0,c=JSON.parse(JSON.stringify(tClip));delete c.id;delete c.at;delete c.z;c.a.t+=n*bm;c.b.t+=n*bm;if(c.pts)c.pts.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;ls.push(c);selTL(ls.length-1);save();msg('붙여넣었어요')}
 $('tbM').onclick=()=>{const p=$('tmore');if(!p.hidden){p.hidden=true;return}$('tpop').hidden=true;mOpen={};renderMore();
   const r=$('tbM').getBoundingClientRect(),f=$('fig').getBoundingClientRect();p.hidden=false;
@@ -2507,9 +2522,9 @@ $('tmore').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
   $('tmore').hidden=true;
   if(a==='clone'){cloneTL(true);msg('클론을 만들었어요 — 끌어서 옮기세요 (Ctrl+끌기로도 돼요)')}
   if(a==='copy')copyTL();
-  if(a==='hide'){l.hide=true;tsel=-1;save();tlUI();draw();msg('감췄어요 — 아래 「👁 숨긴 작도」로 다시 보이게 할 수 있어요')}};
+  if(a==='hide'){l.hide=true;tsel=-1;if(l.p)sel=-1;save();pathUI();tlUI();draw();msg('감췄어요 — 아래 「👁 숨긴 작도」로 다시 보이게 할 수 있어요')}};
 $('tmore').onchange=e=>{const el=e.target,l=tCur();if(!l||!el.dataset.iv)return;l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked};save();
-  if(!tVis(l)){$('tmore').hidden=true;tsel=-1;tlUI();msg('이 시간봉에서는 안 보이게 했어요')}draw()};
+  if(!tVis(l)){$('tmore').hidden=true;tsel=-1;if(l.p)sel=-1;pathUI();tlUI();msg('이 시간봉에서는 안 보이게 했어요')}draw()};
 $('tHid').onclick=()=>{tls().forEach(x=>x.hide=false);paths().forEach(x=>x.hide=false);save();otPaint();tlUI();draw();msg('숨긴 작도를 다시 보이게 했어요')};
 // 툴바 왼쪽 ⋮⋮ 를 끌어서 옮기기 (위치 기억)
 function placeBar(){const bar=$('tbar'),q=S.tbPos;if(!q){bar.style.left='';bar.style.top='';bar.style.transform='';return}
@@ -2535,7 +2550,7 @@ document.addEventListener('keydown',e=>{
     if((k==='a'||k==='h')&&hov&&hov.y>=PT()&&hov.y<=PB()&&hov.x<plotW()){e.preventDefault();addHLine(rt(yToP(hov.y)),k==='a',xToIdx(hov.x));return}}
   if(e.key==='Escape'&&(!$('pxm').hidden||!$('goD').hidden)){$('pxm').hidden=true;$('goD').hidden=true;return}
   if(rpKey(e,typing))return;
-  if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='c'&&tsel>=0){copyTL();return}
+  if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='c'&&tCur()){copyTL();return}
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='v'&&tClip){e.preventDefault();pasteTL();return}
   if(e.key==='Escape'&&!$('tmore').hidden){$('tmore').hidden=true;return}
   if(e.key==='Escape'&&MS.size){msClear();return}
@@ -2644,10 +2659,12 @@ cv.addEventListener('pointerdown',e=>{
   }
   {const h=hitPath(e.offsetX,e.offsetY);
    if(h){
-     const pa=paths()[h.k];
-     g=(sel===h.k&&h.j>=0)?{type:'pdrag',k:h.k,j:h.j,x0:e.offsetX,y0:e.offsetY,moved:false}
+     let pa=paths()[h.k];const was=sel===h.k;
+     if(!was){sel=h.k;tsel=-1;lnSel=null;if(MS.size&&!MS.has(pa)){MS.clear();msUI()}tlUI();msg(pa.lock?'잠근 선이에요 — 위 설정 줄의 자물쇠로 풀 수 있어요':'이어 그리기 선택 — 끌면 통째로 이동, 점을 끌면 모양 수정, 끝점을 누르면 이어 그리기');pathUI();markStyle()}
+     if(pa.lock){g=mkPan(e,{view:1});draw();return}
+     if(e.ctrlKey&&(h.j<0||!was)){cloneTL(false);h.k=sel;pa=paths()[sel];msg('클론 — 끌어서 옮기세요')}   // Ctrl+끌기 = 클론 (추세선과 같음)
+     g=(was&&h.j>=0)?{type:'pdrag',k:h.k,j:h.j,x0:e.offsetX,y0:e.offsetY,moved:false}
        :{type:'pmove',k:h.k,x0:e.offsetX,y0:e.offsetY,orig:pa.p.map(q=>({...q})),rng:hi-lo,moved:false};
-     if(sel!==h.k){sel=h.k;tsel=-1;tlUI();msg('경로 선택 — 끌면 통째로 이동, 점을 끌면 모양 수정, 끝점을 누르면 이어 그리기');pathUI();markStyle()}
      draw();return}
    if(sel>=0){sel=-1;msg('');pathUI();draw()}}
   if(!calcOpen){g=mkPan(e,{view:1});draw();return}
@@ -2753,6 +2770,7 @@ function up(e){
   if(g.type==='pmove'||g.type==='pdrag'){
     const a=paths()[g.k];
     if(g.type==='pdrag'&&!g.moved&&a&&g.j===a.p.length-1){g=null;setPath(true);return}   // 선택된 경로의 끝점을 누르면 이어 그리기
+    if(!g.moved&&!isMouse(e)&&e.type!=='pointercancel'){const n=Date.now(),tp=window._tTap,k='p'+g.k;if(tp&&tp.k===k&&n-tp.at<400){window._tTap=null;g=null;openTS();return}window._tTap={k,at:n}}   // 폰: 두 번 톡 = 설정 창 (추세선과 같음)
     g=null;save();draw();return;
   }
   if(!g.moved&&g.type==='pan'&&!armed&&!isMouse(e)&&e.offsetX<plotW()&&e.offsetY<H-BOT){xh={x:g.x0,y:g.y0};g=null;draw();return}   // 폰: 차트를 톡 = 십자선 켜기
@@ -2786,7 +2804,7 @@ cv.addEventListener('pointerleave',e=>{if(isMouse(e)){splitCross(null)}if(isMous
 cv.addEventListener('dblclick',e=>{  if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){autoY=true;draw();return}
   if(e.offsetX>plotW()){const pk=axPane(e.offsetY);if(pk){PSC[pk]=1;POF[pk]=0;draw();return}}   // 지표 칸 축 더블클릭 = 자동(배율·위치)
   if(!tlOn&&!pathOn&&!rpPick){const k=patHit(e.offsetX,e.offsetY);if(k){lbHome(k);return}}   // 옮긴 이름표 더블클릭 = 제자리로
-  if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
+  if(!tlOn&&!pathOn&&e.offsetX<plotW()&&e.offsetY<H-BOT){const h=tlHit(e.offsetX,e.offsetY,7);if(h){if(tsel!==h.k)selTL(h.k);openTS()}else if(sel>=0&&Date.now()-pathEnd>600){const q=hitPath(e.offsetX,e.offsetY);if(q&&q.k===sel)openTS()}}});   // 작도 더블클릭 = 설정 창   // 가격 축 더블클릭 = 자동 맞춤
 cv.addEventListener('wheel',e=>{e.preventDefault();stopKin();
   if(e.offsetX>plotW()&&e.offsetY>=PT()&&e.offsetY<=PB()){const f=e.deltaY<0?0.9:1.1,mid=(lo+hi)/2,half=(hi-lo)/2*f;autoY=false;mLo=mid-half;mHi=mid+half}
   else if(e.offsetX>plotW()&&axPane(e.offsetY)){const pk=axPane(e.offsetY);PSC[pk]=Math.min(20,Math.max(.1,PSC[pk]*(e.deltaY<0?0.9:1.1)))}   // (12/17) 지표 칸 축 위 휠 = 그 칸 세로 배율
@@ -3023,7 +3041,7 @@ async function pick(id,keep){
   try{await loadSpec()}catch(e){S.inst=prev;$('pMsg').textContent=e.soft?`${short(id)} 정보를 못 받았어요 (${e.message}) — 잠시 뒤 다시 누르세요`:`${short(id)} 무기한 선물을 OKX에서 찾지 못했어요`;return}
   S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);save();
   if(prev!==id&&!RP){C=[];cOk='';newBars()}   // (12/24) 종목이 바뀌면 앞 종목 봉을 바로 비움 — 새 봉이 오기 전 1초 타이머가 새 종목 이름 + 앞 종목 봉으로 계산하던 것
-  entry=stop=null;active='en';off=-3;tsel=-1;tlOn=false;tA=null;tlUI();autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
+  entry=stop=null;active='en';off=-3;tsel=-1;sel=-1;tlOn=false;tA=null;tlUI();pathUI();autoY=true;$('pIn').value='';$('pMsg').textContent='';$('picker').classList.remove('open');
   if(!qcQuiet&&S.split&&S.split.sym!==false)hubSend({t:'sym',inst:id});   // (12/22) 봉을 다 받기 전에 먼저 알림 — 나머지 칸이 같이 바뀜
   await start();
 }
@@ -3299,22 +3317,22 @@ function tlPts(l){   // 화면 좌표 점들 (네모 고르기용) — 지표 �
 function msBox(b){const L=Math.min(b.x0,b.x1),R=Math.max(b.x0,b.x1),T=Math.min(b.y0,b.y1),B=Math.max(b.y0,b.y1);
   if(R-L<4&&B-T<4){if(!b.add)msClear();draw();return}
   const inR=([x,y])=>(isNaN(y)||y>=T&&y<=B)&&(isNaN(x)||x>=L&&x<=R);if(!b.add)MS.clear();
-  tls().forEach(l=>{if(tVis(l)&&tlPts(l).some(inR))MS.add(l)});paths().forEach(pa=>{if(!pa.hide&&pa.p.length&&pa.p.map(ptXY).some(inR))MS.add(pa)});
+  tls().forEach(l=>{if(tVis(l)&&tlPts(l).some(inR))MS.add(l)});paths().forEach(pa=>{if(tVis(pa)&&pa.p.length&&pa.p.map(ptXY).some(inR))MS.add(pa)});
   if(tsel>=0){const t=tls()[tsel];tsel=-1;if(t&&b.add)MS.add(t);tlUI()}if(sel>=0){sel=-1;pathUI()}
   msPrune();msUI();draw();otPaint();if(MS.size)msg(`작도 ${MS.size}개를 골랐어요 — 위쪽 줄에서 숨기기·잠금·지우기 (Delete = 지우기, Esc = 해제)`);else msg('네모 안에 작도가 없어요')}
 function msDraw(){let gg=null;try{gg=g}catch(e){}
   if(gg&&gg.type==='sbox'){const q=gg,L=Math.min(q.x0,q.x1),T=Math.min(q.y0,q.y1);ctx.save();ctx.setLineDash([]);ctx.fillStyle='#2962ff22';ctx.strokeStyle='#2962ff';ctx.lineWidth=1;ctx.fillRect(L,T,Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0));ctx.strokeRect(L+.5,T+.5,Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0));ctx.restore()}
   if(!MS.size||HIDE.d)return;ctx.save();ctx.beginPath();ctx.rect(0,0,plotW()-2,H-BOT);ctx.clip();
-  for(const pa of paths())if(MS.has(pa)&&!pa.hide)for(const[x,y]of pa.p.map(ptXY))ring(x,y,4);
+  for(const pa of paths())if(MS.has(pa)&&tVis(pa))for(const[x,y]of pa.p.map(ptXY))ring(x,y,4);
   for(const l of tls())if(MS.has(l)&&(l.k==='b'||l.k==='h')&&tVis(l)){for(const[x,y]of tlPts(l).filter((_,i)=>l.k==='h'||i%Math.max(1,Math.floor((l.pts||[]).length/6))===0))ring(isNaN(x)?plotW()-40:x,y,4)}
   ctx.restore()}
 function msUI(){let b=$('msb');if(!b){b=document.createElement('div');b.id='msb';b.hidden=true;$('fig').appendChild(b);
     b.addEventListener('pointerdown',e=>e.stopPropagation());
     b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;e.stopPropagation();const a=t.dataset.a;if(a==='h')msHide();else if(a==='l')msLock();else if(a==='x')msDel();else msClear()})}
-  msPrune();if(!MS.size){b.hidden=true;return}const ts=[...MS].filter(o=>!o.p),lk=ts.length&&ts.every(o=>o.lock);
+  msPrune();if(!MS.size){b.hidden=true;return}const ts=[...MS],lk=ts.length&&ts.every(o=>o.lock);
   b.innerHTML=`<b>작도 ${MS.size}개</b><button data-a="h">${DI.eye}숨기기</button>${ts.length?`<button data-a="l">${lk?ICO.unlock+'잠금 풀기':ICO.lock+'잠금'}</button>`:''}<button data-a="x" class="del">${DI.del}지우기</button><button data-a="c" title="고르기 해제 (Esc)">✕</button>`;b.hidden=false}
 function msHide(){const n=MS.size;for(const o of MS)o.hide=true;MS.clear();save();tlUI();msUI();draw();otPaint();msg(`작도 ${n}개를 숨겼어요 — 도구 줄의 눈(숫자) 단추나 작도 목록에서 다시 보이게`)}
-function msLock(){const ts=[...MS].filter(o=>!o.p),v=!ts.every(o=>o.lock);ts.forEach(o=>o.lock=v);save();tlUI();msUI();draw();otPaint();msg(v?`작도 ${ts.length}개를 잠갔어요 (실수로 안 움직임)`:'잠금을 풀었어요')}
+function msLock(){const ts=[...MS],v=!ts.every(o=>o.lock);ts.forEach(o=>o.lock=v);save();tlUI();msUI();draw();otPaint();msg(v?`작도 ${ts.length}개를 잠갔어요 (실수로 안 움직임)`:'잠금을 풀었어요')}
 function msDel(){const n=MS.size;if(!n)return;if(n>1&&!confirm(`작도 ${n}개를 지울까요?\n지우면 되돌릴 수 없어요 (다른 기기에서도 지워짐)`))return;
   const a=tls(),ps=paths();for(let i=a.length-1;i>=0;i--)if(MS.has(a[i]))a.splice(i,1);for(let i=ps.length-1;i>=0;i--)if(MS.has(ps[i]))ps.splice(i,1);
   MS.clear();tsel=-1;sel=-1;save();tlUI();pathUI();msUI();draw();otPaint();msg(`작도 ${n}개를 지웠어요`)}
@@ -3334,9 +3352,9 @@ function otPaint(){const b=$('otb');if(!b||b.hidden)return;msPrune();const esc=t
   h+=`<div class="os"><b>작도 ${rows.length}개</b>${nh?`<span class="dim"> · 숨김 ${nh}</span>`:''}<span class="sp"></span>${rows.length?`<button data-a="showall">모두 보이기</button><button data-a="hideall">모두 숨기기</button>`:''}</div>`;
   if(!rows.length)h+='<div class="dim" style="padding:6px 2px 10px">이 종목에 그은 작도가 없어요</div>';
   else h+='<div class="dim" style="padding:0 2px 4px">이름을 누르면 차트에서 고름 · 네모 칸으로 여러 개 고르기 (PC는 차트에서 Ctrl+끌기)</div>';
-  for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=!o.p&&o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
+  for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
     h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임':''}</small></span>`+
-      `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button>${o.p?'':`<button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button>`}<button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
+      `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button><button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button><button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
   const hx=g=>(g==='b'?HIDE.b:HIDE.i)?`<span class="er"> · 눈 단추로 ${[...HX].some(k=>!!BRK[k]===(g==='b'))?'숨김 중 · 고른 것만 보임':'전부 숨김 중'}</span>`:'';
   const ind=(k,nm)=>{const hid=!vis1(k),iv=ivOff(k);return`<div class="or${hid?' hid':''}"><span class="on" data-a="none">${esc(nm)}${iv?'<small>이 시간봉에선 안 보임 (인터벌 가시성)</small>':''}${!hid&&lbHas(k)&&hidL(k)?'<small style="color:#f5a623">이름표 숨김</small>':''}</span><button data-a="ieye" data-ik="${k}" title="${hid?'보이기':'숨기기'} · 오른쪽 클릭 = 이름표만">${hid?eyeOff:DI.eye}</button></div>`};
   const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),lo=legOrd(),ve=lo.filter(k=>k==='vwap'||k==='ema'),ax=Object.keys(INAME).filter(k=>S[IFLAG[k]]!=='0').map(k=>k==='vwap'||k==='ema'?ve.shift():k);br.sort((a,b)=>lo.indexOf(a[0])-lo.indexOf(b[0]));   // 범례와 같은 순서
