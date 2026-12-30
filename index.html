@@ -1928,6 +1928,9 @@ function rcDraw(l,x1,y1,x2,y2,act){
   if(l.tx){const fs=l.ts||14,tv=l.tv||'t',th=l.th||'r';ctx.font=`${l.ti?'italic ':''}${l.tb?'bold ':''}${fs}px system-ui`;ctx.fillStyle=l.txc||l.c;
     ctx.textAlign=th==='l'?'left':th==='c'?'center':'right';const tx=th==='l'?L+4:th==='c'?(L+R)/2:R-4,lines=String(l.tx).split('\n'),n=lines.length;
     ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,tx,tv==='t'?T-6-(n-1-i)*fs*1.2-fs/2:tv==='b'?B+6+i*fs*1.2+fs/2:my+(i-(n-1)/2)*fs*1.2));ctx.textAlign='left'}
+  // (12/30 21:42 형: "박스 작도에 AR 박스로 표시할 수 있게 버튼을 — 박스 왼쪽 아래에 AR 글자가 나오게. 그럼 너도 잘 알아볼 수 있고") 아래 선 바로 밑, 왼쪽 끝. 문자가 이미 그 자리에 있거나 창 밑으로 나가면 선 바로 위로
+  if(l.ar&&R>0&&L<pw){ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';const up=(l.tx&&l.tv==='b'&&l.th==='l')||B+18>PB(),x=Math.max(L,0)+5,y=up?B-11:B+11,w=ctx.measureText('AR').width;
+    ctx.globalAlpha=.7;ctx.fillStyle='#0b0d11';ctx.fillRect(x-3,y-8,w+6,16);ctx.globalAlpha=1;ctx.fillStyle=l.c;ctx.fillText('AR',x,y+.5);ctx.restore()}
   if(act)for(const[hx,hy]of hds(l))ring(hx,hy,4.5);
 }
 /* ---------- (12/21) 거래량 프로파일 작도 두 가지 — 트레이딩뷰와 같은 모양 (형 12/21 08:35 트레이딩뷰 영상 두 개) ----------
@@ -2332,6 +2335,7 @@ function barUI(){
   placeBar();
   const rg=l.k==='r',br=l.k==='b'||l.k==='x',ps=l.k==='L'||l.k==='S';$('tbF').hidden=!(rg||br);$('tbT').hidden=!rg;$('tbD').hidden=rg||ps||l.k==='f'||l.k==='c'||l.k==='w';$('tbC').title=rg||br?'선 색':'색';
   $('tbA').hidden=l.k!=='h';$('tbA').classList.toggle('on',!!l.al);
+  $('tbR').hidden=l.k!=='x'||isPn(l);$('tbR').classList.toggle('on',!!l.ar);$('tbR').title=l.ar?'AR 표시 지우기':'AR박스로 표시 (왼쪽 아래에 AR)';
   {const vk=VPK(l.k);$('tbC').hidden=$('tbW').hidden=vk;if(vk)$('tbD').hidden=true}   // 프로파일: 색·굵기는 설정 창에서 (트레이딩뷰 도구 줄과 같음)
   if(br)$('tbF').style.setProperty('--tc',l.fb?l.f:'transparent');
   if(rg){$('tbF').style.setProperty('--tc',l.f);$('tbT').style.setProperty('--tc',l.tc)}
@@ -2369,7 +2373,7 @@ const ICO={
   eyeoff:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 9s2.6-4.5 7-4.5S16 9 16 9s-2.6 4.5-7 4.5S2 9 2 9z"/><circle cx="9" cy="9" r="2"/><path d="M3 15L15 3"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>'
 };
-$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${DI.bell}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
+$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><button id="tbR" title="AR박스로 표시 (왼쪽 아래에 AR)" hidden style="font-weight:700;font-size:13px;letter-spacing:.2px">AR</button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${DI.bell}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
 function tStyle(k,v){const l=tCur();if(!l)return;l[k]=v;if(l.p){S.pStyle[k]=v;save();pathUI();draw();otPaint();return}const fb=(l.k==='b'||l.k==='x')&&k==='f';if(fb)l.fb=true;const D=S[KSTY[l.k]||'tStyle'];D[k]=v;if(fb)D.fb=true;save();tlUI();draw()}
 const tCols=l=>l.p?[...new Set([...TCOLS,...PCOLS])]:TCOLS;
 function tPop(kind){
@@ -2389,6 +2393,7 @@ $('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=(
 function addPath(o,n,at){const c=JSON.parse(JSON.stringify(o)),bm=BMS[S.bar]||3e5;delete c.id;delete c.at;delete c.z;c.p.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;c.done=true;paths().splice(at,0,c);tsel=-1;sel=at;save();tlUI();pathUI();draw()}
 function cloneTL(shift){if(tsel<0&&sel>=0&&paths()[sel]){addPath(paths()[sel],shift?3:0,sel);return}const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
 $('tbL').onclick=()=>{const l=tCur();if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
+$('tbR').onclick=()=>{const l=tCur();if(!l||l.k!=='x')return;if(l.ar)delete l.ar;else l.ar=true;save();tlUI();draw();otPaint();msg(l.ar?'AR박스로 표시했어요 — 한 번 더 누르면 지워져요':'AR 표시를 지웠어요')};
 $('tbX').onclick=()=>{const ls=tls();if(tsel<0){if(sel>=0&&!pathOn)$('pDel').onclick();return}const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
   if(l.al&&(l.pn||'p')!=='p'){msg('알림은 가격 창 수평선만 돼요');l.al=false;save();tlUI();return}
@@ -3342,7 +3347,7 @@ const OTB={on:false};
 function otOpen(v){let b=$('otb');if(!b){b=document.createElement('div');b.id='otb';b.hidden=true;document.body.appendChild(b);
     b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',otClick);b.addEventListener('contextmenu',e=>{const t=e.target.closest('[data-a="ieye"]');if(!t)return;e.preventDefault();e.stopPropagation();lbTog(t.dataset.ik)})}
   OTB.on=v===undefined?!OTB.on:v;b.hidden=!OTB.on;$('otOn').classList.toggle('on',OTB.on);if(OTB.on)otPaint()}
-function otName(l){if(l.p)return['경로',`${l.p.length}점`];const n=KNAME[l.k||'t']||'작도',P=isPn(l)?' · '+(INAME[P2I[l.pn]]||l.pn)+' 창':'';
+function otName(l){if(l.p)return['경로',`${l.p.length}점`];const n=l.k==='x'&&l.ar?'AR박스':KNAME[l.k||'t']||'작도',P=isPn(l)?' · '+(INAME[P2I[l.pn]]||l.pn)+' 창':'';
   if(l.k==='b')return[n,'브러시'+P];if(l.k==='h')return[n,fx(l.a.p)+P];if(l.k==='v')return[n,new Date(l.a.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})];if(l.k==='L'||l.k==='S')return[n,'진입 '+fx(l.a.p)];if(l.k==='w'||l.k==='av')return[n,new Date(l.a.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'부터'];
   if(isPn(l))return[n,P.slice(3)];return[n,l.a&&l.b?fx(Math.min(l.a.p,l.b.p))+' ~ '+fx(Math.max(l.a.p,l.b.p)):'']}
 const OTBR=[['bAl',()=>S.alA.on==='1'],['bRng',()=>S.rng.on==='1'],['bPat',()=>S.pat.on==='1'],['bGap',()=>S.gap.on==='1'],['bSs',()=>S.ss.on==='1'],['bCnt',()=>S.cnt.side!=='off']];
