@@ -431,7 +431,9 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
 .gkv{margin-top:8px;padding:8px 10px;border-radius:9px;font-weight:700;line-height:1.45;background:#4a3a0a;color:#ffe08a}.gkv.no{background:#4a1418;color:#ffb4ae}.gkv.ok{background:#10402b;color:#a6f0c8}.gkv small{display:block;font-weight:400;font-size:12px;margin-top:3px}.gk .go{width:100%;margin-top:7px;height:38px;font-weight:700}.gk .go[aria-disabled=true]{color:var(--dim)}
 @media (pointer:coarse){.gk button{height:40px;font-size:13.5px}.gkh .sg button{height:34px}}
 #gkIn{width:100%;height:36px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#11141a;color:var(--ink);font:inherit;font-size:13px;padding:0 9px}
-#gkF{position:fixed;inset:0;z-index:9990;pointer-events:none;border:7px solid #f5b301;box-shadow:inset 0 0 26px #f5b301aa;opacity:.4;animation:gkp .8s ease-in-out 12}#gkF[hidden]{display:none}#gkF.no{border-color:#ff5252;box-shadow:inset 0 0 26px #ff5252aa}#gkF.ok{border-color:#22b573;box-shadow:inset 0 0 26px #22b573aa;opacity:0;animation:gkp .7s ease-in-out 2}@keyframes gkp{0%,100%{opacity:.15}50%{opacity:1}}@media (prefers-reduced-motion:reduce){#gkF{animation:none}#gkF.ok{opacity:0}}
+#gkN{position:fixed;z-index:88;box-sizing:border-box;padding:10px 12px 12px;border:2px solid #ffd54f;border-radius:12px;background:#14171ef2;color:#e9ecf1;box-shadow:0 10px 30px #000b;font-size:13.5px;line-height:1.35}#gkN[hidden]{display:none}#gkN .t{display:block;font-size:15px;color:#ffe08a;margin-bottom:5px}
+#gkN>div{display:grid;grid-template-columns:20px 82px 1fr;gap:4px;align-items:baseline;padding:3px 0}#gkN i{font-style:normal;color:#7d8290;font-size:12px}#gkN span{color:#aeb4c0;font-size:12.5px}#gkN em{display:block;font-style:normal;font-weight:700;color:#7ee0b0}#gkN em.w{color:#ffb74d}
+#gkN button{width:100%;height:42px;margin-top:8px;border:0;border-radius:9px;background:#ffd54f;color:#1a1a1a;font:inherit;font-weight:800;font-size:16px;cursor:pointer}@media (max-width:900px){#gkN{font-size:13px;padding:8px 10px 10px}#gkN>div{padding:2px 0}}
 .sendr .lk{opacity:.5}
 .tmp{margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px}.tmp[hidden]{display:none}.tmh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.tmh span{color:var(--dim);font-size:11.5px}
 .tmr{display:flex;gap:6px;align-items:flex-start;margin-top:5px}.tmr>span{flex:0 0 52px;color:var(--dim);line-height:28px}.tmc{display:flex;flex-wrap:wrap;gap:4px;flex:1 0 100%}.tmc:empty{display:none}.tmr>div{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
@@ -506,7 +508,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
     <button id="clear">지우기</button>
   </div>
   <div class="foot sendr">
-    <select id="tpSel" title="주문창에 같이 채울 익절가"><option value="t1">익절 1:1</option><option value="t15">익절 1.5:1</option><option value="t2">익절 2:1</option><option value="">익절 없음</option></select>
+    <select id="tpSel" title="주문창에 같이 채울 익절가"><option value="t1">익절 1:1</option><option value="t15">익절 1.5:1</option><option value="t2">익절 2:1</option><option value="tc" id="tpC" hidden disabled>익절 Claude 값</option><option value="">익절 없음</option></select>
     <button id="sendOkx" title="OKX 트리거 주문창에 진입·손절·익절·수량을 채움 (PC 크롬 + 확장 프로그램). 주문 버튼은 직접 누름">OKX에 채우기 ↗</button>
     <button id="sendProp" title="열어 둔 프랍(Breakout) 터미널 탭마다 진입·손절·익절·수량을 채움 — 수량은 계좌별 손절 금액으로. 주문 버튼은 직접 누름">프랍에 채우기 ↗</button><button id="propSetBtn" class="pset" title="프랍 계좌별 손절 금액">⚙</button>
   </div>
@@ -2830,7 +2832,7 @@ function calc(){
   const qty=ct*spec.ctVal;
   const tp=m=>rt(long?entry+dist*m:entry-dist*m);
   const t1=tp(1),feeSl=qty*(entry*rEn+stop*rSl),feeTp=qty*(entry*rEn+t1*rTp);
-  return{long,dist,ct,qty,real:ct*perCt,notional:qty*entry,t1,t15:tp(1.5),t2:tp(2),feeSl,feeTp,net1:qty*dist-feeTp};
+  return{long,dist,ct,qty,real:ct*perCt,notional:qty*entry,t1,t15:tp(1.5),t2:tp(2),tc:PANE?null:gkTc(),feeSl,feeTp,net1:qty*dist-feeTp};
 }
 function paint(){
   $('rowE').classList.toggle('act',armed==='en');$('rowS').classList.toggle('act',armed==='sl');$('aE').classList.toggle('on',armed==='en');$('aS').classList.toggle('on',armed==='sl');
@@ -2901,8 +2903,8 @@ document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();setTp
 /* (12/15) 주문창 채우기: 계산기 값을 OKX 트리거 주문창에 채움 — PC 크롬 확장 프로그램 '플래그 레이더 주문 채우기'가 OKX 탭을 찾아(없으면 열어) 채움. 주문 버튼은 형이 직접
    확장 프로그램이 없으면(폰 등) 지금처럼 OKX 화면만 엶 */
 /* (12/29 형 "그래") 끌고 가는 셋업(1·2·3·7·9번)을 고르면 그 계획만 익절 「없음」(q.tp='') — 전에는 1.5:1로 채워져 절반 자리(2배) 전에 전량이 팔렸음. 평소 고른 값 S.tpSel은 그대로 */
-function tpNow(){if(!PANE&&entry!=null&&stop!=null){const T=tmT(),q=T&&T.e===entry&&T.s0===stop?T:T?null:tmPl();if(q&&q.tp!=null)return q.tp}return S.tpSel||''}
-function tpPaint(){const k=tpNow();if($('tpSel').value!==k)$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
+function tpNow(){if(!PANE&&entry!=null&&stop!=null){const T=tmT(),q=T&&T.e===entry&&T.s0===stop?T:T?null:tmPl();if(q&&q.tp!=null)return q.tp==='tc'&&gkTc()==null?'':q.tp}return S.tpSel||''}
+function tpPaint(){const k=tpNow();if(!PANE){const o=$('tpC'),v=gkTc();if(o){o.hidden=o.disabled=v==null;o.textContent=v==null?'익절 Claude 값':'익절 '+fx(v)}}if($('tpSel').value!==k)$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
 function setTp(k){const q=!PANE&&!tmT()&&entry!=null&&stop!=null?tmPl():null;if(q&&q.tp!=null){q.tp=k;S.tmPl={...(S.tmPl||{}),[S.inst]:q};tmPS=''}else S.tpSel=k;save();tpPaint();if(q)tmPaint()}
 if(S.tpSel==null)S.tpSel='t1';tpPaint();$('tpSel').onchange=()=>setTp($('tpSel').value);
 function sendOkx(){
@@ -4317,136 +4319,54 @@ function tmPaint(){if(PANE)return;tpPaint();const el=$('tmP');if(!el||!calcOpen)
     h='<div class="tmh"><b>거래 관리 선</b><span>5분봉이 마감할 때만 움직여요</span></div>'+h}
   if((S.tmLog||[]).length)h+=`<button class="tmrb" data-rec="1">나란히 기록 ${S.tmLog.length}건 ▸</button>`;
   const a=document.activeElement;if(h===tmPS||a&&a.tagName==='INPUT'&&el.contains(a))return;tmPS=h;el.innerHTML=h;el.hidden=!h}
-/* ---------- (12/29 형) 진입 전 확인 — 「OKX에 채우기」·「프랍에 채우기」 앞의 관문 ----------
-   형: "국면 판단이 통째로 빠졌다. 진입선·손절선 잡을 때 번쩍이면서 국면 → Always In → 구조물을 묻고, 너랑 상의했는지도. 급해서면 진짜 급한 건지 포모인지도 언급. 켜고 끌 수 있게"
-   국면·Always In은 형이 고르고 레이더는 잰 숫자로 맞춰만 봄 — 국면을 기계가 정하게 해 보니 12/29 롱을 '좁은 상승'으로 읽어 통과시켰음(entry-gate-plan-1229.md)
-   자리: 형이 그은 평행 채널·사각형 → 없으면 레이더 추세선 ~ 최근 12시간 고점(저점), 거래범위는 레이더 상자. 전부 5분 마감봉
-   반대쪽 패턴은 보여 주기만 함 — 최근 3주 5분봉에서 천장 쪽 패턴이 56%의 시간에 떠 있어(좁은 상승에서는 76%) 잠그는 기준으로는 못 씀
-   (12/29 12:51 형: "끄고 이런 거 하지 말고, Claude와 이미 상의했으면 넘어가게") 켜고 끄기 없음. 지나가는 길은 둘: 카드에 답하기 / Claude 답의 마지막 줄 「[상의] …」 붙여넣기(gkCode) — 진입·손절·국면까지 그대로 채움. 30분, 값이 바뀌면 무효
-   S.gkA[종목] 고른 답(국면·Always In은 30분), S.gkL 채운 기록(최근 300). 판정(tmRun)·지표 계산은 안 건드림 */
-var GKH={tu:['좁은 상승·돌파',1],wu:['넓은 상승',1],rg:['거래범위',0],wd:['넓은 하락',-1],td:['좁은 하락·돌파',-1],un:['모르겠음',0]},GKS={ch:'채널선',fl:'SR 플립',rg:'범위 끝',tl:'추세선',em:'20 EMA',no:'없음'},
-  GKD={tu:'롱만. 되돌림마다, 끌고 가기 · 숏 금지',wu:'롱은 아래 1/3에서 끌고 가기 · 숏은 위 1/3에서 스캘핑만',rg:'롱은 아래 1/3, 숏은 위 1/3. 목표는 반대쪽 끝에서 전량',wd:'숏은 위 1/3에서 끌고 가기 · 롱은 아래 1/3에서 스캘핑만',td:'숏만. 되돌림마다, 끌고 가기 · 롱 금지',un:'들어가지 않고 관찰'},
-  GKT={sw:'끌고 가기',sc:'스캘핑만 (손절 거리 1배에서 전량)',tg:'범위 반대쪽 끝에서 전량'},gkMC={k:''},gkPS='',gkFS='',gkEd=0,gkPA=null,GKQT=6e5,GKQN=['자리','신호봉','목표'];
-if(!PANE){delete S.gk;S.gkA=S.gkA||{};S.gkL=S.gkL||[]}
+/* ---------- (12/31 08:44 형) 들어가기 전 안내문 ----------
+   형: "진입가 손절가 찍으면 그 순간부터는 시간이 없어. 체크하는 게 아니라 딱 보고 내가 이걸 생각을 안 했네 하고 스스로 멈출 수 있게. 한 번만 안내문식으로 딱 뜨고 내가 오케이 하면 그냥 없어지게"
+   전에 있던 국면·Always In·구조물 고르기, 자리·신호봉·목표 세 칸, 채우기 잠금은 모두 없앰. 「채우기」는 안 잠김 — 안내문이 떠 있을 때 눌러도 그대로 보내고 안내문만 닫힘
+   한 계획에 한 번: 진입·손절이 둘 다 생긴 순간 / 방향을 뒤집었을 때 / OK 뒤 30분이 지나 진입을 옮겼을 때. Claude 값을 붙여 넣었으면(상의한 것) 안 뜸
+   패턴·신호봉 두 줄은 옆에 레이더가 잰 값을 같이 보여 줌(보여 주기만). 순서는 Claude가 답하는 틀(claude/0-chart-talk.md)과 같음 — 한쪽을 고치면 같이 고칠 것 */
+var GKN=[['큰 시간대','4시간 · 1시간 · 15분은 어디쯤'],['시장 사이클','돌파 · 채널 · 거래범위'],['지지·저항','구조물 · 앞 고점과 저점 · EMA'],['패턴','깃발 · 웻지 · 이중 천장과 바닥'],['신호봉','마감했나 · 봉 끝에서 마감했나'],['H1 · H2','몇 번째 신호 · 얼마나 되돌렸나']],gkK=null,gkUp=0,gkAt=null,gkTm=0,gkErr='',gkPS='',gkF=null;
+if(!PANE){delete S.gk;delete S.gkA;if(S.scpA){S.scpA=0;S.scp=''}}
 function gkOn(){return!PANE&&!RP&&!(S.tm&&S.tm[S.inst])&&calcOpen&&(entry!=null||stop!=null||armed==='en'||armed==='sl')}
-const gkG=()=>entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):0;
-function gkA(){const a=(S.gkA||{})[S.inst]||{},g=gkG();let q={...a};if(q.t&&Date.now()-q.t>18e5){if(!q.qk)return{};q={g:q.g,qk:q.qk}}if(q.qk&&Date.now()-(q.qk.t||q.qk.s)>GKQT)delete q.qk;if(g&&q.g&&q.g!==g){for(const k of['st','con','why','bt','ov','cx','cs','qk'])delete q[k];q.g=g;S.gkA={...S.gkA,[S.inst]:{...q}}}return q}   // 방향을 뒤집으면 구조물·상의는 다시 고름
-function gkSet(k,v){const q=gkA(),g=gkG();if(g)q.g=g;
-  if(k==='st'){const z=q.st||[];q.st=v==='no'?['no']:z.includes(v)?z.filter(x=>x!==v):[...z.filter(x=>x!=='no'),v];if(!q.st.length)delete q.st}
-  else if(k==='con'){q.con=v;delete q.why}else q[k]=v;
-  if(k==='ph'||k==='ai')q.t=Date.now();if(k!=='ov')delete q.ov;delete q.cx;delete q.cs;delete q.qk;S.gkA={...(S.gkA||{}),[S.inst]:q};save();paint()}
-/* (12/30 12:17 형) "충분히 대화했는데 빨리 내 순간 판단해야겠다 — 몇 단계로 나눠서 탁탁탁 몇 개 누르면 그냥 풀려야 된다. 계속 분석만 하고 있을 수는 없다"
-   빠른 길: 「상의 충분히 함 · 내가 판단」 → 자리 · 신호봉 · 목표 세 칸. 칸마다 「맞음」이나 「아니어도 감」 하나만 누르면 끝, 무엇을 골라도 열림(봉 마감도 안 기다림)
-   레이더가 잰 값은 칸 옆에 보여 주기만. 10분 동안 열려 있고 그동안 진입·손절을 다듬어도 됨. 방향을 뒤집거나 「들어감」을 누르면 끝. 고른 답은 기록에 남음 */
-function gkQk(i,v){const q=gkA(),g=gkG();if(!g){msg('진입과 손절을 먼저 찍으세요');return}q.g=g;const z=i>=0&&q.qk&&!q.qk.t?{...q.qk,a:[...q.qk.a]}:{s:Date.now(),a:[null,null,null]};if(i>=0)z.a[i]=v;if(z.a.every(x=>x!=null))z.t=Date.now();delete q.ov;delete q.cx;delete q.cs;q.qk=z;S.gkA={...(S.gkA||{}),[S.inst]:q};gkPA=null;gkEd=0;gkPS='';save();paint();if(z.t)msg('열렸어요. 수량을 보고 「채우기」를 누르세요')}
-// 세 칸 옆에 보여 줄 값: [글, 맞는 쪽인가(1·0·null=모름)]
-function gkQm(o){const{g,m}=o,b=m&&m.sb,A=tmA();let r=[['5분봉을 받는 중',null],['5분봉을 받는 중',null],['벽을 못 찾음',null]];if(b&&m.box){const x0=m.box.wa??m.box.a,x1=m.box.wb??m.box.b,p=(b.px-x0)/(x1-x0)*100;r[0]=[`신호봉이 ${m.box.wa!=null?'거래범위':m.box.nm} ${tmF(x0)}~${tmF(x1)}의 ${Math.round(p)}%에서 출발`,(g>0?p<=100/3:p>=200/3)?1:0];r[1]=[`${tmHM(b.t)} 5분봉 ${b.col===(g>0)?'양봉':'음봉'}, 종가가 ${g>0?'아래':'위'}에서 ${Math.round(b.q*100)}%`,b.ok?1:0]}
-  try{const c=A?A.slice(Math.max(0,A.length-301),A.length-1):[],n=c.length,v=i=>g>0?c[i].h:-c[i].l;let w=null;   // 벽 = 앞뒤 30분에서 제일 높은 고점(낮은 저점) 중 그 뒤로 꼬리로도 안 넘어간 것 (tools/quick.py walls와 같은 기준)
-    for(let i=6;i<n-3;i++){let ok=v(i)>g*entry;for(let j=Math.max(0,i-6);ok&&j<n;j++)ok=j===i||v(j)<v(i)||j>i&&v(j)<=v(i);if(ok&&(w==null||v(i)<w))w=v(i)}
-    if(w!=null){const x=(w-g*entry)/Math.abs(entry-stop);r[2]=[`안 깨진 ${g>0?'고점':'저점'} ${tmF(g*w)}까지 ${x.toFixed(1)}배`,x>=1?1:0]}}catch(e){}return r}
-function gkClr(){gkPA=null;if(PANE||!S.gkA||!S.gkA[S.inst])return;const{ph,ai,t}=S.gkA[S.inst];S.gkA={...S.gkA,[S.inst]:ph?{ph,ai,t}:{}};gkEd=0}   // 국면·Always In은 30분 동안 남김, 구조물·상의는 거래마다 다시
-// 마감봉으로 재는 것. 국면에 따라 자리의 위·아래 끝이 달라짐
-function gkM(ph,g,e){const A=tmA();if(!A||A.length<200||!specOk())return null;const n=A.length-1,z=A[n-1],D=(S.tls||{})[S.inst]||[],k=[S.inst,z.t,z.c,A.length].join('|');if(gkMC.k!==k)gkMC={k,al:null,rg:undefined,pt:{}};const Q=gkMC;   // 무거운 것(자동선·상자·패턴)은 봉이 바뀔 때만 다시 — 진입선을 끄는 동안에는 자리만 다시 셈
-  const c=A.slice(Math.max(0,n-900),n),m=c.length,ra=alRa(c),E=[];let em=c[0].c;for(const b of c){em+=(b.c-em)*2/21;E.push(em)}
-  let up=0;for(let i=m-20;i<m;i++)up+=c[i].c>E[i]?1:0;const r={ra,up,em:E[m-1],es:E[m-1]-E[m-11]};
-  // 되돌림: 최근 20봉의 시작 끝(상승이면 최저점)부터 지금까지 가장 큰 되돌림. x = 평소 봉의 몇 배, f = 그 레그의 몇 %
-  const pull=d=>{let i0=m-20;for(let i=m-20;i<m;i++)if(d>0?c[i].l<=c[i0].l:c[i].h>=c[i0].h)i0=i;const V=i=>d>0?c[i].h:-c[i].l,U=i=>d>0?c[i].l:-c[i].h,b=U(i0);let hi=V(i0),w=0;for(let i=i0+1;i<m;i++){w=Math.max(w,hi-U(i));hi=Math.max(hi,V(i))}let h2=V(m-20),w2=0;for(let i=m-19;i<m;i++){w2=Math.max(w2,h2-U(i));h2=Math.max(h2,V(i))}return{x:w/ra,f:hi>b?w/(hi-b):0,w:w2/ra}};   // w = 20봉 통째로 본 가장 큰 되돌림 — 좁은 채널인지는 이걸로(방금 시작한 레그 3~4봉만 보고 좁다고 하지 않게)
- 
-  r.pu=pull(1);r.pd=pull(-1);r.tight=up>=17&&r.es>0&&r.pu.w<2?1:up<=3&&r.es<0&&r.pd.w<2?-1:0;
-  let lo=Infinity,hi=-Infinity;for(let i=m-144;i<m;i++){lo=Math.min(lo,c[i].l);hi=Math.max(hi,c[i].h)}
-  let box=null;const dr=(GKH[ph]||[])[1],fit=(a,b)=>e>=a-.25*(b-a)&&e<=b+.25*(b-a)&&b-a>=3*ra,t=Date.now();
-  try{for(const l of D.slice().reverse()){if(box||l.hd||l.hide)continue;if(l.k==='c'&&ph!=='rg'){const v=chP(l,C.length-1),a=Math.min(v,v+l.o),b=Math.max(v,v+l.o);if(t-Math.max(l.a.t,l.b.t)<432e5&&fit(a,b))box={a,b,nm:'형이 그은 채널'}}
-      else if(l.k==='x'&&ph==='rg'){const a=Math.min(l.a.p,l.b.p),b=Math.max(l.a.p,l.b.p);if(t-Math.max(l.a.t,l.b.t)<36e5&&fit(a,b))box={a,b,nm:'형이 그은 상자'}}}}catch(x){}
-  try{if(!box&&dr){const L=Q.al||(Q.al=autoLines(c,false,null,null).lines),q=L.find(x=>x.k==='t'&&x.ch&&x.sd===-dr),b0=q&&L.find(x=>x.k==='t'&&!x.ch&&x.key+'c'===q.key);if(b0){const v=alV(b0,m-1);if(dr>0&&hi-v>=3*ra)box={a:v,b:hi,nm:'레이더 추세선 ~ 최근 고점'};else if(dr<0&&v-lo>=3*ra)box={a:lo,b:v,nm:'최근 저점 ~ 레이더 추세선'}}}
-    else if(!box){if(Q.rg===undefined)Q.rg=(rngCalc(c)||[]).filter(x=>!x.done).pop()||null;const b=Q.rg;if(b){box={a:b.bot,b:b.top,nm:'레이더 거래범위',wa:b.bot,wb:b.top};for(let i=Math.max(0,b.s);i<m;i++){box.wa=Math.min(box.wa,c[i].l);box.wb=Math.max(box.wb,c[i].h)}}}}catch(x){}   // wa·wb = 상자가 시작된 뒤의 꼬리 끝까지 (빠른 길에서 씀)
-  if(!box)box={a:lo,b:hi,nm:'최근 12시간 저점 ~ 고점'};r.box=box;r.p=e==null?null:(e-box.a)/(box.b-box.a)*100;
-  // 반대쪽 패턴: 롱이면 천장 쪽, 숏이면 바닥 쪽. 24봉 안, 지금 가격에서 평소 봉 6배 안. 확정에 가까운 것부터 두 개
-  r.pat=Q.pt[g]||[];if(g&&!Q.pt[g]){const sv=S.pat;let P=null;S.pat={...sv,dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1'};try{P=patCalc(c)}catch(x){}finally{S.pat=sv}
-    const rk={mtr:0,db:1,sdt:1,wg:2,ff:3,wc:4};if(P)r.pat=[...new Set(P.B.filter(x=>x.cat in rk&&x.col===(g>0?PATC.top:PATC.bot)&&m-1-x.i<=24&&Math.abs(x.p-z.c)<=6*ra&&!/못 미침|후보선$/.test(x.short)).sort((a,b)=>rk[a.cat]-rk[b.cat]).map(x=>(x.cat==='wc'?'웻지 '+(g>0?'천장':'바닥')+' ':'')+x.short.replace(/ \(.*\)$/,'')))].slice(0,2);Q.pt[g]=r.pat}
-  // 신호봉: 마지막 두 마감봉 가운데 색이 맞고 종가가 그 방향 끝 40% 안
-  r.sb=null;if(g){for(const b of[c[m-1],c[m-2]]){const w=Math.max(b.h-b.l,1e-9),q=g>0?(b.c-b.l)/w:(b.h-b.c)/w,o={t:b.t,col:g*(b.c-b.o)>0,q,px:g>0?b.l:b.h};o.ok=o.col&&q>=.6;if(!r.sb||o.ok&&!r.sb.ok)r.sb=o}r.sb1=(()=>{const b=c[m-1];return{up:b.c>b.o,q:(b.c-b.l)/Math.max(b.h-b.l,1e-9)}})();r.run=g*(z.c-c[m-4].c)/ra}
-  return r}
-const gkZ=p=>p<=100/3?'아래 1/3':p<200/3?'가운데':'위 1/3';
-// 맞춰 보기: k = wait(덜 고름) · ok · no
-function gkV(q,m,g,sn){const nt=[];if(!q.ph)return{k:'wait',t:'국면부터 골라 주세요',nt};if(q.ph==='un')return{k:'no',t:'국면을 모르면 관찰. 들어갈 자리가 아니에요',nt};if(q.ai==null)return{k:'wait',t:'Always In은 어느 쪽인가요?',nt};
-  const h=GKH[q.ph],d=h[1],T=q.ph[0]==='t',nm=h[0]+(T||q.ph==='rg'?'':' 채널');if(T&&q.ai!==d)return{k:'no',t:`${nm}이면 Always In은 ${d>0?'롱':'숏'}이어야 해요. 둘 중 하나를 다시 보세요`,nt};
-  if(!g)return{k:'wait',t:'진입과 손절을 찍으면 자리를 맞춰 볼게요',nt};const W=g>0?'롱':'숏';if(T&&g!==d)return{k:'no',t:`${nm}에서 ${W}은 금지`,nt};
-  if(!m)return{k:'wait',t:'5분봉을 받는 중이에요',nt};const pl=d>0?m.pu:d<0?m.pd:null;
-  if(T){if(pl.x>=2&&pl.f>=.5)return{k:'no',t:`되돌림이 평소 봉의 ${pl.x.toFixed(1)}배, 레그의 ${Math.round(pl.f*100)}%예요. 좁은 채널로 보기 어려우니 국면을 다시 보세요`,nt};if(pl.x>=2)nt.push(`되돌림이 평소 봉의 ${pl.x.toFixed(1)}배예요 (좁은 채널은 2배 미만)`);if(m.run>=3)nt.push(`최근 3봉에 평소 봉 ${m.run.toFixed(1)}배를 달렸어요. 종가 추격이 아닌지 보세요`)}
-  else{if(m.tight&&g===-m.tight)return{k:'no',t:`지금은 ${m.tight>0?'좁은 상승':'좁은 하락'}에 가까워요 (되돌림이 평소 봉의 ${(m.tight>0?m.pu:m.pd).w.toFixed(1)}배뿐). 거꾸로 들어가는 ${W}은 금지`,nt};
-    const good=g>0?m.p<=100/3:m.p>=200/3;if(!good)return{k:'no',t:`${nm}의 ${W}은 ${g>0?'아래':'위'} 1/3에서만. 지금은 ${Math.round(m.p)}% 자리(${gkZ(m.p)})예요`,nt};
-    if(d&&q.ai===-d)nt.push(`${nm}인데 Always In이 ${q.ai>0?'롱':'숏'}이면 채널이 바뀌는 중일 수 있어요`)}
-  if(!q.st)return{k:'wait',t:'기대는 구조물을 골라 주세요',nt};if(q.st[0]==='no')return{k:'no',t:'기대는 구조물이 없으면 손절 자리도 못 정해요',nt};
-  let sty=T?'sw':d===0?(q.ai===-g?'sc':'tg'):g===d?(q.ai===-g?'sc':'sw'):'sc';if(sty==='sc'&&g!==d&&(sn===7||sn===9)){sty='sw';nt.push(`셋업 ${sn}번으로 골라서 끌고 가기로 봤어요. 추세선 이탈과 재시험이 나온 뒤인지 확인하세요`)}
-  return{k:'ok',t:`${nm} ${T?'방향대로':Math.round(m.p)+'% 자리'}, ${q.st.map(x=>GKS[x]).join(' + ')}에 기댄 ${W}`,sty,nt}}
-// 「급해서」를 눌렀을 때: 하나도 안 걸리면 진짜 급한 자리, 걸리면 포모 쪽
-function gkRush(v,m,g){const F=[],now=Date.now();if(v.k==='no')F.push('국면·자리가 안 맞음');if(m){if(m.sb&&!m.sb.ok)F.push(`신호봉이 없음 (방금 마감한 봉은 ${m.sb1.up?'양봉':'음봉'}, 종가가 봉의 ${Math.round(m.sb1.q*100)}% 자리)`);if(m.run>=3)F.push(`최근 3봉에 이미 평소 봉 ${m.run.toFixed(1)}배를 달림`);if(last&&g*(last-entry)>.1*m.ra)F.push('가격이 진입가를 이미 지나감. 쫓아가는 것')}
-  const L=(S.tmLog||[]).filter(x=>x.end).sort((a,b)=>b.end-a.end)[0];if(L&&now-L.end<18e5&&L.px!=null&&L.g*(L.px-L.e)<0)F.push(`${Math.max(1,Math.round((now-L.end)/6e4))}분 전에 손실로 끝냄`);const d=gkRest();if(d>=3)F.push(`${d}일 쉬고 첫 거래`);
-  const far=m&&last?g*(entry-last)/m.ra:0;return{F,far:far>=1?far:0}}
-function gkRest(){const t=Math.max(0,...(S.tmLog||[]).map(x=>x.end||x.id||0),...(S.gkL||[]).map(x=>x.t));return t?Math.floor((Date.now()-t)/864e5):0}   // 레이더에 남은 마지막 거래 뒤 며칠
-function gkState(){const q=gkA(),g=gkG(),m=gkM(q.ph,g,entry),pl=g?tmPl():null,v=gkV(q,m,g,pl?tmSn(pl):null),o={q,g,m,v,open:false,ask:''};
-  if(g&&q.cx&&Date.now()-q.cx.t<18e5&&q.cx.e===entry&&q.cx.s===stop){o.open=o.cl=true;return o}
-  if(g&&q.qk&&q.qk.t){o.open=true;o.qk=q.qk;return o}   // 빠른 길
-  if(!g||v.k==='wait')return o;if(q.con==null&&v.k==='ok'){o.ask='con';return o}
-  if(q.con===0&&!q.why){o.ask='why';return o}if(q.con===0&&q.why==='r')o.r=gkRush(v,m,g);
-  o.open=v.k==='ok'&&(q.con===1||!!o.r&&!o.r.F.length&&!o.r.far);
-  if(!o.open){const a=(S.gkA||{})[S.inst];if(a&&!q.bt){q.bt=a.bt=Date.now();a.g=g}o.at=(Math.floor(q.bt/3e5)+1)*3e5;o.can=Date.now()>=o.at;if(q.ov&&Date.now()-q.ov<3e5)o.open=o.ov=true}
-  return o}
-// 스캘핑만 되는 자리면 「스캘핑」 + 익절 1:1을 이 계획에만 맞추고, 아니게 되면 되돌림
-function gkSty(o){if(!o.g||o.qk)return false;const q=tmPl();if(!q)return false;const w=o.cl?o.q.cs==='sc':o.v.k==='ok'&&o.v.sty==='sc';if(!w&&!q.sc&&S.scpA){S.scpA=0;S.scp='';save();return true}if(!!q.sc===w)return false;
-  if(w){q.sc=1;if(q.w2){q.w2=0;q.wall=null}q.tp='t1';S.scp='1';S.scpA=1}else{delete q.sc;delete q.tp;S.scp='';S.scpA=0;if(TMSW.includes(q.sn))tmAuto(q)}S.tmPl={...(S.tmPl||{}),[S.inst]:q};tmPS='';save();return true}
-function gkTxt(o){const q=o.q,m=o.m,f=p=>+rt(p).toFixed(8);return`진입 전 ${short(S.inst)} ${o.g>0?'롱':'숏'} ${f(entry)} 손절 ${f(stop)}`+(q.ph?` · 국면 ${GKH[q.ph][0]}`:'')+(q.ai!=null?` · Always In ${q.ai>0?'롱':q.ai<0?'숏':'없음'}`:'')+(q.st?` · 구조물 ${q.st.map(x=>GKS[x]).join('+')}`:'')+(m&&m.p!=null&&q.ph&&q.ph[0]!=='t'?` · 자리 ${Math.round(m.p)}% (${m.box.nm} ${f(m.box.a)}~${f(m.box.b)})`:'')+(m&&m.pat.length?` · 반대쪽 패턴 ${m.pat.join(', ')}`:'')}
-/* Claude 답의 마지막 줄: [상의] BTC 롱 48802.5 / 48676.4 · 넓은 상승 · Always In 롱 · 채널선+SR 플립 · 끌고 가기 · 들어가 · 12:51 */
-function gkCode(txt){const L=String(txt||'').split('\n').filter(x=>x.includes('[상의]')).pop();if(!L)return{err:'「[상의]」로 시작하는 줄이 없어요. Claude 답의 마지막 줄을 복사해 주세요'};
-  const m=L.match(/\[상의\]\s*(\S+)\s+(롱|숏)\s+([\d,.]+)\s*\/\s*([\d,.]+)\s*·\s*([^·]+?)\s*·\s*Always In\s*(롱|숏|없음)\s*·\s*([^·]+?)\s*·\s*(끌고 가기|스캘핑|범위 끝)[^·]*·\s*(들어가|기다려|패스)\s*·\s*(\d{1,2}):(\d{2})/);if(!m)return{err:'줄을 다 못 읽었어요. 마지막 줄을 통째로 복사했는지 봐 주세요'};
-  const num=x=>+x.replace(/,/g,''),e=num(m[3]),s0=num(m[4]),g=m[2]==='롱'?1:-1,ph=Object.keys(GKH).find(k=>GKH[k][0].split('·')[0]===m[5].split('·')[0].replace(/ (채널|돌파)$/,'').trim()),st=Object.keys(GKS).filter(k=>m[7].split('+').map(x=>x.trim()).includes(GKS[k]));
-  if(m[9]!=='들어가')return{err:`Claude 답이 「${m[9]}」예요. 들어가는 자리가 아니에요`};if(m[1].toUpperCase()!==short(S.inst).toUpperCase())return{err:`이 답은 ${m[1]} 것이고 지금 종목은 ${short(S.inst)}예요`};
-  if(!(e>0&&s0>0)||g*(e-s0)<=0)return{err:'진입과 손절이 방향과 안 맞아요'};if(!ph)return{err:`국면 「${m[5]}」을 못 알아봤어요`};
-  const d=new Date();d.setHours(+m[10],+m[11],0,0);let t=d.getTime();if(t-Date.now()>6e5)t-=864e5;if(Date.now()-t>18e5)return{err:`${m[10]}:${m[11]}에 상의한 답이라 30분이 지났어요. 다시 물어보세요`};
-  return{e:+rt(e).toFixed(8),s:+rt(s0).toFixed(8),g,ph,ai:m[6]==='롱'?1:m[6]==='숏'?-1:0,st,cs:m[8]==='스캘핑'?'sc':m[8]==='범위 끝'?'tg':'sw',t}}
-function gkUse(txt){const r=gkCode(txt);if(r.err){gkPA=r.err;gkPS='';gkPaint();return false}
-  gkPA='';gkEd=0;entry=r.e;stop=r.s;armed=null;S.gkA={...(S.gkA||{}),[S.inst]:{ph:r.ph,ai:r.ai,st:r.st.length?r.st:undefined,con:1,cs:r.cs,g:r.g,t:Date.now(),cx:{t:r.t,e:r.e,s:r.s}}};gkPS='';gkFS='?';save();paint();msg('Claude와 상의한 값을 채웠어요. 수량을 보고 「채우기」를 누르세요');return true}
-async function gkClip(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(t.includes('[상의]'))gkUse(t);else{gkPA=t?'복사한 글에 「[상의]」 줄이 없어요. 아래 칸에 붙여 넣어도 돼요':'아래 칸에 Claude 답의 마지막 줄을 붙여 넣으세요';gkPS='';gkPaint()}}
-function gkPaint(){if(PANE)return;const el=$('gkP'),F=$('gkF');if(!el)return;const fr=(c)=>{if(c===gkFS)return;gkFS=c;if(F){F.hidden=!c;F.className='';void F.offsetWidth;F.className=c}},lk=x=>{for(const i of['sendOkx','sendProp'])$(i).classList.toggle('lk',x)};
-  const ae=document.activeElement;if(ae&&ae.id==='gkIn'&&el.contains(ae)&&ae.value)return;   // 붙여 넣는 중에는 다시 안 그림
-  const PB=`<button data-g="cl">Claude와 상의 끝냄 · 답 붙여넣기</button>`,QB='<button data-g="qk">상의 충분히 함 · 내가 판단</button>',PI=gkPA!=null&&gkPA!==''?`<div class="n w">${gkPA}</div><input id="gkIn" autocomplete="off" placeholder="[상의] BTC 롱 … " aria-label="Claude 답의 마지막 줄">`:'';
-  if(!gkOn()){lk(false);fr('');const h=calcOpen&&!RP&&!tmT()?`<div class="gkq" style="margin:0"><div>${PB}</div></div>${PI}`:'';if(h===gkPS)return;gkPS=h;el.className='gk off';el.innerHTML=h;el.hidden=!h;return}
-  const o=gkState(),{q,g,m,v}=o,qp=!o.open&&g&&q.qk;if(gkSty(o))setTimeout(paint,0);const lock=!o.open;lk(lock&&!!g);
-  fr(!g?'':o.open?(o.ov?'':'ok'):!qp&&(v.k==='no'||o.r)?'no':'w');
-  const B=(k,x,t,on)=>`<button data-g="${k}" data-v="${x}" aria-pressed="${!!on}"${on?' class="on"':''}>${t}</button>`,row=(n,t,b,now)=>`<div class="gkq${now?' now':''}"><span>${n==='·'?'':n+'. '}${t}</span><div>${b}</div></div>`;
-  const rest=gkRest(),nm=q.ph?GKH[q.ph][0]:'',aiN=q.ai>0?'롱':q.ai<0?'숏':'없음';let h=`<div class="gkh"><b>${o.open?(o.ov?'⚠ 그래도 들어가기':o.cl?'✓ Claude와 상의 끝':o.qk?'✓ 내가 판단':'✓ 확인 끝'):'진입 전 확인'}</b><span>${rest>=3?`<b style="color:#ffd54f">${rest}일 만의 첫 거래</b>`:''}</span></div>`;if(!o.open&&!qp)h+=`<div class="gkq"><div>${PB}${QB}</div></div>${PI}`;
-  if(o.qk){const F=gkRush({k:''},m,g).F.filter(x=>!x.startsWith('신호봉'));h+=`<div class="gkv ok">상의하고 내가 판단한 ${g>0?'롱':'숏'}<small>${GKQN.map((x,i)=>x+(o.qk.a[i]?' 맞음':' 아니어도 감')).join(' · ')} · ${tmHM(o.qk.t+GKQT)}까지 열림</small></div>${F.map(t=>`<div class="n w">${t}</div>`).join('')}<div class="gkq"><div><button data-g="qk">다시 고르기</button><button data-g="cp">「진입 전」 글 복사</button></div></div>`}
-  else if(qp){const M=gkQm(o);h+=GKQN.map((x,i)=>`<div class="gkq${q.qk.a[i]==null&&q.qk.a.findIndex(z=>z==null)===i?' now':''}"><span>${i+1}. ${x}</span><div>${[[1,'맞음'],[0,'아니어도 감']].map(([k,t])=>`<button data-g="q${i}" data-v="${k}" aria-pressed="${q.qk.a[i]===k}"${q.qk.a[i]===k?' class="on"':''}>${t}</button>`).join('')}</div><div class="n${M[i][1]===0?' w':''}" style="display:block">${M[i][1]===1?'✓ ':M[i][1]===0?'△ ':''}${M[i][0]}</div></div>`).join('')+`<div class="gkv">세 칸만 누르면 바로 열려요<small>△는 참고예요. 「아니어도 감」을 눌러도 열려요</small></div><div class="gkq"><div><button data-g="qx">국면부터 자세히 고르기</button></div></div>`}
-  else if(o.open&&!gkEd){const sy=o.cl?q.cs:v.sty;h+=`<div class="gkv ${o.ov?'no':'ok'}">${o.cl?`${nm} · ${(q.st||[]).map(x=>GKS[x]).join(' + ')||'구조물 없음'} · ${g>0?'롱':'숏'}`:v.t}<small>Always In ${aiN} · ${sy?GKT[sy]:'기준에 안 맞는 진입'} · ${o.cl?`${tmHM(q.cx.t)}에 상의, ${tmHM(q.cx.t+18e5)}까지`:q.con===1?'상의함':q.why==='r'?'급해서 상의 안 함':'깜빡하고 상의 안 함'}</small></div>${o.cl&&v.k==='no'?`<div class="n w">레이더 숫자로는 어긋나요: ${v.t}. 그대로 갈지 Claude에게 한 번 더 물어보세요</div>`:''}${v.nt.map(t=>`<div class="n w">${t}</div>`).join('')}${m&&m.pat.length?`<div class="n w">반대쪽 패턴: ${m.pat.join(' · ')}</div>`:''}${sy==='sc'&&tpNow()!=='t1'?'<div class="n w">스캘핑 자리인데 익절이 1:1이 아니에요</div>':''}${q.con===0&&!o.ov?'<div class="n">진짜 급한 자리로 보여요. 들어간 뒤에 바로 캡처를 보내 주세요</div>':''}<div class="gkq"><div><button data-g="ed">고치기</button><button data-g="cp">「진입 전」 글 복사</button></div></div>`}
-  else{h+=row(1,'지금 국면은? (5분, 15분 참고)',Object.keys(GKH).map(k=>B('ph',k,GKH[k][0],q.ph===k)).join(''),!q.ph);if(q.ph)h+=`<div class="n">${GKD[q.ph]}</div>`;
-    if(q.ph&&q.ph!=='un')h+=row(2,'Always In은?',[[1,'롱'],[-1,'숏'],[0,'없음']].map(([x,t])=>B('ai',x,t,q.ai===x)).join(''),q.ai==null);
-    if(q.ai!=null&&q.ph!=='un'&&m){h+=`<div class="n">5분 20 EMA: 최근 20봉 중 ${m.up}봉이 위에서 마감, ${m.es>0?'올라가는 중':'내려가는 중'}</div>`;
-      h+=row(3,'기대는 구조물은? (겹치면 여러 개)',Object.keys(GKS).map(k=>B('st',k,GKS[k],(q.st||[]).includes(k))).join(''),!q.st&&v.k==='wait');
-      if(g){const T=q.ph[0]==='t',pl=GKH[q.ph][1]>=0?m.pu:m.pd;if(!T){const lo=g>0;h+=`<div class="gkb"><i style="${lo?'left:0':'right:0'};width:33.3%"></i><u style="left:${Math.max(0,Math.min(100,m.p))}%"></u></div>`}
-        h+=`<div class="n">${T?'':`자리 ${Math.round(m.p)}% (${gkZ(m.p)}) · ${m.box.nm} ${tmF(m.box.a)}~${tmF(m.box.b)}<br>`}${T?'이 레그의':'최근 20봉의'} 가장 큰 되돌림: 평소 봉의 ${(T?pl.x:pl.w).toFixed(1)}배</div>`;if(m.pat.length)h+=`<div class="n w">반대쪽 패턴: ${m.pat.join(' · ')}</div>`}}
-    const fin=g&&v.k!=='wait';if(fin){h+=row(4,'Claude와 상의했나?',B('con',1,'예',q.con===1)+B('con',0,'아니요',q.con===0)+'<button data-g="cp">「진입 전」 글 복사</button>',o.ask==='con');
-      if(q.con===0)h+=row('·','왜 안 했나?',B('why','r','급해서, 바로 들어가야 해서',q.why==='r')+B('why','f','깜빡해서',q.why==='f'),o.ask==='why')}
-    let t=v.t,k=v.k==='wait'?'':v.k;if(v.k==='ok'){t=`${v.t}. ${GKT[v.sty]}`;if(o.ask)k=''}
-    const sm=[...v.nt];if(o.r){k='no';if(o.r.F.length){sm.unshift('급한 게 아니라 포모 쪽이에요: '+o.r.F.join(' · '))}else if(o.r.far)sm.unshift(`급하지 않아요. 진입가까지 평소 봉 ${o.r.far.toFixed(1)}배가 남아 있어서 상의할 시간이 있어요`)}
-      else if(q.con===0&&q.why==='f'){if(v.k==='ok')k='';sm.unshift('지금 보내면 돼요. 「진입 전」 글을 복사해서 Claude에게 붙여 넣고, 답을 받으면 「예」')}
-    if(o.ask==='con')sm.unshift('마지막으로 상의했는지 골라 주세요');h+=`<div class="gkv ${k}">${t}${sm.map(x=>`<small>${x}</small>`).join('')}</div>`;
-    if(o.at&&!o.open){h+=o.can?'<button class="go" data-g="ov">그래도 들어가기 (기록에 남아요)</button>':`<button class="go" aria-disabled="true" data-g="ovw">그래도 들어가기 · ${tmHM(o.at)}에 이 봉이 마감하면 열려요</button>`}}
-  if((S.gkL||[]).length)h+=`<div class="n"><button data-g="log" style="height:26px;font-size:11.5px">확인 기록 ${S.gkL.length}건 복사</button></div>`;
-  const c='gk '+(o.open?(o.ov?'no':'ok'):!qp&&(v.k==='no'||o.r)?'no':'');if(c+h===gkPS)return;gkPS=c+h;el.className=c;el.innerHTML=h;el.hidden=false}
-// 채우기 단추 앞. true면 보냄
-function gkGo(to){if(!gkOn()||!gkG())return true;const o=gkState();if(!o.open){gkEd=o.q.qk?0:1;gkFS='?';gkPS='';gkPaint();$('gkP').scrollIntoView({block:'nearest',behavior:'smooth'});msg(o.q.qk?'세 칸만 누르면 열려요':o.v.k==='wait'?'진입 전 확인부터 — '+o.v.t:o.ask?'Claude와 상의했는지 골라 주세요':'지금은 잠겨 있어요 — '+o.v.t);return false}
-  const now=Date.now(),L=S.gkL||[],z=L[L.length-1],{q,m,v}=o,same=z&&z.inst===S.inst&&z.e===entry&&z.s===stop&&now-z.t<6e5;
-  if(same){if(!z.to.includes(to))z.to.push(to)}else S.gkL=[...L,{t:now,to:[to],inst:S.inst,g:o.g,e:entry,s:stop,ph:q.ph||null,ai:q.ai??null,st:q.st||null,p:m&&m.p!=null?Math.round(m.p):null,box:m?m.box.nm:null,pat:m?m.pat:[],k:v.k,why:v.t,sty:v.sty||null,con:q.con??null,cw:q.why||null,rush:o.r?o.r.F:null,ov:o.ov?1:0,...(o.cl?{cl:1,sty:q.cs}:{}),...(o.qk?{qk:o.qk.a,con:1,k:'qk',why:'',sty:S.scp==='1'?'sc':null}:{})}].slice(-300);
-  save();return true}
-function gkIn(){const L=S.gkL||[],z=L[L.length-1];if(z&&z.inst===S.inst&&z.e===entry&&S.tm[S.inst])z.tm=S.tm[S.inst].id;gkClr()}   // 「들어감」을 누르면 확인 기록과 거래를 이음 → 끝난 뒤 결과를 같이 봄
-function gkLogTxt(){return['때\t종목\t방향\t진입\t손절\t국면\tAlways In\t구조물\t자리%\t판정\t방식\t상의\t급해서 걸린 것\t그래도 들어감\t결과(배)'].concat((S.gkL||[]).map(z=>{const T=(S.tmLog||[]).find(x=>x.id===z.tm),r=T?tmMine(T,T.fee??.00035):null;return[tmDT(z.t),short(z.inst),z.g>0?'롱':'숏',z.e,z.s,z.ph?GKH[z.ph][0]:'',z.ai==null?'':z.ai>0?'롱':z.ai<0?'숏':'없음',(z.st||[]).map(x=>GKS[x]).join('+'),z.p??'',z.k==='ok'?'맞음':z.k==='no'?'어긋남: '+z.why:z.k==='qk'?'내가 판단: '+GKQN.map((x,i)=>x+(z.qk[i]?' 맞음':' 아니어도 감')).join(', '):'덜 고름',z.sty?GKT[z.sty]:'',z.cl?'예(답 붙여넣음)':z.con===1?'예':z.con===0?(z.cw==='r'?'아니요(급해서)':z.cw==='f'?'아니요(깜빡)':'아니요'):'',(z.rush||[]).join(', '),z.ov?'예':'',r?r.r.toFixed(2):''].join('\t')})).join('\n')}
-if(!PANE){const F=document.createElement('div');F.id='gkF';F.hidden=true;document.body.appendChild(F);
-  $('gkP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.g,v=b.dataset.v;
-    if(k==='cl')gkClip();else if(k==='qk')gkQk(-1);else if(k==='q0'||k==='q1'||k==='q2')gkQk(+k[1],+v);else if(k==='qx'){const q=gkA();delete q.qk;S.gkA={...(S.gkA||{}),[S.inst]:q};gkEd=1;gkPS='';save();paint()}else if(k==='ed'){gkEd=1;gkPS='';gkPaint()}else if(k==='cp')copyText(gkTxt(gkState()),null,'').then(()=>msg('「진입 전」 글을 복사했어요. Claude 대화에 붙여 넣으세요'));
-    else if(k==='log')copyText(gkLogTxt(),null,'').then(()=>msg('확인 기록을 복사했어요'));else if(k==='ov'){gkEd=0;gkSet('ov',Date.now())}else if(k==='ovw')msg('지금 5분봉이 마감한 뒤에 열려요');
-    else if(k){gkSet(k,k==='ai'||k==='con'?+v:v);if(gkState().open)gkEd=0;gkPS='';gkPaint()}});
-  $('gkP').addEventListener('input',e=>{if(e.target.id==='gkIn'&&e.target.value.includes('[상의]')){const t=e.target.value;e.target.blur();e.target.value='';gkUse(t)}});
-  setInterval(()=>{try{if(gkOn())gkPaint()}catch(e){}},1000)}
+function gkG(){return entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):0}
+function gkOk(){gkUp=0;gkAt={i:S.inst,e:entry,t:Date.now()};gkShow()}
+function gkClr(){gkUp=0;gkAt=null;gkErr='';S.tcp=null;gkShow()}
+function gkIn(){gkUp=0;gkAt=null;gkShow()}
+function gkGo(){if(gkUp)gkOk();return true}   // 채우기 단추 앞 — 막지 않음
+// 옆에 붙이는 잰 값: 마지막으로 마감한 5분봉, 반대쪽 패턴(롱이면 천장 쪽) 두 개까지
+function gkFact(g){const o={};try{const A=tmA();if(!A||A.length<200)return o;const c=A.slice(Math.max(0,A.length-901),A.length-1),m=c.length,b=c[m-1],w=Math.max(b.h-b.l,1e-9),q=g>0?(b.c-b.l)/w:(b.h-b.c)/w,col=g*(b.c-b.o)>0;
+    o[4]=[`${tmHM(b.t)} ${b.c>=b.o?'양봉':'음봉'}, ${g>0?'고점':'저점'} 쪽 ${Math.round(q*100)}%`,col&&q>=.65];
+    const sv=S.pat,ra=alRa(c),rk={mtr:0,db:1,sdt:1,wg:2,ff:3,wc:4};let P=null;S.pat={...sv,dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1'};try{P=patCalc(c)}finally{S.pat=sv}
+    const L=P?[...new Set(P.B.filter(x=>x.cat in rk&&x.col===(g>0?PATC.top:PATC.bot)&&m-1-x.i<=24&&Math.abs(x.p-b.c)<=6*ra&&!/못 미침|후보선$/.test(x.short)).sort((x,y)=>rk[x.cat]-rk[y.cat]).map(x=>(x.cat==='wc'?'웻지 '+(g>0?'천장':'바닥')+' ':'')+x.short.replace(/ \(.*\)$/,'')))].slice(0,2):[];if(L.length)o[3]=['반대쪽 '+L.join(' · '),false]}catch(e){}return o}
+function gkShow(){const n=$('gkN');if(!n)return;if(!gkUp){n.hidden=true;return}const g=gkG(),f=gkF||{};
+  n.innerHTML=`<b class="t">${short(S.inst)} ${g>0?'롱':'숏'} — 이거 다 봤나?</b>`+GKN.map(([a,t],i)=>`<div><i>${i+1}</i><b>${a}</b><span>${t}${f[i]?`<em class="${f[i][1]?'u':'w'}">${f[i][0]}</em>`:''}</span></div>`).join('')+'<button>OK</button>';
+  const r=$('figs').getBoundingClientRect(),w=Math.min(400,innerWidth-16);n.style.width=w+'px';n.hidden=false;const h=n.offsetHeight,x1=C.length?r.left+Math.min(r.width/2+w/2,idxToX(C.length-40)):r.left+r.width/2+w/2;   // PC는 차트 위쪽, 최근 40봉은 안 가림 · 폰은 차트 아래 계산기 위
+  if(r.bottom+h+50<=innerHeight&&innerWidth<900){n.style.left=Math.round((innerWidth-w)/2)+'px';n.style.top=Math.round(r.bottom+44)+'px'}else{n.style.left=Math.round(Math.max(r.left+8,Math.min(innerWidth-w-8,x1-w)))+'px';n.style.top=Math.round(Math.max(8,Math.min(innerHeight-h-8,r.top+46)))+'px'}}
+function gkTick(){const on=gkOn(),g=on?gkG():0,k=S.inst+'|'+g;
+  if(gkK==null){gkK=k;return}   // 처음 열 때 이미 찍혀 있던 선에는 안 뜸
+  if(k!==gkK){gkK=k;clearTimeout(gkTm);if(!g){if(gkUp){gkUp=0;gkShow()}return}if(gkAt&&gkAt.i===S.inst&&gkAt.p===g){gkAt.p=0;return}   // 붙여 넣은 값
+    gkTm=setTimeout(()=>{if(!gkOn()||S.inst+'|'+gkG()!==k)return;gkUp=1;gkF=null;gkShow();setTimeout(()=>{if(gkUp){gkF=gkFact(gkG());gkShow()}},30)},250);return}
+  if(g&&!gkUp&&gkAt&&gkAt.e!==entry&&Date.now()-gkAt.t>18e5){gkUp=1;gkF=gkFact(g);gkShow()}}
+/* Claude 답의 마지막 줄을 그대로 채움: [값] BTC 롱 49762 / 49440 / 50080 · 25U · 08:05   (진입 / 손절 / 익절, 손절 금액, 상의한 시각 — 뒤 셋은 없어도 됨. 옛 [상의] 줄도 앞부분은 읽음)
+   레이더 화면에서 Ctrl+V 하거나 계산기의 「Claude 값 붙여넣기」 */
+function gkTc(){return S.tcp&&S.tcp.i===S.inst&&gkG()&&gkG()*(S.tcp.p-entry)>0?+rt(S.tcp.p).toFixed(8):null}
+function gkCode(txt){const m=String(txt||'').match(/([A-Za-z0-9]{2,14})\s+(롱|숏)\s+([\d,.]+)\s*\/\s*([\d,.]+)(?:\s*\/\s*([\d,.]+))?([^\n]*)/);if(!m)return{err:'「BTC 롱 진입 / 손절 / 익절」 줄이 없어요. Claude 답의 마지막 줄을 복사해 주세요'};
+  const num=x=>+String(x).replace(/,/g,''),g=m[2]==='롱'?1:-1,e=num(m[3]),s0=num(m[4]),tp=m[5]?num(m[5]):null,rest=m[6]||'';if(/기다려|패스/.test(rest))return{err:'들어가라는 답이 아니에요'};
+  if(m[1].toUpperCase()!==short(S.inst).toUpperCase())return{err:`이 값은 ${m[1]} 것이고 지금 종목은 ${short(S.inst)}예요`};if(!(e>0&&s0>0)||g*(e-s0)<=0)return{err:'진입과 손절이 방향과 안 맞아요'};if(tp!=null&&g*(tp-e)<=0)return{err:'익절이 진입보다 안쪽이에요'};
+  const R=rest.match(/(\d+(?:\.\d+)?)\s*U\b/),h=rest.match(/(\d{1,2}):(\d{2})/);if(h){const d=new Date();d.setHours(+h[1],+h[2],0,0);let t=d.getTime();if(t-Date.now()>6e5)t-=864e5;if(Date.now()-t>18e5)return{err:`${h[1]}:${h[2]}에 받은 값이라 30분이 지났어요. 다시 물어보세요`}}
+  return{g,e:+rt(e).toFixed(8),s:+rt(s0).toFixed(8),tp,R:R?+R[1]:null}}
+function gkUse(txt){if(RP||tmT()){msg(RP?'리플레이 중에는 못 채워요':'들고 있는 거래가 있어서 안 채웠어요');return false}const r=gkCode(txt);if(r.err){gkErr=r.err;msg(r.err);gkPS='';gkPaint();return false}
+  if(!calcOpen)$('calcT').onclick();gkErr='';entry=r.e;stop=r.s;armed=null;gkUp=0;gkAt={i:S.inst,e:r.e,t:Date.now(),p:r.g};if(S.inst+'|'+r.g===gkK)gkAt.p=0;if(r.R)S.R=r.R;
+  S.tcp=r.tp!=null?{i:S.inst,p:r.tp}:null;const q=tmPl();if(q){if(r.tp!=null)q.tp='tc';else if(q.tp==='tc')delete q.tp;S.tmPl={...(S.tmPl||{}),[S.inst]:q};tmPS=''}
+  save();gkShow();paint();msg(`Claude 값을 채웠어요: ${r.g>0?'롱':'숏'} ${fx(r.e)} / 손절 ${fx(r.s)}${r.tp!=null?' / 익절 '+fx(r.tp):''}${r.R?' · 손절 금액 '+r.R:''} — 수량을 보고 「채우기」`);return true}
+async function gkClip(){let t='';try{t=await navigator.clipboard.readText()}catch(e){gkErr='복사한 글을 못 읽었어요. 이 화면에서 Ctrl+V를 눌러도 돼요';gkPS='';gkPaint();return}gkUse(t)}
+const gkTxt=()=>{const f=p=>+rt(p).toFixed(8),k=tpNow(),r=calc();return`${short(S.inst)} ${gkG()>0?'롱':'숏'} ${f(entry)} / ${f(stop)}${k&&r&&r[k]?' / '+f(r[k]):''}${r?` · ${+r.qty.toFixed(6)} ${spec.ccy}`:''} · ${tmHM(Date.now())} 들어가도 돼?`};
+function gkPaint(){if(PANE)return;gkTick();const el=$('gkP');if(!el)return;const h=calcOpen&&!RP&&!tmT()?`<div class="gkq" style="margin:0"><div><button data-g="cl">Claude 값 붙여넣기</button>${gkG()?'<button data-g="cp">이 값 복사해서 묻기</button>':''}</div></div>${gkErr?`<div class="n w">${gkErr}</div>`:''}`:'';if(h===gkPS)return;gkPS=h;el.className='gk off';el.innerHTML=h;el.hidden=!h}
+if(!PANE){const n=document.createElement('div');n.id='gkN';n.hidden=true;n.setAttribute('role','status');document.body.appendChild(n);n.addEventListener('click',e=>{if(e.target.closest('button'))gkOk()});
+  $('gkP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g==='cl')gkClip();else if(b.dataset.g==='cp')copyText(gkTxt(),null,'').then(()=>msg('복사했어요. Claude 대화에 붙여 넣으세요'))});
+  const inp=()=>{const a=document.activeElement;return a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)};
+  addEventListener('keydown',e=>{if(gkUp&&e.key==='Enter'&&!inp()&&!e.isComposing){e.preventDefault();e.stopImmediatePropagation();gkOk()}},true);
+  addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text')||'';if(/\[(값|상의)\]/.test(t)){e.preventDefault();gkUse(t)}});
+  addEventListener('resize',()=>{if(gkUp)gkShow()})}
 /* ---------- 나란히 기록 창 (12/23 형) — 거래가 끝난 뒤에만 봄. 평균은 돌파 되돌림 20건이 모인 뒤에만 보임(그 전에는 규칙을 안 바꾸기로 함) ---------- */
 const TMN=[['v1','버전 1 규칙대로'],['me','내가 한 것'],['hold','목표 2배·손절 걸어 두기'],['wide','손절을 돌파 시작점에'],['now','관문 돌파 순간 진입'],['cls','관문 봉 종가 진입']],TMN2=[['v1','정한 규칙대로 (2배에서 절반)'],['me','내가 한 것'],['hold','2배에서 전부 익절'],['dbl','손절 거리를 두 배로 넓혀서'],['wide','손절을 레그 시작점 너머에']],tmNs=su=>su==='s2'?TMN2:TMN,
   TMSU=[['bo','셋업 1번(돌파 되돌림)'],['s2','셋업 2번(추세 좁음)'],['etc','다른 셋업'],['no','연습·빼기']],TMGOAL=20,TMAV=3;   // TMAV = 계산 방식 번호. 바뀌면 적어 둔 계산을 한 번 다시 함
@@ -7282,8 +7202,14 @@ start();
 /* ---------- 차트 캡처 (12/19 형: "버튼 하나로 레이더 화면이 바로 캡처되게") ----------
    차트 캔버스(지표·작도·이름표 포함)를 화면 배치 그대로 한 장에 모음. 분할 칸·히트맵 칸도 같은 주소라 바로 가져올 수 있음. 맨 위 한 줄에 찍은 시각·종목·시간봉·가격을 따로 붙임(차트를 안 가림).
    계산기 칸·설명 창처럼 캔버스가 아닌 것은 안 찍힘. PC = 클립보드 복사 + 파일 저장, 폰·탭 = 공유 창 */
+/* (12/31 08:44 형 "속도감을 올리려면 어떤 방법이 있어?") 캡처 맨 윗줄 한 줄(높이 1px)에 눈금·형이 그은 상자와 선·진입/손절 값을 거의 검은 점으로 적어 둠 → Claude가 눈금을 재지 않고 바로 그 위에 그림(tools/plan.py). 눈에는 안 보이고, 그림이 다시 압축되면 못 읽을 뿐 아무 일 없음 */
+function capAx(){try{if(!C.length||!(hi>lo))return null;const n=C.length,pw=plotW(),r5=v=>+(+v).toPrecision(9),i0=Math.max(0,xToIdx(0)),i1=n-1,D=[];
+    for(const l of (S.tls||{})[S.inst]||[]){if(l.hd||l.hide||isPn(l)||!l.a)continue;const k=l.k||'t';if(k==='h')D.push(['h',r5(l.a.p)]);else if((k==='x'||k==='t'||k==='c')&&l.b)D.push([k==='x'&&l.ar?'AR':k,Math.round(l.a.t/1e3),r5(l.a.p),Math.round(l.b.t/1e3),r5(l.b.p)])}
+    return{p:[r5(hi),+pToY(hi).toFixed(2),r5(lo),+pToY(lo).toFixed(2)],x:[Math.round(C[i0].t/1e3),+idxToX(i0).toFixed(2),Math.round(C[i1].t/1e3),+idxToX(i1).toFixed(2)],b:[0,+PT().toFixed(1),+pw.toFixed(1),+PB().toFixed(1)],d:D.slice(-10),...(PANE||entry==null?{}:{e:r5(entry)}),...(PANE||stop==null?{}:{s:r5(stop)})}}catch(e){return null}}
+function capStrip(o,list){try{const J=new TextEncoder().encode(JSON.stringify(list)),n=J.length,B=new Uint8Array(n+7);B.set([81,67,49,n>>8,n&255,0,0]);B.set(J,7);let c=0;for(const v of J)c=(c*31+v)&65535;B[5]=c>>8;B[6]=c&255;
+    const N=B.length*2,px=Math.ceil(N/3),w=o.width,rows=Math.ceil(px/w);if(rows>6)return;const x=o.getContext('2d'),im=x.getImageData(0,0,w,rows),q=k=>k<N?(k&1?B[k>>1]&15:B[k>>1]>>4):0;for(let i=0;i<px;i++){im.data[i*4]=q(i*3);im.data[i*4+1]=q(i*3+1);im.data[i*4+2]=q(i*3+2);im.data[i*4+3]=255}x.putImageData(im,0,0)}catch(e){console.log('눈금 적기 오류',e)}}
 window.__qcInfo=()=>{const L=C[C.length-1];if(L&&L._tc!=null){L.c=L._tc;delete L._tc}try{if(!g)draw()}catch(e){}   // 찍기 직전에 가장 새 가격으로 다시 그림 — 윗줄 가격과 차트 가격이 같고, 다른 칸에 막 지나간 십자선이 남지 않게
-  return{inst:S.inst,bar:S.bar,px:L?L.c:0,rp:RP?RP.T:null}};
+  return{inst:S.inst,bar:S.bar,px:L?L.c:0,rp:RP?RP.T:null,ax:capAx()}};
 const capNm=i=>i.replace(/-USDT-SWAP$/,''),capD=(t,sec)=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return{y:d.getFullYear(),l:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`,f:`${z(d.getFullYear()%100)}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`}};
 function capShot(){   // → {canvas, name}
   const it=[],vis=(r,e)=>r.width>20&&r.height>20&&getComputedStyle(e).visibility!=='hidden',lb=i=>`${capNm(i.inst)}USDT.P · ${TFL[i.bar]||i.bar} · ${comma(i.px)}`,me=window.__qcInfo();
@@ -7302,6 +7228,7 @@ function capShot(){   // → {canvas, name}
     if(i.l&&i.y-i.t>13){x.fillStyle='#d1d4dc';x.font=`700 12px ${F}`;x.fillText(i.l,X+6,(i.t-T+HD+Y)/2,i.w-12)}}
   x.fillStyle='#e9ecf1';x.font=`700 12.5px ${F}`;const a=`${now.l} · ${hd?lb(hd):it[0].l}${rp?` · 리플레이 ${rp.l}까지`:''}`;x.fillText(a,8,HD/2+.5,w-16);
   const aw=x.measureText(a).width;x.fillStyle='#7d8290';x.font=`600 11.5px ${F}`;if(aw+110<w){x.textAlign='right';x.fillText('플래그 레이더',w-8,HD/2+.5)}
+  capStrip(o,{v:1,t:Math.round(Date.now()/1e3),k:+k.toFixed(5),l:it.filter(i=>i.i&&i.i.ax).slice(0,4).map(i=>({i:i.i.inst,b:i.i.bar,c:i.i.px,o:[+(i.x-L).toFixed(2),+(i.y-T+HD).toFixed(2)],...i.i.ax}))});
   return{cv:o,name:[now.f,...(hd?[capNm(hd.inst),TFL[hd.bar]||hd.bar]:['BTC','히트맵']),it.length>1?it.length+'칸':'',rp?'리플레이':''].filter(Boolean).join('_')+'.png'}}
 function capPlace(){const b=$('capBtn');if(!b||PANE)return;b.classList.remove('ax');   // (12/21) 좁은 화면은 차트 아래 가로 줄로
   if(innerWidth<1000){const A=$('bbA'),r=$('reBtn');if(r.parentElement===A){if(b.nextSibling!==r)r.before(b)}else if(b.parentElement!==A)A.append(b)}
