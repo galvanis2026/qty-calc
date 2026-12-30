@@ -2368,7 +2368,7 @@ const ICO={
   eyeoff:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 9s2.6-4.5 7-4.5S16 9 16 9s-2.6 4.5-7 4.5S2 9 2 9z"/><circle cx="9" cy="9" r="2"/><path d="M3 15L15 3"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>'
 };
-$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${DI.bell}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
+$('tbar').innerHTML=`<span class="tgrip" id="tbG" title="끌어서 옮기기">${ICO.grip}</span><button id="tbC" title="색">${ICO.pen}<u></u></button><button id="tbF" title="배경 색" hidden>${ICO.fill}<u></u></button><button id="tbT" title="글자 색" hidden>${ICO.text}<u></u></button><button id="tbW" title="굵기"><i></i><b>1px</b></button><button id="tbD" title="선 모양"><i></i></button><span class="sep"></span><button id="tbS" title="설정">${ICO.gear}</button><button id="tbA" title="알림 (가격이 선을 지나면)" hidden>${DI.bell}</button><button id="tbL" title="잠금">${ICO.unlock}</button><button id="tbX" title="삭제">${ICO.trash}</button><button id="tbM" title="더보기">${ICO.more}</button>`;
 function tStyle(k,v){const l=tCur();if(!l)return;l[k]=v;if(l.p){S.pStyle[k]=v;save();pathUI();draw();otPaint();return}const fb=(l.k==='b'||l.k==='x')&&k==='f';if(fb)l.fb=true;const D=S[KSTY[l.k]||'tStyle'];D[k]=v;if(fb)D.fb=true;save();tlUI();draw()}
 const tCols=l=>l.p?[...new Set([...TCOLS,...PCOLS])]:TCOLS;
 function tPop(kind){
@@ -2392,7 +2392,7 @@ $('tbX').onclick=()=>{const ls=tls();if(tsel<0){if(sel>=0&&!pathOn)$('pDel').onc
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
   if(l.al&&(l.pn||'p')!=='p'){msg('알림은 가격 창 수평선만 돼요');l.al=false;save();tlUI();return}
   msg(l.al?`🔔 알림 켬 — 가격이 ${comma(fx(l.a.p))}을 지나면 소리·알림 (봉마다 한 번, 이 앱이 열려 있을 때)`:'알림 끔');
-  if(l.al&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};
+  if(l.al&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};   // (12/30 형: "권한을 왜 요청하지?") 권한은 설정 「알림창」을 켤 때만 물음
 /* ---------- 작도 설정 창 · 더보기 메뉴 · 툴바 옮기기 (트레이딩뷰와 같은 구성) ---------- */
 const IVS=[['1m','1분'],['5m','5분'],['15m','15분']];
 function tVis(l){return!l.hide&&!(l.iv&&l.iv[S.bar]===false)}
@@ -3443,7 +3443,7 @@ function splitBar(b){hmTfSync(b);if(!qcQuiet&&S.split&&S.split.int)hubSend({t:'i
 function addHLine(p,al,i){const t=idxToT(i!=null?i:LI()),q={t,p},o={k:'h',pn:'p',a:q,b:q,c:S.hStyle.c,w:S.hStyle.w,d:S.hStyle.d};if(al)o.al=true;
   tls().push(o);save();tlUI();draw();$('pxm').hidden=true;
   msg(al?`🔔 ${short(S.inst)} ${comma(fx(p))} 가격 알림 — 가격이 지나면 소리·알림 (이 앱이 열려 있을 때). 선을 지우면 알림도 꺼져요`:`${comma(fx(p))}에 수평선`);
-  if(al&&!PANE&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
+  if(al&&!PANE&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
 function addVLine(x){const o=mkV(vAt(x)),d=new Date(o.a.t);if(tlOn)setTL(false);tls().push(o);save();tlUI();draw();msg(`${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}에 수직선`)}
 function calcPrice(kind,p){$('pxm').hidden=true;if(PANE){hubSend({t:'calcSet',kind,p,inst:S.inst});return}
   if(RP){rpSay('리플레이 중에는 계산기를 잠가 뒀어요 — 끝내면 풀려요');return}
