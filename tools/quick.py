@@ -182,11 +182,11 @@ def grade(c,o,E):   # EMA 등급 (형 12/30 22:47 확인): 진입가(신호봉 �
     s=o['s'];x=c[o['sig'][0]];p=x[2] if s>0 else x[3];a=sum(y[2]-y[3] for y in c[-50:])/50;d5,d15=(s*(v-p)/a for v in E);u,w=('위','아래') if s>0 else ('아래','위')
     g=f'하지 말자 (15분 EMA가 멀리 {u})' if d15>2 else f'제일 좋은 자리 (둘 다 {w})' if d5<=0 and d15<=0 else f'보통 (둘 다 {u} — 귀찮으면 보내도 됨)' if d5>0 and d15>0 else f'괜찮음 (하나만 {u})'
     return f" | EMA 등급: {g} · 5분 {E[0]:.0f}, 15분 {E[1]:.0f}, 진입가 {p}"
-def legline(c,ar=None,E=None):
+def legline(c,ar=None,em=None):
     for o in legs(c,ar):
         s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
         print(f"{'↘' if s>0 else '↗'} 선으로 센 {nm} ({'고점' if s>0 else '저점'} {hm(T[0])[6:]} {T[2] if s>0 else T[3]}부터): "+(', '.join(f"{nm}{k+1}{'?' if o['run'] and k==len(E)-1 else ''} {hm(c[i][0])[6:]} {p(i)}" for k,i in enumerate(E[:5])) or '아직 없음')+(' · 5개째라 세기 중단' if len(E)>4 else '')+(f" | {o['bx'][2]} {o['bx'][0]}~{o['bx'][1]}" if o['bx'] else '')
-              +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else '')+(grade(c,o,E) if E and o['sig'] and o['sig'][1] and '볼 자리' in o.get('v','') else ''))
+              +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else '')+(grade(c,o,em) if em and o['sig'] and o['sig'][1] and '볼 자리' in o.get('v','') else ''))
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
     for i in range(max(3,a),len(c)-3):
