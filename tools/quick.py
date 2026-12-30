@@ -49,6 +49,27 @@ def boxes(c):   # 깨진 좁은 상자와 리테스트 (구조물 확인용, 셋
                     o['sig']=(y[0],en,st,abs(en-st))
             return o
     return None
+def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-order-1230.md). 측정갭·소진갭은 갭이 닫히기 전에는 모름(11A-5, 11B-14) → 판정이 아니라 재료
+    n=len(c);best=None
+    for s in(1,-1):
+        q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];last=-99
+        for i in range(max(70,n-80),n):
+            _,o,h,l,k=q[i];bp=max(y[2] for y in q[i-48:i]);ab=sum(abs(y[4]-y[1]) for y in q[i-20:i])/20
+            if k>bp and k-o>=1.5*ab and i-last>=20: last=i;ev=(i,bp)
+        if last>=n-40 and (not best or last>best[1]): best=(s,last,ev[1],q)
+    if not best: print('◆ 최근 40봉 안에 4시간 범위를 넘은 돌파 없음 — 돌파 매매 아님');return
+    s,i,bp,q=best;a=sum(y[2]-y[3] for y in q[i-20:i])/20;lo=min(range(i-60,i+1),key=lambda j:q[j][3]);leg=q[lo][3];j=i
+    while j>i-12 and q[j][3]>q[j-1][3] and q[j][2]>q[j-1][2]: j-=1
+    sp=min(y[3] for y in q[j:i+1]);f=q[i+1:];A=abs;pb=min([y[3] for y in f] or [q[i][4]]);op=pb>bp;top=max(y[2] for y in q[i:])
+    if any(y[4]<sp for y in f): print(f"◆ {hm(q[i][0])[6:]} {'위' if s>0 else '아래'} 돌파는 끝남: 돌파 시작점 {A(sp)} 밖으로 되돌아와 마감");return
+    mm=(bp+pb if op else 2*bp)-leg;x=q[i];big=x[2]-x[3]>=max(y[2]-y[3] for y in q[i-20:i])
+    E=[t for t,v in(('레그 바닥에서 10봉 넘음',i-lo>=10),('20봉 중 가장 큰 봉',big),('돌파봉 꼬리 1/4 이상',x[2]-x[4]>=.25*(x[2]-x[3])),('다음 봉이 반대색',bool(f) and f[0][4]<f[0][1]),('측정 이동 목표에 닿음',top>=mm)) if v]
+    print(f"◆ 돌파 {hm(x[0])[6:]} {'위' if s>0 else '아래'}로: 레그 시작 {A(leg)}({hm(q[lo][0])[6:]})에서 {i-lo}봉째에 돌파, 지금 {n-1-lo}봉째 | 돌파 지점 {A(bp)}, 눌림 끝 {A(pb)} → 갭 {'열림 %.1f'%(pb-bp) if op else '꼬리로 닫힘'+(' · 종가도 안으로 마감(소진갭)' if any(y[4]<bp for y in f) else ' · 종가는 아직 밖')}")
+    print(f"   측정갭이면 목표 {A(mm):.1f}{'(닿음)' if top>=mm else ''} | 5분봉이 {A(bp)} 안으로 마감하면 소진갭 | 소진 쪽 모양 {len(E)}/5 {E} — 모양 개수로는 결과가 안 갈렸음, 목표를 정하는 재료로만")
+    if P and (P[0]>P[1])==(s>0):
+        e,st=s*P[0],s*P[1];o=[]
+        for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-.1),('돌파 시작점 밖',min(sp,bp)-.1)): o.append(f"{nm} {A(v):.1f} 거리 {e-v:.0f} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
+        print('   '+' | '.join(o)+' — 짧으면 스윙형(2배 이상), 길면 확률형(1배)')
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
     for i in range(max(3,a),len(c)-3):
@@ -82,6 +103,7 @@ def main():
     for sg,nm in((1,'위로'),(-1,'아래로')):
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
+    gapline(c,P)
     print('벽(뚜렷한 고점·저점) 위',walls(c,now,1)[:3],'아래',walls(c,now,-1)[:3])
     o=boxes(c)
     if o:
