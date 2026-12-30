@@ -71,7 +71,7 @@ def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-ord
         hi=max(y[2] for y in c[i:]);dn=min(y[3] for y in c[i+1:]) if s>0 else min(y[3] for y in c[i:])
         if s<0: hi=max(y[2] for y in c[i+1:])
         w=hi-dn;z=(c[-1][4]-dn)/w*100;v=(min(y[3] for y in c[-2:])-dn)/w*100;u=(max(y[2] for y in c[-2:])-dn)/w*100
-        print(f"   돌파 뒤 범위 {dn}~{hi} ({len(f)}봉, 평소 봉의 {w/a:.1f}배): 지금 {z:.0f}%, 방금 두 봉의 저점 {v:.0f}%·고점 {u:.0f}%"+(' ★ 아래 1/3 — 두 번째 바닥에서 양봉 마감이면 셋업 5번 롱 자리, ⏸여도 말할 것' if v<=33 and w>=2.5*a else '')+(' ★ 위 1/3 — 두 번째 꼭대기에서 음봉 마감이면 셋업 5번 숏 자리, 롱은 안 삼' if u>=67 and w>=2.5*a else '')+f" | 미리 줄 자리: 롱 {dn}~{dn+w/3:.1f}, 숏 {hi-w/3:.1f}~{hi}, 밖으로 5분봉 2개 마감하면 첫 눌림")
+        print(f"   돌파 뒤 범위 {dn}~{hi} ({len(f)}봉, 평소 봉의 {w/a:.1f}배): 지금 {z:.0f}%, 방금 두 봉의 저점 {v:.0f}%·고점 {u:.0f}%"+(' ★ 아래 1/3 — 두 번째 바닥에서 양봉 마감이면 셋업 5번 롱 자리, ⏸여도 말할 것. 단 고점은 낮아지고 저점은 높아지는 중(좁아지는 횡보)이면 하지 말자' if v<=33 and w>=2.5*a else '')+(' ★ 위 1/3 — 두 번째 꼭대기에서 음봉 마감이면 셋업 5번 숏 자리, 롱은 안 삼' if u>=67 and w>=2.5*a else '')+f" | 미리 줄 자리: 롱 {dn}~{dn+w/3:.1f}, 숏 {hi-w/3:.1f}~{hi}, 밖으로 5분봉 2개 마감하면 첫 눌림")
     if P and (P[0]>P[1])==(s>0):
         e,st=s*P[0],s*P[1];o=[]
         for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-.1),('돌파 시작점 밖',min(sp,bp)-.1)): o.append(f"{nm} {A(v):.1f} 거리 {e-v:.0f} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
@@ -92,6 +92,7 @@ def main():
         return [(*x[:5],'1') for x in r if x[0]+ms<=cut] if cut else r
     with T(3) as p: m5,m15,h4=p.map(g,['5m','15m','4H'])
     c=[x for x in m5 if x[5]=='1'];h=[x for x in h4 if x[5]=='1'];e4=emas(h)[-1];now=m5[-1][4]
+    print('⛔ 절대 하지 말 것 (형 12/30): ① 수수료를 어떤 모양으로도 넣기(뺀 금액 포함, 금액은 OKX 화면 숫자) ② 손익비 맞추려고 진입가 당기기 — 안 나오면 패스 ③ 마감가 바로 위 한 값으로 빡빡하게 주기 — 구간으로 ④ 거래범위 중간·좁아지는 횡보 안에서 「들어가」 — 첫마디는 「하지 말자」')
     print('현재',now,'| 4시간 20 EMA',round(e4,1),'(위)' if now>e4 else '(아래)')
     for n,r in(('5분',m5),('15분',m15)):
         y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
