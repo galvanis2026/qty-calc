@@ -23,8 +23,8 @@ def cand(c,e4):   # 유력 후보 「채널 안 반대 돌파 깃발」 (side-fl
             ok=k-b>=5 and rest and 1<=n<=3 and max(y[2] for y in q[k-2:])<=max(y[2] for y in q[b+1:k-2]) and x[4]<x[1] and r>0 and (x[4]-x[3])/r<=1/3
             out.append(dict(d='숏' if s<0 else '롱',b=c[b][0],mult=(o-cl)/av,n=k-b,opp=opp,ok=ok,e=abs(e),st=abs(st),tp=abs(m),rr=rr,bp=abs(bp),L=n+1));break
     return out
-def bigs(c,h,p,s):   # 큰 벽 = 목표와 손익비를 재는 곳: 최근 24시간의 끝 + 4시간봉의 뚜렷한 고점·저점 중 안 깨진 것 (형 12/31 07:14)
-    v=lambda x:x[2] if s>0 else -x[3];o={max(v(x) for x in c[-288:])};z=h[-60:]
+def bigs(c,h,p,s):   # 큰 벽 = 목표와 손익비를 재는 곳: 최근 24시간의 끝 + 4시간봉의 뚜렷한 고점·저점 중 안 깨진 것 (형 12/31 07:14). 방금(24봉 안) 만든 고점·저점은 직전 고점이라 큰 벽이 아님 (12/31 07:28)
+    v=lambda x:x[2] if s>0 else -x[3];o={max(v(x) for x in c[-288:-24])};z=h[-60:]
     for i in range(2,len(z)-2):
         if v(z[i])==max(v(x) for x in z[i-2:i+3]) and v(z[i])>=max(v(x) for x in z[i+1:]): o.add(v(z[i]))
     return sorted((abs(w) for w in o if w>s*p and w>=max(v(x) for x in c[-48:])),reverse=s<0)
@@ -245,7 +245,7 @@ def main():
     gapline(c,P)
     pbline(c,h)
     legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
-    B={g:bigs(c,h,now,g) for g in(1,-1)};mid=lambda p,g:[v for v in walls(c,p,g) if v not in bigs(c,h4b,p,g)][:3];h4b=h
+    B={g:bigs(c,h,now,g) for g in(1,-1)};top=lambda g:max(x[2] for x in c[-24:]) if g>0 else min(x[3] for x in c[-24:]);mid=lambda p,g:sorted({v for v in walls(c,p,g)+([top(g)] if g*(top(g)-p)>0 else []) if v not in bigs(c,h4b,p,g)},reverse=g<0)[:3];h4b=h
     print('큰 벽(목표·손익비는 여기까지) 위',B[1][:3] or '없음','아래',B[-1][:3] or '없음','| 중간 고점·저점(들어간 뒤 볼 곳, 막는 이유 아님) 위',mid(now,1),'아래',mid(now,-1))
     o=boxes(c)
     if o:
