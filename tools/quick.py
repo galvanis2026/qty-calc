@@ -67,6 +67,11 @@ def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-ord
     E=[t for t,v in(('레그 바닥에서 10봉 넘음',i-lo>=10),('20봉 중 가장 큰 봉',big),('돌파봉 꼬리 1/4 이상',x[2]-x[4]>=.25*(x[2]-x[3])),('다음 봉이 반대색',bool(f) and f[0][4]<f[0][1]),('측정 이동 목표에 닿음',top>=mm)) if v]
     print(f"◆ 돌파 {hm(x[0])[6:]} {'위' if s>0 else '아래'}로: 레그 시작 {A(leg)}({hm(q[lo][0])[6:]})에서 {i-lo}봉째에 돌파, 지금 {n-1-lo}봉째 | 돌파 지점 {A(bp)}, 눌림 끝 {A(pb)} → 갭 {'열림 %.1f'%(pb-bp) if op else '꼬리로 닫힘'+(' · 종가도 안으로 마감(소진갭)' if any(y[4]<bp for y in f) else ' · 종가는 아직 밖')}")
     print(f"   측정갭이면 목표 {A(mm):.1f}{'(닿음)' if top>=mm else ''} | 5분봉이 {A(bp)} 안으로 마감하면 소진갭 | 소진 쪽 모양 {len(E)}/5 {E} — 모양 개수로는 결과가 안 갈렸음, 목표를 정하는 재료로만")
+    if len(f)>=12:   # 돌파 뒤 옆으로 간 범위에서의 자리 (12/30 17:10 롱을 놓친 까닭: 돌파 전 레그까지 섞어 재서 위 1/3로 나왔음)
+        hi=max(y[2] for y in c[i:]);dn=min(y[3] for y in c[i+1:]) if s>0 else min(y[3] for y in c[i:])
+        if s<0: hi=max(y[2] for y in c[i+1:])
+        w=hi-dn;z=(c[-1][4]-dn)/w*100;v=(min(y[3] for y in c[-2:])-dn)/w*100;u=(max(y[2] for y in c[-2:])-dn)/w*100
+        print(f"   돌파 뒤 범위 {dn}~{hi} ({len(f)}봉, 평소 봉의 {w/a:.1f}배): 지금 {z:.0f}%, 방금 두 봉의 저점 {v:.0f}%·고점 {u:.0f}%"+(' ★ 아래 1/3 — 두 번째 바닥에서 양봉 마감이면 셋업 5번 롱 자리, ⏸여도 말할 것' if v<=33 and w>=2.5*a else '')+(' ★ 위 1/3 — 두 번째 꼭대기에서 음봉 마감이면 셋업 5번 숏 자리, 롱은 안 삼' if u>=67 and w>=2.5*a else '')+f" | 미리 줄 자리: 롱 {dn}~{dn+w/3:.1f}, 숏 {hi-w/3:.1f}~{hi}, 밖으로 5분봉 2개 마감하면 첫 눌림")
     if P and (P[0]>P[1])==(s>0):
         e,st=s*P[0],s*P[1];o=[]
         for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-.1),('돌파 시작점 밖',min(sp,bp)-.1)): o.append(f"{nm} {A(v):.1f} 거리 {e-v:.0f} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
