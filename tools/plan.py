@@ -44,7 +44,7 @@ def main():
     if not a.o: return
     R=max(1.1,im.width/1500,S['k']*.72)
     if len(S['l'])==1 and x1-X(q.t2)<330*R:   # 오른쪽 빈 곳이 좁으면 가격 눈금만 옆으로 밀어 그릴 자리를 냄 (봉·선은 그대로)
-        w=int(430*R-(x1-X(q.t2)));z=np.asarray(im);hd=int(L['o'][1]*S['k']);hg=int(im.width*.62);hg=hg if hd<9 or z[6:hd-2,hg-9:hg+9].std()<2 else im.width-2;ins=lambda z,g:np.concatenate([z[:,:g],np.repeat(z[:,g:g+1],w,1),z[:,g:]],1);im=Image.fromarray(np.concatenate([ins(z[:hd],hg),ins(z[hd:],int(x1)-3)]) if hd else ins(z,int(x1)-3));x1+=w
+        w=int(430*R-(x1-X(q.t2)));z=np.asarray(im);hd=int(L['o'][1]*S['k']);hg=int(im.width*.62);hg=hg if hd<9 or z[6:hd-2,hg-9:hg+9].std((0,1)).max()<2 else im.width-2;ins=lambda z,g:np.concatenate([z[:,:g],np.repeat(z[:,g:g+1],w,1),z[:,g:]],1);im=Image.fromarray(np.concatenate([ins(z[:hd],hg),ins(z[hd:],int(x1)-3)]) if hd else ins(z,int(x1)-3));x1+=w
     f=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',int(s*R),index=1)
     raw=np.asarray(im).astype(int);busy=((raw.max(2)-raw.min(2))>70).astype(np.int32);I=np.pad(busy.cumsum(0).cumsum(1),((1,0),(1,0)));used=[]
     ov=Image.new('RGBA',im.size,(0,0,0,0));d1=ImageDraw.Draw(ov);xl=X(q.t2);lp=lambda v:max(y0,min(y1,Y(v)));zx=max(x0,xl-3*(X(q.t2)-X(q.t2-bs)));P=[]
