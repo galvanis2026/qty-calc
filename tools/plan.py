@@ -44,7 +44,7 @@ def main():
     if not a.o: return
     R=max(1.1,im.width/1500,S['k']*.72)
     if len(S['l'])==1 and x1-X(q.t2)<330*R:   # 오른쪽 빈 곳이 좁으면 가격 눈금만 옆으로 밀어 그릴 자리를 냄 (봉·선은 그대로)
-        w=int(430*R-(x1-X(q.t2)));z=np.asarray(im);hd=int(L['o'][1]*S['k']);ins=lambda z,g:np.concatenate([z[:,:g],np.repeat(z[:,g:g+1],w,1),z[:,g:]],1);im=Image.fromarray(np.concatenate([ins(z[:hd],int(im.width*.62)),ins(z[hd:],int(x1)-3)]) if hd else ins(z,int(x1)-3));x1+=w
+        w=int(430*R-(x1-X(q.t2)));z=np.asarray(im);hd=int(L['o'][1]*S['k']);hg=int(im.width*.62);hg=hg if hd<9 or z[6:hd-2,hg-9:hg+9].std()<2 else im.width-2;ins=lambda z,g:np.concatenate([z[:,:g],np.repeat(z[:,g:g+1],w,1),z[:,g:]],1);im=Image.fromarray(np.concatenate([ins(z[:hd],hg),ins(z[hd:],int(x1)-3)]) if hd else ins(z,int(x1)-3));x1+=w
     f=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',int(s*R),index=1)
     raw=np.asarray(im).astype(int);busy=((raw.max(2)-raw.min(2))>70).astype(np.int32);I=np.pad(busy.cumsum(0).cumsum(1),((1,0),(1,0)));used=[]
     ov=Image.new('RGBA',im.size,(0,0,0,0));d1=ImageDraw.Draw(ov);xl=X(q.t2);lp=lambda v:max(y0,min(y1,Y(v)));zx=max(x0,xl-3*(X(q.t2)-X(q.t2-bs)));P=[]
@@ -66,13 +66,14 @@ def main():
             n=max(1e-6,((r[0]-p[0])**2+(r[1]-p[1])**2)**.5);t=0
             while t<n:
                 u,v=t/n,min(1,(t+g[0]*R)/n);D.line([(p[0]+(r[0]-p[0])*u,p[1]+(r[1]-p[1])*u),(p[0]+(r[0]-p[0])*v,p[1]+(r[1]-p[1])*v)],fill=c,width=w);t+=(g[0]+g[1])*R
-    def tag(ls,c,at,sz=17,band=None):   # 이름표: 봉이 없고 다른 이름표와 안 겹치는 빈 곳에 두고 선으로 이음
+    def tag(ls,c,at,sz=17,band=None,ob=()):   # 이름표: 봉이 없고 다른 이름표와 안 겹치는 빈 곳에 두고 선으로 이음. band = 가로로 긴 구역·선의 이름표는 그 위에 바로 얹음, ob = 덮으면 안 되는 다른 자리의 구역
         F=f(sz);w=int(max(D.textlength(t,font=F) for t in ls)+18*R);h=int(len(ls)*(sz+7)*R+8*R);ax,ay=at;best=None;st=int(14*R)
         for yy in range(int(y0+4),int(max(y0+5,y1-h-2)),st):
             for xx in range(int(x0+6),int(max(x0+7,x1-w-4)),st):
-                if any(xx<u[2]+6 and xx+w>u[0]-6 and yy<u[3]+6 and yy+h>u[1]-6 for u in used): continue
+                if any(xx<u[2]+6 and xx+w>u[0]-6 and yy<u[3]+6 and yy+h>u[1]-6 for u in used) or any(yy<u[1] and yy+h>u[0] for u in ob): continue
                 n=I[yy+h,xx+w]-I[yy,xx+w]-I[yy+h,xx]+I[yy,xx];ax=min(max(xx+w/2,band[0]),band[1]) if band else at[0];cx=min(max(ax,xx),xx+w);cy=min(max(ay,yy),yy+h);dd=((cx-ax)**2+(cy-ay)**2)**.5
-                if dd<12*R: dd+=60*R
+                if band: dd=abs(yy+h/2-ay)+abs(xx-(xl+30*R))*.15
+                elif dd<12*R: dd+=60*R
                 co=n/(w*h)*60000+dd+(0 if xx>xl else 60*R)
                 if best is None or co<best[0]: best=(co,xx,yy,cx,cy,ax)
         if not best: return
@@ -94,7 +95,7 @@ def main():
             for i in range(12): cx,cy=p[0]+(r[0]-p[0])*i/12,p[1]+(r[1]-p[1])*i/12;used.append((cx-6*R,cy-6*R,cx+6*R,cy+6*R))
         dash(pt,W,lw+1);(ax,ay),(bx,by)=pt[-2:];n=max(1,((bx-ax)**2+(by-ay)**2)**.5);ux,uy=(bx-ax)/n,(by-ay)/n;r=13*R;D.polygon([(bx+ux*4,by+uy*4),(bx-ux*r-uy*r*.6,by-uy*r+ux*r*.6),(bx-ux*r+uy*r*.6,by-uy*r-ux*r*.6)],fill=W)
     for k,s,e1,e2,sl,tp,tx,c,ym in P:
-        nm='롱' if s>0 else '숏';tag([f"{nm} {e1:,.0f}~{e2:,.0f}" if e2>e1 else f"{nm} {e1:,.0f}",*[t for t in tx.split('|') if t]],c,(xl,ym),19,(xl,x1))
+        nm='롱' if s>0 else '숏';tag([f"{nm} {e1:,.0f}~{e2:,.0f}" if e2>e1 else f"{nm} {e1:,.0f}",*[t for t in tx.split('|') if t]],c,(xl,ym),19,(xl,x1),[(lp(z[3])-2,lp(z[2])+2) for z in P if z[2:4]!=(e1,e2)])
     for v,t in a.fold: tag([f'접는 선 {float(v):,.0f}',*[u for u in t.split('|') if u]],W,(xl,lp(float(v))),17,(xl,x1))
     for v,t in a.line: tag([u for u in t.split('|')],GR,(xl,lp(float(v))),15,(x0,x1))
     for h,v,t in a.at:
