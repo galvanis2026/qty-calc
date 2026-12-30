@@ -112,7 +112,40 @@ def rng(c):   # 레이더 rngCalc와 같은 거래범위 상자 — 마지막 �
             f=find(i,ra,min(150,i-end)) if min(150,i-end)>=20 else None
             if f: act=dict(t=f[1],b=f[2],h=f[1]-f[2],o=0,d=0,k=-1,lu=i,ld=i)
     return (act['b'],act['t']) if act else None
-def legs(c):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). 레이더 legCalc·legAdv와 같은 규칙 — 한쪽을 고치면 같이 고칠 것
+def arbox(I,c,now):   # AR박스 (형 12/30 21:32: 거래범위는 눈으로, AR박스 중심으로 그린다). 빨간 선 = 레이더와 같음(최근 7일 15분봉 거래량 상위 3%)
+    def f(k):
+        u=f'https://www.okx.com/api/v5/market/history-candles?instId={I}&bar=15m&limit=300&after={int(now-k*27e7)}'
+        return json.loads(subprocess.run(['curl','-s','-m','8',u],capture_output=True,text=True).stdout).get('data',[])
+    with T(3) as p: r=sorted({int(x[0]):(int(x[0]),*map(float,x[1:5]),float(x[6])) for d in p.map(f,(0,1,2)) for x in d if int(x[0])+9e5<=now}.values())[-672:]
+    if len(r)<336: return None
+    red=sorted(x[5] for x in r)[int(.97*len(r))];A=sum(x[2]-x[3] for x in r[-50:])/50
+    for i in range(len(r)-1,max(24,len(r)-97),-1):   # 하루 안의 마지막 빨간 선 봉
+        if r[i][5]<red: continue
+        w=r[i-24:i];s=1 if r[i][2]>=max(x[2] for x in w) else -1 if r[i][3]<=min(x[3] for x in w) else 0
+        if not s: continue
+        q=[(x[2],x[3]) if s>0 else (-x[3],-x[2]) for x in r];z=q[i][0];e=None;ok=False
+        for j in range(i+1,len(r)):
+            if e is None or q[j][1]<q[e][1]:
+                if not ok: e=j;continue
+            if not ok and z-q[e][1]>=A and q[j][0]-q[e][1]>=.33*(z-q[e][1]): ok=True;break
+        z0=abs(z);o1=abs(q[e][1]) if e is not None else None;d=dict(s=s,t=r[i][0],v=r[i][5],red=red,z=z0,o=o1,ok=ok)
+        if ok:
+            lo,hi=min(z0,o1),max(z0,o1);n=0;g=0
+            for x in reversed([x for x in c if x[0]>r[e][0]]):
+                k=1 if x[4]>hi else -1 if x[4]<lo else 0
+                if not k or g and k!=g: break
+                g=k;n+=1
+            d.update(lo=lo,hi=hi,out=g*n)
+        return d
+    return dict(red=red)
+def arline(a,now):
+    if not a: print('▣ AR박스: 15분봉 자료를 못 받음');return None
+    if 's' not in a: print(f"▣ AR박스 없음 — 하루 안에 끝자리에서 빨간 선(15분 {a['red']:.0f} BTC)을 넘은 봉이 없음. 형이 눈으로 그린 박스를 쓸 것");return None
+    h=f"▣ AR박스 ({'오르다' if a['s']>0 else '내리다'} 터짐, {hm(a['t'])} 15분봉 {a['v']:.0f} BTC > 빨간 선 {a['red']:.0f}): 0 {a['z']}"
+    if not a['ok']: print(h+f" · 1은 아직 안 정해짐 (지금까지 {a['o']})");return None
+    lo,hi=a['lo'],a['hi'];n=a['out'];print(h+f" · 1 {a['o']} · 중심 {(lo+hi)/2:.1f} | 지금 {(now-lo)/(hi-lo)*100:.0f}%"+(f" · 5분봉 {abs(n)}개째 {'위' if n>0 else '아래'}에서 마감" if n else ' · 안에 있음'))
+    return None if abs(n)>=5 else (lo,hi)
+def legs(c,ar=None):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). 레이더 legCalc·legAdv와 같은 규칙(한쪽을 고치면 같이). 박스만 다름: 여기는 AR박스가 있으면 그것 먼저
     n=len(c);S=[0]
     for x in c: S.append(S[-1]+x[2]-x[3])
     P=[];d=1;hi=lo=20
@@ -135,7 +168,7 @@ def legs(c):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). �
                 st=x[4]-x[1]>=r/3 and (x[4]-x[3])/r>=2/3 and (x[2]-x[4])/r<=.25 and x[4]>y[4]
                 if g is None or st and not g[1]: g=(j,st)
             if g and n-1-g[0]<=2: o['sig']=g
-        r=o['sig'][0] if o['sig'] else n-1;w=c[max(0,r-59):r+1];bx=(min(b[0],c[r][3]),max(b[1],c[r][2]),'거래범위 상자') if b else None
+        r=o['sig'][0] if o['sig'] else n-1;w=c[max(0,r-59):r+1];bx=(*ar,'AR박스') if ar else (min(b[0],c[r][3]),max(b[1],c[r][2]),'거래범위 상자') if b else None
         if not bx and r>=60:
             l,h=min(x[3] for x in w),max(x[2] for x in w)
             if h>l and A(c[r][4]-w[0][4])<.35*(h-l): bx=(l,h,'최근 60봉 범위')
@@ -145,8 +178,8 @@ def legs(c):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). �
             o['v']='하지 말자 — 선이 박스 끝 1/3까지 안 감' if pe>1/3+tl else f'선 {nm}2 기다리기 — 첫 선만 끝남' if k<2 else '패스 — 들어갈 값이 박스 가운데를 넘음, 진입가를 당기지 말 것' if pg>.5+tl else '신호봉이 약함 — 강한 봉을 기다림' if not o['sig'][1] else f'이제부터 볼 자리 (들어가라는 뜻 아님) — 박스 밖 손절 {A(sw):.1f}, 거리 {g-sw:.1f}, 반대쪽 끝까지 {(U-g)/(g-sw):.1f}배, 물량은 그만큼 줄임'
         out.append(o)
     return out
-def legline(c):
-    for o in legs(c):
+def legline(c,ar=None):
+    for o in legs(c,ar):
         s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
         print(f"{'↘' if s>0 else '↗'} 선으로 센 {nm} ({'고점' if s>0 else '저점'} {hm(T[0])[6:]} {T[2] if s>0 else T[3]}부터): "+(', '.join(f"{nm}{k+1}{'?' if o['run'] and k==len(E)-1 else ''} {hm(c[i][0])[6:]} {p(i)}" for k,i in enumerate(E[:5])) or '아직 없음')+(' · 5개째라 세기 중단' if len(E)>4 else '')+(f" | {o['bx'][2]} {o['bx'][0]}~{o['bx'][1]}" if o['bx'] else '')
               +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else ''))
@@ -185,7 +218,7 @@ def main():
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
     gapline(c,P)
-    legline(c)
+    legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now))
     print('벽(뚜렷한 고점·저점) 위',walls(c,now,1)[:3],'아래',walls(c,now,-1)[:3])
     o=boxes(c)
     if o:
