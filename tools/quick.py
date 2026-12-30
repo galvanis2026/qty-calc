@@ -76,6 +76,80 @@ def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-ord
         e,st=s*P[0],s*P[1];o=[]
         for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-.1),('돌파 시작점 밖',min(sp,bp)-.1)): o.append(f"{nm} {A(v):.1f} 거리 {e-v:.0f} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
         print('   '+' | '.join(o)+' — 짧으면 스윙형(2배 이상), 길면 확률형(1배)')
+def rng(c):   # 레이더 rngCalc와 같은 거래범위 상자 — 마지막 봉까지 살아 있는 것의 (바닥, 꼭대기)
+    N=len(c);H=[x[2] for x in c];L=[x[3] for x in c];C=[x[4] for x in c];O=[x[1] for x in c];S=[0]
+    for h,l in zip(H,L): S.append(S[-1]+h-l)
+    act=None;end=-1
+    def find(i,ra,lim):
+        hi,lo=H[i],L[i]
+        for n in range(1,lim+1):
+            j=i-n+1
+            if j<0: break
+            hi=max(hi,H[j]);lo=min(lo,L[j])
+            if n>=20 and hi-lo>=3*ra and abs(C[i]-O[j])<=.33*(hi-lo):
+                up,dn=lo+(hi-lo)*2/3,lo+(hi-lo)/3;last=alt=0
+                for k in range(j,i+1):
+                    a,b=H[k]>=up,L[k]<=dn;z=(1 if C[k]>=(up+dn)/2 else -1) if a and b else 1 if a else -1 if b else 0
+                    if z: alt+=last!=0 and z!=last;last=z
+                if alt>=3: return n,hi,lo
+    for i in range(50,N):
+        ra=(S[i+1]-S[i-49])/50 or 1e-9;tol=.25*ra
+        if act:
+            d=1 if C[i]>act['t']+tol else -1 if C[i]<act['b']-tol else 0
+            if d:
+                if act['o']==0 or d!=act['d']: act.update(o=1,d=d,k=i)
+                else: act['o']+=1
+                if act['o']>=5: end=act['k'];act=None
+            else:
+                act['o']=0;r3=(act['t']-act['b'])/3
+                if H[i]>=act['t']-r3: act['lu']=i
+                if L[i]<=act['b']+r3: act['ld']=i
+                hn=max(H[max(0,i-39):i+1]);ln=min(L[max(0,i-39):i+1]);nb=min(ln,act['t']-act['h']*.5);nt=max(hn,act['b']+act['h']*.5);did=False
+                if i-act['ld']>40 and nb>act['b']: act['b']=nb;did=True
+                elif i-act['lu']>40 and nt<act['t']: act['t']=nt;did=True
+                if did: act['lu']=act['ld']=i
+        if not act:
+            f=find(i,ra,min(150,i-end)) if min(150,i-end)>=20 else None
+            if f: act=dict(t=f[1],b=f[2],h=f[1]-f[2],o=0,d=0,k=-1,lu=i,ld=i)
+    return (act['b'],act['t']) if act else None
+def legs(c):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). 레이더 legCalc·legAdv와 같은 규칙 — 한쪽을 고치면 같이 고칠 것
+    n=len(c);S=[0]
+    for x in c: S.append(S[-1]+x[2]-x[3])
+    P=[];d=1;hi=lo=20
+    for i in range(20,n):
+        t=1.5*(S[i]-S[i-20])/20
+        if d>0:
+            if c[i][2]>=c[hi][2]: hi=i
+            elif c[hi][2]-c[i][3]>=t: P.append((hi,1));d=-1;lo=min(range(hi+1,i+1),key=lambda j:c[j][3])
+        elif c[i][3]<=c[lo][3]: lo=i
+        elif c[i][2]-c[lo][3]>=t: P.append((lo,-1));d=1;hi=max(range(lo+1,i+1),key=lambda j:c[j][2])
+    P.append((hi if d>0 else lo,d));out=[];b=rng(c)
+    for s in(1,-1):
+        q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];T=max(range(max(0,n-40),n),key=lambda j:q[j][2])
+        E=[i for i,z in P if i>T and z==-s];k=len(E);nm='H' if s>0 else 'L';A=abs;o=dict(s=s,T=T,E=E,run=bool(E) and P[-1]==(E[-1],-s),sig=None)
+        if 1<=k<=4 and P[-1][0]>=E[-1]:
+            g=None
+            for j in range(E[-1],min(n-1,E[-1]+2)+1):
+                x,y=q[j],q[j-1];r=x[2]-x[3]
+                if not(r>0 and x[4]>x[1] and (x[4]-x[3])/r>=.65): continue
+                st=x[4]-x[1]>=r/3 and (x[4]-x[3])/r>=2/3 and (x[2]-x[4])/r<=.25 and x[4]>y[4]
+                if g is None or st and not g[1]: g=(j,st)
+            if g and n-1-g[0]<=2: o['sig']=g
+        r=o['sig'][0] if o['sig'] else n-1;w=c[max(0,r-59):r+1];bx=(min(b[0],c[r][3]),max(b[1],c[r][2]),'거래범위 상자') if b else None
+        if not bx and r>=60:
+            l,h=min(x[3] for x in w),max(x[2] for x in w)
+            if h>l and A(c[r][4]-w[0][4])<.35*(h-l): bx=(l,h,'최근 60봉 범위')
+        o['bx']=bx
+        if o['sig'] and bx:
+            W=bx[1]-bx[0];a=(S[r+1]-S[r-49])/50;tl=.25*a/W;e,g=q[E[-1]][3],q[r][2];B,U=(bx[0],bx[1]) if s>0 else (-bx[1],-bx[0]);pe,pg=(e-B)/W,(g-B)/W;sw=B-.25*a
+            o['v']='하지 말자 — 선이 박스 끝 1/3까지 안 감' if pe>1/3+tl else f'선 {nm}2 기다리기 — 첫 선만 끝남' if k<2 else '패스 — 들어갈 값이 박스 가운데를 넘음, 진입가를 당기지 말 것' if pg>.5+tl else '신호봉이 약함 — 강한 봉을 기다림' if not o['sig'][1] else f'이제부터 볼 자리 (들어가라는 뜻 아님) — 박스 밖 손절 {A(sw):.1f}, 거리 {g-sw:.1f}, 반대쪽 끝까지 {(U-g)/(g-sw):.1f}배, 물량은 그만큼 줄임'
+        out.append(o)
+    return out
+def legline(c):
+    for o in legs(c):
+        s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
+        print(f"{'↘' if s>0 else '↗'} 선으로 센 {nm} ({'고점' if s>0 else '저점'} {hm(T[0])[6:]} {T[2] if s>0 else T[3]}부터): "+(', '.join(f"{nm}{k+1}{'?' if o['run'] and k==len(E)-1 else ''} {hm(c[i][0])[6:]} {p(i)}" for k,i in enumerate(E[:5])) or '아직 없음')+(' · 5개째라 세기 중단' if len(E)>4 else '')+(f" | {o['bx'][2]} {o['bx'][0]}~{o['bx'][1]}" if o['bx'] else '')
+              +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else ''))
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
     for i in range(max(3,a),len(c)-3):
@@ -111,6 +185,7 @@ def main():
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
     gapline(c,P)
+    legline(c)
     print('벽(뚜렷한 고점·저점) 위',walls(c,now,1)[:3],'아래',walls(c,now,-1)[:3])
     o=boxes(c)
     if o:
