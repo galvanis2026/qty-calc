@@ -53,11 +53,12 @@ def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-ord
     n=len(c);best=None
     for s in(1,-1):
         q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];last=-99
-        for i in range(max(70,n-80),n):
+        for i in range(max(70,n-140),n):
             _,o,h,l,k=q[i];bp=max(y[2] for y in q[i-48:i]);ab=sum(abs(y[4]-y[1]) for y in q[i-20:i])/20
             if k>bp and k-o>=1.5*ab and i-last>=20: last=i;ev=(i,bp)
-        if last>=n-40 and (not best or last>best[1]): best=(s,last,ev[1],q)
-    if not best: print('◆ 최근 40봉 안에 4시간 범위를 넘은 돌파 없음 — 돌파 매매 아님');return
+        if last>=n-40 or last>=n-100 and all(y[4]>ev[1] for y in q[last+1:]):   # 40봉이 지나도 갭이 종가로 안 닫혔으면 계속 보여 줌
+            if not best or last>best[1]: best=(s,last,ev[1],q)
+    if not best: print('◆ 살아 있는 돌파 없음 (최근 40봉 안에 4시간 범위를 넘은 돌파도, 안 닫힌 갭도 없음) — 돌파 매매 아님');return
     s,i,bp,q=best;a=sum(y[2]-y[3] for y in q[i-20:i])/20;lo=min(range(i-60,i+1),key=lambda j:q[j][3]);leg=q[lo][3];j=i
     while j>i-12 and q[j][3]>q[j-1][3] and q[j][2]>q[j-1][2]: j-=1
     sp=min(y[3] for y in q[j:i+1]);f=q[i+1:];A=abs;pb=min([y[3] for y in f] or [q[i][4]]);op=pb>bp;top=max(y[2] for y in q[i:])
