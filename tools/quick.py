@@ -74,6 +74,9 @@ def main():
         print(f'   국면 재료: 20봉 중 EMA 위 {up}봉 | 20봉 고점에서 {19-ih}봉째 되돌림 {dn:.1f}배, 저점에서 {19-il}봉째 반등 {ri:.1f}배 (평소 봉 길이 기준, 좁은 채널은 1~3봉·2배 미만)')
     w=c[-144:];hi=max(x[2] for x in w);lo=min(x[3] for x in w);z=(now-lo)/(hi-lo)*100
     print(f'최근 12시간 {lo}~{hi}, 지금 {z:.0f}%','위 1/3' if z>67 else '아래 1/3' if z<33 else '⚠ 가운데')
+    q48=c[-50:-2];Ec=emas(c);A5=sum(x[2]-x[3] for x in c[-50:])/50;sl=(Ec[-1]-Ec[-11])/A5;H4,L4=max(x[2] for x in c[-48:]),min(x[3] for x in c[-48:]);z4=(now-L4)/(H4-L4)*100   # 관망 구간 (형 12/30 15:22): 5분 20 EMA가 거의 평평하고 돌파도 없음
+    bo='위' if all(x[4]>max(y[2] for y in q48) for x in c[-2:]) else '아래' if all(x[4]<min(y[3] for y in q48) for x in c[-2:]) else ''
+    print((f'⏸ 관망 구간: 5분 추세가 안 보임 (20 EMA 10봉 기울기 {sl:+.1f}, 4시간 범위 {L4}~{H4}의 {z4:.0f}%) — 심리적 자본만 쓰는 자리라고 꼭 말할 것. 예외는 범위 끝 1/3의 두 번째 신호뿐' if abs(sl)<1 and not bo else f'▶ 5분 방향 있음: 20 EMA 10봉 기울기 {sl:+.1f}'+(f', 4시간 범위 {bo}로 2봉 마감 돌파' if bo else '')))
     a50=sum(x[2]-x[3] for x in c[-50:])/50;t=c[-20:];H=max(x[2] for x in t)-min(x[3] for x in t)
     if H<=3*a50: print(f'⚠ 형 실수: 좁은 거래범위(20봉 높이가 평소 봉의 {H/a50:.1f}배) — 안에서 들어가지 말 것')
     for sg,nm in((1,'위로'),(-1,'아래로')):
