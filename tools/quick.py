@@ -215,6 +215,34 @@ def pushes(c,sg):
             if rec and i-rec[-1]<5: rec[-1]=i
             else: rec.append(i)
     return [(hm(c[i][0]),abs(v[i])) for i in rec[-3:]],(len(c)-1-rec[-1] if rec else 999),len(rec)
+def frame(I,c,m15,h,h4,now,ab,cut,m5):   # 틀 (형 12/31 08:44 "조언해 준 틀이 있어야 돼, 항상 그게 나와야 돼"). 레이더 안내문(index.html GKN)과 같은 여섯 줄·같은 순서. 답은 이 순서로 씀
+    f15=[x for x in m15 if x[5]=='1'];H={}
+    for x in f15: k=x[0]//3600000;y=H.get(k);H[k]=(k,y[1],max(y[2],x[2]),min(y[3],x[3]),x[4],y[5]+1) if y else (k,*x[1:5],1)
+    h1=[x for x in H.values() if x[5]==4];a=sum(x[2]-x[3] for x in c[-50:])/50;E=dict(zip(('4시간','1시간','15분','5분'),(emas(v)[-1] for v in(h,h1,f15,c))));sd={k:now>v for k,v in E.items()};up=sum(sd[k] for k in('4시간','1시간','15분'))
+    Ec=emas(c);sl=(Ec[-1]-Ec[-11])/a;w=c[-144:];hi,lo=max(x[2] for x in w),min(x[3] for x in w);z=(now-lo)/(hi-lo)*100;q48=c[-50:-2]
+    bo=1 if all(x[4]>max(y[2] for y in q48) for x in c[-2:]) else -1 if all(x[4]<min(y[3] for y in q48) for x in c[-2:]) else 0
+    t=c[-20:];nar=max(x[2] for x in t)-min(x[3] for x in t)<=3*a;box=ab if ab and ab.get('ok') and abs(ab['out'])<5 else None
+    cy=('위' if bo>0 else '아래')+'로 막 돌파' if bo else '좁은 거래범위' if nar else '방향 없음(거래범위 쪽)' if abs(sl)<1 else ('위' if sl>0 else '아래')+'로 가는 중'
+    n0=lambda v:f'{v:.0f}' if now>=1000 else f'{v:g}';F=lambda V:' · '.join(n0(v) for v in V)
+    B={g:bigs(c,h,now,g)[:2] for g in(1,-1)};tp={1:max(x[2] for x in m5[-60:]),-1:min(x[3] for x in m5[-60:])};M={g:sorted({v for v in walls(c,now,g)+([tp[g]] if g*(tp[g]-now)>0 else []) if v not in bigs(c,h,now,g)},reverse=g<0)[:2] for g in(1,-1)};x=c[-1];r=max(x[2]-x[3],1e-9);cp=(x[4]-x[3])/r*100
+    pt=[f"{'위' if g>0 else '아래'}로 {n}번 밀림({'웻지 '+('천장' if g>0 else '바닥')+' 의심' if n<5 else '오래된 추세, 끝 의심'})" for g in(1,-1) for _,ago,n in[pushes(c,g)] if n>=3 and ago<=30];bx=boxes(c)
+    if bx: pt.append(f"좁은 상자 {n0(bx['B'])}~{n0(bx['T'])} {bx['d']}로 깨짐"+(', 다시 안으로(돌파 실패)' if bx['back'] else ''))
+    pt+=[f"옆으로 가는 깃발({f['d']}, {f['n']}봉)" for f in cand(c,E['4시간'])];L=[]
+    for o in legs(c,(box['lo'],box['hi']) if box else None):
+        n=len(o['E']);nm='H' if o['s']>0 else 'L';L.append(f"{nm}{n}{'(가는 중)' if o['run'] else ''}" if 0<n<5 else f'{nm} 없음' if not n else f'{nm} 5개 넘음')
+    left=max(0,int((c[-1][0]+6e5-(cut or d_now()))/1000))
+    print(f"━━ 틀 (답도 이 순서로) ━━ {hm(c[-1][0]+6e5)[6:]} 마감까지 {left//60}분 {left%60}초")
+    print('1 큰 시간대:',' · '.join(f"{k} {'위' if sd[k] else '아래'}(EMA {n0(E[k])})" for k in('4시간','1시간','15분')),'→','셋 다 위, 롱 쪽' if up==3 else '셋 다 아래, 숏 쪽' if up==0 else '엇갈림')
+    print(f"2 사이클: 5분 {cy} (EMA 기울기 {sl:+.1f}) · 12시간 {n0(lo)}~{n0(hi)}의 {z:.0f}%"+(f" · AR박스 {n0(box['lo'])}~{n0(box['hi'])}의 {(now-box['lo'])/(box['hi']-box['lo'])*100:.0f}% (형이 그린 AR이 있으면 그것 먼저)" if box else ''))
+    print(f"3 지지·저항: 위 {F(B[1]) or '열림'} (중간 {F(M[1]) or '없음'}) / 아래 {F(B[-1]) or '열림'} (중간 {F(M[-1]) or '없음'})")
+    print('4 패턴:',' · '.join(pt) or '뚜렷한 것 없음')
+    print(f"5 신호봉: 방금 {hm(x[0])[6:]} {'양봉' if x[4]>=x[1] else '음봉'}, 아래에서 {cp:.0f}% 자리 마감, 길이 평소의 {r/a:.1f}배"+('' if cut else f" | 지금 봉 {m5[-1][1:5]}"))
+    print('6 H1·H2 (선으로):',' / '.join(L))
+    near=lambda V,g:' · '.join(f'{n} {n0(v)}' for v,n in sorted(V,reverse=g>0) if 0<(now-v)*g<8*a) or '가까운 것 없음'
+    S0=[(E['5분'],'5분 EMA'),(E['15분'],'15분 EMA'),(E['1시간'],'1시간 EMA')]+([(box['lo'],'AR 바닥'),(box['hi'],'AR 꼭대기'),((box['lo']+box['hi'])/2,'AR 중심(여기선 안 함)')] if box else [])
+    print('볼 자리 재료(가까운 순) 아래 롱:',near(S0+[(v,'중간 저점') for v in M[-1]]+[(v,'큰 벽') for v in B[-1]],1),'| 위 숏:',near(S0+[(v,'중간 고점') for v in M[1]]+[(v,'큰 벽') for v in B[1]],-1))
+    print('→ 그림: python3 tools/plan.py 캡처.png -o 그림.png --long 구간 손절 익절 "글" --short … --fold 값 "글" | 답 마지막 줄: [값] BTC 롱 진입 / 손절 / 익절 · 25U · HH:MM\n━━ 아래는 자세한 재료 ━━')
+d_now=lambda:d.datetime.now().timestamp()*1000
 def main():
     I=sys.argv[1];P=[float(x) for x in sys.argv[2:4]] if len(sys.argv)>3 else None;cut=int(sys.argv[-1]) if len(sys.argv) in(3,5) else 0
     def g(b):
@@ -225,7 +253,8 @@ def main():
     with T(3) as p: m5,m15,h4=p.map(g,['5m','15m','4H'])
     c=[x for x in m5 if x[5]=='1'];h=[x for x in h4 if x[5]=='1'];e4=emas(h)[-1];now=m5[-1][4]
     print('⛔ 절대 하지 말 것 (형 12/30): ① 수수료를 어떤 모양으로도 넣기(뺀 금액 포함, 금액은 OKX 화면 숫자) ② 손익비 맞추려고 진입가 당기기 — 안 나오면 패스 ③ 마감가 바로 위 한 값으로 빡빡하게 주기 — 구간으로 ④ 거래범위 중간·좁아지는 횡보 안에서 「들어가」 — 첫마디는 「하지 말자」 ⑤ 바로 위 고점(바로 아래 저점)까지의 거리로 손익비를 재거나 진입을 막기 — 되돌림·깃발은 그 고점을 뚫고 그 이상을 먹으려고 들어가는 것. 거기서 움직임이 안 좋으면 그때 정리 (형 12/31, 두 번 어김)')
-    print('현재',now,'| 4시간 20 EMA',round(e4,1),'(위)' if now>e4 else '(아래)')
+    print('현재',now)
+    ab=arbox(I,c,cut or d_now());frame(I,c,m15,h,h4,now,ab,cut,m5)
     for n,r in(('5분',m5),('15분',m15)):
         y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
         print(n,'마감봉',hm(x[0]),x[1:5],'양봉' if x[4]>x[1] else '음봉',f'종가 자리 {q:.0f}% 길이 {x[2]-x[3]:.1f}(평균 {av:.1f}) | 20 EMA {emas(r)[-1]:.1f}')
@@ -244,7 +273,7 @@ def main():
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
     gapline(c,P)
     pbline(c,h)
-    legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
+    legline(c,arline(ab,now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
     B={g:bigs(c,h,now,g) for g in(1,-1)};top=lambda g:max(x[2] for x in c[-60:]) if g>0 else min(x[3] for x in c[-60:]);mid=lambda p,g:sorted({v for v in walls(c,p,g)+([top(g)] if g*(top(g)-p)>0 else []) if v not in bigs(c,h4b,p,g)},reverse=g<0)[:3];h4b=h
     print('큰 벽(목표·손익비는 여기까지) 위',B[1][:3] or '없음','아래',B[-1][:3] or '없음','| 중간 고점·저점(들어간 뒤 볼 곳, 막는 이유 아님) 위',mid(now,1),'아래',mid(now,-1))
     o=boxes(c)

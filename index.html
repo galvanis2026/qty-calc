@@ -7228,7 +7228,7 @@ function capShot(){   // → {canvas, name}
     if(i.l&&i.y-i.t>13){x.fillStyle='#d1d4dc';x.font=`700 12px ${F}`;x.fillText(i.l,X+6,(i.t-T+HD+Y)/2,i.w-12)}}
   x.fillStyle='#e9ecf1';x.font=`700 12.5px ${F}`;const a=`${now.l} · ${hd?lb(hd):it[0].l}${rp?` · 리플레이 ${rp.l}까지`:''}`;x.fillText(a,8,HD/2+.5,w-16);
   const aw=x.measureText(a).width;x.fillStyle='#7d8290';x.font=`600 11.5px ${F}`;if(aw+110<w){x.textAlign='right';x.fillText('플래그 레이더',w-8,HD/2+.5)}
-  capStrip(o,{v:1,t:Math.round(Date.now()/1e3),k:+k.toFixed(5),l:it.filter(i=>i.i&&i.i.ax).slice(0,4).map(i=>({i:i.i.inst,b:i.i.bar,c:i.i.px,o:[+(i.x-L).toFixed(2),+(i.y-T+HD).toFixed(2)],...i.i.ax}))});
+  capStrip(o,{v:1,t:Math.round(Date.now()/1e3),k:+k.toFixed(5),l:it.filter(i=>i.i&&i.i.ax).slice(0,4).map(i=>({i:i.i.inst,tf:i.i.bar,c:i.i.px,o:[+(i.x-L).toFixed(2),+(i.y-T+HD).toFixed(2)],...i.i.ax}))});
   return{cv:o,name:[now.f,...(hd?[capNm(hd.inst),TFL[hd.bar]||hd.bar]:['BTC','히트맵']),it.length>1?it.length+'칸':'',rp?'리플레이':''].filter(Boolean).join('_')+'.png'}}
 function capPlace(){const b=$('capBtn');if(!b||PANE)return;b.classList.remove('ax');   // (12/21) 좁은 화면은 차트 아래 가로 줄로
   if(innerWidth<1000){const A=$('bbA'),r=$('reBtn');if(r.parentElement===A){if(b.nextSibling!==r)r.before(b)}else if(b.parentElement!==A)A.append(b)}
