@@ -192,6 +192,22 @@ def legline(c,ar=None,em=None):
         s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
         print(f"{'↘' if s>0 else '↗'} 선으로 센 {nm} ({'고점' if s>0 else '저점'} {hm(T[0])[6:]} {T[2] if s>0 else T[3]}부터): "+(', '.join(f"{nm}{k+1}{'?' if o['run'] and k==len(E)-1 else ''} {hm(c[i][0])[6:]} {p(i)}" for k,i in enumerate(E[:5])) or '아직 없음')+(' · 5개째라 세기 중단' if len(E)>4 else '')+(f" | {o['bx'][2]} {o['bx'][0]}~{o['bx'][1]}" if o['bx'] else '')
               +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else '')+(grade(c,o,em) if em and o['sig'] and o['sig'][1] and '볼 자리' in o.get('v','') else ''))
+def pbline(c,h):   # 강한 움직임의 절반 되돌림 (형 12/31 07:20). 강의 30D-3·31A-6·09A-10: 강한 추세의 50% 되돌림에서 양봉(음봉) 너머 스톱. 6배·12봉·38~62%는 Claude 값, 성적은 안 세어 봄
+    n=len(c);a=sum(x[2]-x[3] for x in c[-60:-10])/50
+    for s in(1,-1):
+        q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];T=max(range(n-24,n),key=lambda j:q[j][2]);H=q[T][2];L=T
+        for j in range(T,max(0,T-60),-1):
+            if j<L and q[j][2]-q[L][3]>.25*(H-q[L][3]) and q[j][3]>q[L][3]: break
+            if q[j][3]<=q[L][3]: L=j
+        w=H-q[L][3]
+        if w<6*a or T-L>12 or T==n-1: continue
+        A=abs;lo=min(x[3] for x in q[T+1:]);z=(H-lo)/w*100;x=q[-1];r=max(x[2]-x[3],1e-9);d=(x[4]-x[3])/r;t=(min(x[1],x[4])-x[3])/r;b=(x[4]-x[1])/r;u=(x[2]-max(x[1],x[4]))/r
+        if z<25 or z>75: continue
+        hit=min(y[3] for y in q[-3:])<=H-.38*w and 38<=z<=62;sig=b>0 and d>=2/3 and u<=.25 and (t>=1/3 or b>=1/3)
+        m=f"◎ 강한 {'상승' if s>0 else '하락'} {A(q[L][3])}({hm(q[L][0])[6:]})→{A(H)}({hm(q[T][0])[6:]}, {T-L}봉, 평소 봉의 {w/a:.0f}배)의 되돌림 {z:.0f}% · 절반 {A(H-w/2):.1f}"
+        if hit and sig:
+            e=x[2]+.1;st=lo-.1;print(m+f" ★ 절반 근처에서 신호봉(종가 자리 {d*100:.0f}%, {'아래' if s>0 else '위'}꼬리 {t*100:.0f}%, 몸통 {b*100:.0f}%) → 첫 신호(H1·L1)여도 들어갈 자리, H2를 기다리라고 막지 말 것 | 진입 {A(e):.1f} 손절 {A(st):.1f} 거리 {e-st:.0f} · 큰 벽 {[(v,round(A(v-A(e))/(e-st),1)) for v in bigs(c,h,A(e),s)[:2]]}배"+(' · 단 ⚠ 세 번 밀림이 같이 떠 있음, 추세 끝이면 스캘핑만' if pushes(c,s)[2]>=3 and pushes(c,s)[1]<=30 else ''))
+        else: print(m+(' — 절반 근처, 신호봉 기다림' if hit else ''))
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
     for i in range(max(3,a),len(c)-3):
@@ -227,6 +243,7 @@ def main():
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
     gapline(c,P)
+    pbline(c,h)
     legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
     B={g:bigs(c,h,now,g) for g in(1,-1)};mid=lambda p,g:[v for v in walls(c,p,g) if v not in bigs(c,h4b,p,g)][:3];h4b=h
     print('큰 벽(목표·손익비는 여기까지) 위',B[1][:3] or '없음','아래',B[-1][:3] or '없음','| 중간 고점·저점(들어간 뒤 볼 곳, 막는 이유 아님) 위',mid(now,1),'아래',mid(now,-1))
