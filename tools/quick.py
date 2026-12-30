@@ -23,8 +23,8 @@ def cand(c,e4):   # 유력 후보 「채널 안 반대 돌파 깃발」 (side-fl
             ok=k-b>=5 and rest and 1<=n<=3 and max(y[2] for y in q[k-2:])<=max(y[2] for y in q[b+1:k-2]) and x[4]<x[1] and r>0 and (x[4]-x[3])/r<=1/3
             out.append(dict(d='숏' if s<0 else '롱',b=c[b][0],mult=(o-cl)/av,n=k-b,opp=opp,ok=ok,e=abs(e),st=abs(st),tp=abs(m),rr=rr,bp=abs(bp),L=n+1));break
     return out
-def bigs(c,h,p,s):   # 큰 벽 = 목표와 손익비를 재는 곳: 최근 24시간의 끝 + 4시간봉의 뚜렷한 고점·저점 중 안 깨진 것 (형 12/31 07:14). 방금(24봉 안) 만든 고점·저점은 직전 고점이라 큰 벽이 아님 (12/31 07:28)
-    v=lambda x:x[2] if s>0 else -x[3];o={max(v(x) for x in c[-288:-24])};z=h[-60:]
+def bigs(c,h,p,s):   # 큰 벽 = 목표와 손익비를 재는 곳: 최근 24시간의 끝 + 4시간봉의 뚜렷한 고점·저점 중 안 깨진 것 (형 12/31 07:14). 지금 움직임의 고점·저점(60봉 안)은 뚫으려고 들어가는 자리라 큰 벽이 아님 (12/31 07:30)
+    v=lambda x:x[2] if s>0 else -x[3];o={max(v(x) for x in c[-288:-60])};z=h[-60:]
     for i in range(2,len(z)-2):
         if v(z[i])==max(v(x) for x in z[i-2:i+3]) and v(z[i])>=max(v(x) for x in z[i+1:]): o.add(v(z[i]))
     return sorted((abs(w) for w in o if w>s*p and w>=max(v(x) for x in c[-48:])),reverse=s<0)
@@ -224,7 +224,7 @@ def main():
         return [(*x[:5],'1') for x in r if x[0]+ms<=cut] if cut else r
     with T(3) as p: m5,m15,h4=p.map(g,['5m','15m','4H'])
     c=[x for x in m5 if x[5]=='1'];h=[x for x in h4 if x[5]=='1'];e4=emas(h)[-1];now=m5[-1][4]
-    print('⛔ 절대 하지 말 것 (형 12/30): ① 수수료를 어떤 모양으로도 넣기(뺀 금액 포함, 금액은 OKX 화면 숫자) ② 손익비 맞추려고 진입가 당기기 — 안 나오면 패스 ③ 마감가 바로 위 한 값으로 빡빡하게 주기 — 구간으로 ④ 거래범위 중간·좁아지는 횡보 안에서 「들어가」 — 첫마디는 「하지 말자」 ⑤ 중간 고점(직전 고점·저점)까지의 거리로 손익비를 재거나 진입을 막기 — 우리는 스톱 진입, 중간 고점은 들어간 뒤 움직임을 볼 곳 (형 12/31)')
+    print('⛔ 절대 하지 말 것 (형 12/30): ① 수수료를 어떤 모양으로도 넣기(뺀 금액 포함, 금액은 OKX 화면 숫자) ② 손익비 맞추려고 진입가 당기기 — 안 나오면 패스 ③ 마감가 바로 위 한 값으로 빡빡하게 주기 — 구간으로 ④ 거래범위 중간·좁아지는 횡보 안에서 「들어가」 — 첫마디는 「하지 말자」 ⑤ 바로 위 고점(바로 아래 저점)까지의 거리로 손익비를 재거나 진입을 막기 — 되돌림·깃발은 그 고점을 뚫고 그 이상을 먹으려고 들어가는 것. 거기서 움직임이 안 좋으면 그때 정리 (형 12/31, 두 번 어김)')
     print('현재',now,'| 4시간 20 EMA',round(e4,1),'(위)' if now>e4 else '(아래)')
     for n,r in(('5분',m5),('15분',m15)):
         y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
@@ -245,7 +245,7 @@ def main():
     gapline(c,P)
     pbline(c,h)
     legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
-    B={g:bigs(c,h,now,g) for g in(1,-1)};top=lambda g:max(x[2] for x in c[-24:]) if g>0 else min(x[3] for x in c[-24:]);mid=lambda p,g:sorted({v for v in walls(c,p,g)+([top(g)] if g*(top(g)-p)>0 else []) if v not in bigs(c,h4b,p,g)},reverse=g<0)[:3];h4b=h
+    B={g:bigs(c,h,now,g) for g in(1,-1)};top=lambda g:max(x[2] for x in c[-60:]) if g>0 else min(x[3] for x in c[-60:]);mid=lambda p,g:sorted({v for v in walls(c,p,g)+([top(g)] if g*(top(g)-p)>0 else []) if v not in bigs(c,h4b,p,g)},reverse=g<0)[:3];h4b=h
     print('큰 벽(목표·손익비는 여기까지) 위',B[1][:3] or '없음','아래',B[-1][:3] or '없음','| 중간 고점·저점(들어간 뒤 볼 곳, 막는 이유 아님) 위',mid(now,1),'아래',mid(now,-1))
     o=boxes(c)
     if o:
