@@ -178,11 +178,15 @@ def legs(c,ar=None):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-123
             o['v']='하지 말자 — 선이 박스 끝 1/3까지 안 감' if pe>1/3+tl else f'선 {nm}2 기다리기 — 첫 선만 끝남' if k<2 else '패스 — 들어갈 값이 박스 가운데를 넘음, 진입가를 당기지 말 것' if pg>.5+tl else '신호봉이 약함 — 강한 봉을 기다림' if not o['sig'][1] else f'이제부터 볼 자리 (들어가라는 뜻 아님) — 박스 밖 손절 {A(sw):.1f}, 거리 {g-sw:.1f}, 반대쪽 끝까지 {(U-g)/(g-sw):.1f}배, 물량은 그만큼 줄임'
         out.append(o)
     return out
-def legline(c,ar=None):
+def grade(c,o,E):   # EMA 등급 (형 12/30 22:47 확인): 진입가(신호봉 끝)와 5분·15분 20 EMA. 막는 규칙이 아니라 등급. 1년 반: 둘 다 뒤 60%, 하나만 앞 59%, 둘 다 앞 55%, 15분이 멀리 앞 51%
+    s=o['s'];x=c[o['sig'][0]];p=x[2] if s>0 else x[3];a=sum(y[2]-y[3] for y in c[-50:])/50;d5,d15=(s*(v-p)/a for v in E);u,w=('위','아래') if s>0 else ('아래','위')
+    g=f'하지 말자 (15분 EMA가 멀리 {u})' if d15>2 else f'제일 좋은 자리 (둘 다 {w})' if d5<=0 and d15<=0 else f'보통 (둘 다 {u} — 귀찮으면 보내도 됨)' if d5>0 and d15>0 else f'괜찮음 (하나만 {u})'
+    return f" | EMA 등급: {g} · 5분 {E[0]:.0f}, 15분 {E[1]:.0f}, 진입가 {p}"
+def legline(c,ar=None,E=None):
     for o in legs(c,ar):
         s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
         print(f"{'↘' if s>0 else '↗'} 선으로 센 {nm} ({'고점' if s>0 else '저점'} {hm(T[0])[6:]} {T[2] if s>0 else T[3]}부터): "+(', '.join(f"{nm}{k+1}{'?' if o['run'] and k==len(E)-1 else ''} {hm(c[i][0])[6:]} {p(i)}" for k,i in enumerate(E[:5])) or '아직 없음')+(' · 5개째라 세기 중단' if len(E)>4 else '')+(f" | {o['bx'][2]} {o['bx'][0]}~{o['bx'][1]}" if o['bx'] else '')
-              +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else ''))
+              +(f" | {hm(c[o['sig'][0]][0])[6:]} 신호봉({'강함' if o['sig'][1] else '약함'}) → {o.get('v','박스 아님, 추세 쪽 셋업으로 볼 것')}" if o['sig'] else '')+(grade(c,o,E) if E and o['sig'] and o['sig'][1] and '볼 자리' in o.get('v','') else ''))
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
     for i in range(max(3,a),len(c)-3):
@@ -218,7 +222,7 @@ def main():
         q,ago,n=pushes(c,sg)
         if n>=3 and ago<=30: print(f'⚠ {nm} 세 번 밀림 {q} 마지막 {ago}봉 전 — 웻지·MTR 의심, 추세 방향 진입 주의')
     gapline(c,P)
-    legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now))
+    legline(c,arline(arbox(I,c,cut or d.datetime.now().timestamp()*1000),now),(emas(c)[-1],emas([x for x in m15 if x[5]=='1'])[-1]))
     print('벽(뚜렷한 고점·저점) 위',walls(c,now,1)[:3],'아래',walls(c,now,-1)[:3])
     o=boxes(c)
     if o:
