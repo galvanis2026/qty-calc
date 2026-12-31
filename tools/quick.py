@@ -215,6 +215,101 @@ def pushes(c,sg):
             if rec and i-rec[-1]<5: rec[-1]=i
             else: rec.append(i)
     return [(hm(c[i][0]),abs(v[i])) for i in rec[-3:]],(len(c)-1-rec[-1] if rec else 999),len(rec)
+def zz(c):   # 선(레그)의 꺾인 점: legs와 같은 규칙(평소 봉 1.5개 넘게 되돌리면 꺾임). (번호, 1=고점 -1=저점), 마지막은 가는 중
+    S=[0];P=[];d=1;hi=lo=20
+    for x in c: S.append(S[-1]+x[2]-x[3])
+    for i in range(20,len(c)):
+        t=1.5*(S[i]-S[i-20])/20
+        if d>0:
+            if c[i][2]>=c[hi][2]: hi=i
+            elif c[hi][2]-c[i][3]>=t: P.append((hi,1));d=-1;lo=min(range(hi+1,i+1),key=lambda j:c[j][3])
+        elif c[i][3]<=c[lo][3]: lo=i
+        elif c[i][2]-c[lo][3]>=t: P.append((lo,-1));d=1;hi=max(range(lo+1,i+1),key=lambda j:c[j][2])
+    return P+[(hi if d>0 else lo,d)]
+def brk(c):   # 살아 있는 5분봉 돌파 (gapline과 같은 규칙): (방향, 번호, 돌파 지점, 시작점, 끝났나)
+    n=len(c);best=None
+    for s in(1,-1):
+        q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];last=-99
+        for i in range(max(70,n-40),n):
+            _,o,h,l,k=q[i];bp=max(y[2] for y in q[i-48:i]);ab=sum(abs(y[4]-y[1]) for y in q[i-20:i])/20
+            if k>bp and k-o>=1.5*ab and i-last>=20: last=i;bb=bp
+        if last>0 and (not best or last>best[1]):
+            j=last
+            while j>last-12 and q[j][3]>q[j-1][3] and q[j][2]>q[j-1][2]: j-=1
+            sp=min(y[3] for y in q[j:last+1]);best=(s,last,abs(bb),abs(sp),any(y[4]<sp for y in q[last+1:]))
+    return best
+def rsi15(m15,n=14):
+    c=[x[4] for x in m15 if x[5]=='1'];u=d_=0;o=[None]*len(c)
+    for i in range(1,len(c)):
+        g=max(c[i]-c[i-1],0);l=max(c[i-1]-c[i],0)
+        if i<=n: u+=g/n;d_+=l/n
+        else: u=(u*(n-1)+g)/n;d_=(d_*(n-1)+l)/n
+        if i>=n: o[i]=100-100/(1+u/max(d_,1e-9))
+    return o
+SAY={'1':'앞 고점(저점)은 넘으려고 들어가는 곳, 손익비는 그 너머로 잼 · 끌고 가기','2':'망설이면 못 타는 자리, H1에 들어감 · 끌고 가기','3':'H2까지 기다리는 자리 · 끌고 가기','4':'먹을 것이 정해진 자리, 추세 고점(저점) 위에서 전량 · 스캘핑',
+ '5':'끝에서 제일 세 보이는 게 정상, 신호봉 마감 뒤에만 · 가운데→반대쪽 끝','6':'뚫은 사람들이 갇힘, 손절은 뚫은 꼬리 끝 · 가운데→반대쪽 끝','△':'안에서는 안 함, 위아래 알람만 · 밖 2개 마감이면 되돌림, 10봉 안에 되돌아오면 반대',
+ 'F':'마지막 한 입, 스캘핑만: 전량 · 익절은 앞 고점(저점) 앞에 박고 안 옮김 · 이거 관리하다 뒤의 추세 전환을 놓칠 수 있음, 끝나면 바로 반대쪽(셋업 7번) 준비','7':'열 번에 네 번 맞고 크게 먹는 자리, 세 번까지 · 2배에서 절반, 나머지 스윙','8':'15분 20 EMA에서 절반은 반드시 정리 · 1번만','M':'가운데라 이름 붙일 셋업이 없음 — 하지 말자'}
+def setups(c,m15,ab,now):   # 셋업 후보 (형 12/31 09:42 "상의할 때 이게 어떤 셋업인지 딱 결정을 해야 돼, 거기서부터 시작"). 잰 값으로 뽑은 재료일 뿐, 이름은 Claude가 캡처를 보고 정하고 형이 고름. 규칙과 할 말은 claude/1-setup-talk.md
+    n=len(c);a=sum(x[2]-x[3] for x in c[-50:])/50;E0=emas(c);Z=zz(c);B=brk(c);out=[];notes=[];nm={1:'롱',-1:'숏'};tight={}
+    box=(ab['lo'],ab['hi'],'AR박스') if ab and ab.get('ok') and abs(ab['out'])<5 else None
+    if not box:
+        r=rng(c)
+        if r: box=(*r,'거래범위')
+    for s in(1,-1):
+        q=[(x[0],*x[1:5]) if s>0 else (x[0],-x[1],-x[3],-x[2],-x[4]) for x in c];E=[s*v for v in E0];T=max(range(n-60,n),key=lambda j:q[j][2]);H=q[T][2];L=T
+        for j in range(T,max(0,T-200),-1):   # 추세 시작 = 거꾸로 가며 62% 넘게 되돌린 곳 앞
+            if j<L and q[j][2]-q[L][3]>.62*(H-q[L][3]) and L<T-3: break
+            if q[j][3]<=q[L][3]: L=j
+        W=H-q[L][3];L0=L;fresh=False
+        if B and B[0]==s and not B[4] and L<=B[1]<=T and n-1-B[1]<=40 and s*B[3]-q[L][3]<.35*W:   # 바닥에서 갓 나온 돌파면 추세 나이는 돌파가 시작된 봉부터 셈 (09강: 돌파가 나오면 처음부터 다시 셈). 오래 내려온 끝의 늦은 돌파는 원래 나이 그대로
+            L=min(range(max(L,B[1]-12),B[1]+1),key=lambda j:q[j][3]);fresh=True
+        lb=T-L;hs=[i for i,z in Z if z==s and L<i<=T];pu=0;m=-1e18
+        for i in hs:
+            if q[i][2]>m: pu+=1;m=q[i][2]
+        if T not in hs: pu+=1
+        since=n-1-T;dp=(H-min(x[3] for x in q[T:]))/a;pb=dp*a/max(W,1e-9);ff=lb>=20 and pu>=3 and W>=6*a;cl=max(x[2]-x[3] for x in q[max(0,T-2):T+1])>=3*sum(x[2]-x[3] for x in q[max(0,T-32):T-2])/30 and n-1-T>=8;k=next((len(o['E']) for o in legs(c,box[:2] if box else None) if o['s']==s),0);hn=('H' if s>0 else 'L')+str(k) if k else '아직 안 밀림'
+        ps=pushes(c,s);wp=(f' · ⚠ {ps[2]}번 밀린 뒤(추세 끝이면 최종 깃발)' if ps[2]>=3 and ps[1]<=30 and not fresh else '')+(' · 절반을 훌쩍 넘겨 되돌림, 힘이 약해진 쪽' if pb>.62 else '');up=sum(q[i][4]>E[i] for i in range(n-20,n));sl=(E[-1]-E[-11])/a;tch=min((q[i][3]-E[i])/a for i in range(n-5,n));clr=all(q[i][3]>E[i] for i in range(n-10,n))
+        if up>=14 or sl>=1:
+            no=[t for t,v in((f'되돌림 {since}봉',since>3),(f'평소 봉의 {dp:.1f}배',dp>=2),('20 EMA에 닿음',not clr)) if v];tight[s]=no
+            if since>=1 and not no and sl>=1 and not ff: out.append((2,'2',f'추세 좁음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 20 EMA 안 닿음'+wp))
+            elif no and since<=20 and tch<=.25 and pb>=.25 and pb<=.8 and sl>=.5 and not ff: out.append((3,'3',f'추세 보통 {nm[s]}: 20 EMA까지 되돌림 {pb*100:.0f}%, 선으로 {hn}'+wp))
+        if cl and not ff and pb<=.6 and W>=6*a: out.append((.4,'F',f"최종 깃발? {nm[s]} 쪽: 추세는 짧지만 큰 봉(클라이맥스) 뒤 {since}봉째 옆으로, 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
+        if ff and pb<=.6 and since<=40 and (since>=3 or dp>=1): out.append((0,'F',f"최종 깃발? {nm[s]} 쪽: 추세 {lb}봉, {pu}번 밀림, 끝에서 {since}봉째 쉬는 중(되돌림 {pb*100:.0f}%), 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
+        if B and B[0]==s and not B[4] and B[1]<n-1 and since>=1 and pb<.95: out.append((1.5 if ff else .3 if fresh else 1,'1',f"돌파 되돌림 {nm[s]}: {hm(c[B[1]][0])[6:]} 돌파 뒤 {n-1-B[1]}봉째, 되돌림 {pb*100:.0f}%, 선으로 {hn}, 끝나는 선 {B[3]}"+(' · 갓 나온 돌파' if fresh else '')+(' · 오래된 추세 끝의 늦은 돌파, 최종 깃발로 부를 것' if ff else wp)))
+        hh=[i for i,z in Z[:-1] if z==s][-2:];ll=[i for i,z in Z[:-1] if z==-s][-2:]
+        if len(hh)==2 and len(ll)==2 and q[hh[1]][2]>q[hh[0]][2] and q[ll[1]][3]>q[ll[0]][3] and since>=5 and dp>=2 and .33<=pb<=.9 and not any(o[1] in '23' for o in out if nm[s] in o[2]): out.append((4,'4',f'추세 넓음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 레그의 {pb*100:.0f}%까지 내려옴' if s>0 else f'추세 넓음 {nm[s]}: 반등 {since}봉 {dp:.1f}배, 레그의 {pb*100:.0f}%까지 올라옴'))
+        # 7번: 반대쪽(-s로 가려는) 추세 반전 재료 = 이 방향 추세의 극점 T, 거기서 EMA 넘는 반응, 33% 이상 재시험
+        for e in [i for i,z in Z if z==s and L0<i<=T-8 and T>=n-4 and 0<=H-q[i][2]<=1.2*a][-1:]:   # 같은 자리를 다시 시험하는 중(이중 바닥·새 저점)
+            rd=q[e][2]-min(x[3] for x in q[e:T+1])
+            if rd>=3*a and any(q[i][3]<E[i] for i in range(e,T)): out.append((.5,'7',f"MTR {nm[-s]}: {hm(c[e][0])[6:]} {'고점' if s>0 else '저점'} {abs(q[e][2])}을 {T-e}봉 만에 다시 시험, {'같은 높이' if H-q[e][2]<=.25*a else ('HH' if s>0 else 'LL')+'(차선)'} — 추세선을 먼저 깼는지는 그림에서 확인"))
+        lb=T-L0;W=H-q[L0][3]
+        if lb>=20 and W>=6*a and since>=8:
+            R=min(range(T,n),key=lambda j:q[j][3]);rd=H-q[R][3]
+            if R-T>=4 and rd>=3*a and q[R][3]<E[R] and R<n-1:
+                rt=max(x[2] for x in q[R:]);z=(rt-q[R][3])/rd
+                if z>=.33 and rt<=H+a:
+                    t='같은 높이' if abs(rt-H)<=.25*a else ('LH' if s>0 else 'HL')+'(기본)' if rt<H else ('HH' if s>0 else 'LL')+'(차선)'
+                    out.append((.5,'7',f"MTR {nm[-s]}: {'고점' if s>0 else '저점'} {abs(H)}에서 {rd/a:.1f}배 반응한 뒤 {z*100:.0f}% 재시험, {t} — 추세선을 먼저 깼는지는 그림에서 확인"))
+    if box:
+        w=box[1]-box[0];z=(now-box[0])/w*100;hb=[(1 if x[4]>box[1] else -1 if x[4]<box[0] else 0) for x in c[-11:]];ot=next((v for v in reversed(hb[:-1]) if v),0)
+        if hb[-1]==0 and ot and any(hb[-6:-1]) and (z>=50 if ot>0 else z<=50): out.append((.8,'6',f"범위 돌파 실패 {nm[-ot]}: {box[2]} {'위' if ot>0 else '아래'}로 나갔다가 안에서 마감"))
+        if 0<=z<=33 or 67<=z<=100: out.append((5,'5',f"범위 끝 반전 {'롱' if z<50 else '숏'}: {box[2]} {box[0]}~{box[1]}의 {z:.0f}%"))
+        elif 33<z<67:
+            if any(o[1] in '12F78' for o in out): notes.append(f'{box[2]} {box[0]}~{box[1]}의 {z:.0f}% 자리라는 것도 같이 말할 것')
+            else: out.append((-.5,'M',f'{box[2]} {box[0]}~{box[1]}의 {z:.0f}%'))
+    zz_=[(i,d) for i,d in Z if i>=n-48][-6:];hv=[c[i][2] for i,d in zz_ if d>0];lv=[c[i][3] for i,d in zz_ if d<0]
+    if len(zz_)>=5 and len(hv)>=2 and len(lv)>=2 and all(y<=x+.25*a for x,y in zip(hv,hv[1:])) and all(y>=x-.25*a for x,y in zip(lv,lv[1:])) and hv[-1]-lv[-1]<.8*(hv[0]-lv[0]) and lv[-1]-a<now<hv[-1]+a: out.append((-1,'△',f'좁아지는 횡보: 고점 {hv[0]}→{hv[-1]}, 저점 {lv[0]}→{lv[-1]}, 선이 {len(zz_)}번 꺾임'))
+    if ab and 's' in ab and c[-1][0]-ab['t']<=108e5:
+        y=[x for x in m15 if x[5]=='1'];rs=rsi15(m15);i=next((j for j,x in enumerate(y) if x[0]==ab['t']),None);s=-ab['s']
+        if i is not None and rs[i] is not None and (rs[i]<=32 if s>0 else rs[i]>=68):
+            f=next((x for x in y[i:] if s*(x[4]-x[1])>0),None)
+            if f and y[-1][0]-f[0]<=18e5: out.append((.7,'8',f"크트키 {nm[s]}: {hm(ab['t'])[6:]} 빨간 선, RSI {rs[i]:.0f}, {hm(f[0])[6:]} 15분봉이 {'양봉' if s>0 else '음봉'}으로 확정 (앞 2시간 안에 빨간 선이 또 있었거나 8봉 넘게 한 방향이면 거름)"))
+    NAME={'1':'셋업 1번','2':'셋업 2번','3':'셋업 3번','4':'셋업 4번','5':'셋업 5번','6':'셋업 6번','7':'셋업 7번','8':'셋업 8번','△':'삼각형','F':'MTR 묶음','M':'가운데'}
+    print('0 셋업 후보 (여기서 이름부터 정함, 캡처로 확인. 규칙은 1-setup-talk.md)'+('' if out else ': 잰 값으로는 없음 — 없다고 말하고 기다릴 자리를 줄 것'))
+    for _,k,t in sorted(out,key=lambda o:o[0])[:5]: print(f'   ▸ {NAME[k]} {t} → {SAY[k]}')
+    for t in notes: print('   ·',t)
+    for s,no in tight.items():
+        if no: print(f"   ✗ 「좁은 채널 깃발」 {nm[s]}은 아님: {', '.join(no)}")
 def frame(I,c,m15,h,h4,now,ab,cut,m5):   # 틀 (형 12/31 08:44 "조언해 준 틀이 있어야 돼, 항상 그게 나와야 돼"). 레이더 안내문(index.html GKN)과 같은 여섯 줄·같은 순서. 답은 이 순서로 씀
     f15=[x for x in m15 if x[5]=='1'];H={}
     for x in f15: k=x[0]//3600000;y=H.get(k);H[k]=(k,y[1],max(y[2],x[2]),min(y[3],x[3]),x[4],y[5]+1) if y else (k,*x[1:5],1)
@@ -232,6 +327,8 @@ def frame(I,c,m15,h,h4,now,ab,cut,m5):   # 틀 (형 12/31 08:44 "조언해 준 �
         n=len(o['E']);nm='H' if o['s']>0 else 'L';L.append(f"{nm}{n}{'(가는 중)' if o['run'] else ''}" if 0<n<5 else f'{nm} 없음' if not n else f'{nm} 5개 넘음')
     left=max(0,int((c[-1][0]+6e5-(cut or d_now()))/1000))
     print(f"━━ 틀 (답도 이 순서로) ━━ {hm(c[-1][0]+6e5)[6:]} 마감까지 {left//60}분 {left%60}초")
+    try: setups(c,m15,ab,now)
+    except Exception as e: print('0 셋업 후보: 코드 오류로 못 뽑음 — 캡처로 직접 정할 것',repr(e)[:80])
     print('1 큰 시간대:',' · '.join(f"{k} {'위' if sd[k] else '아래'}(EMA {n0(E[k])})" for k in('4시간','1시간','15분')),'→','셋 다 위, 롱 쪽' if up==3 else '셋 다 아래, 숏 쪽' if up==0 else '엇갈림')
     print(f"2 사이클: 5분 {cy} (EMA 기울기 {sl:+.1f}) · 12시간 {n0(lo)}~{n0(hi)}의 {z:.0f}%"+(f" · AR박스 {n0(box['lo'])}~{n0(box['hi'])}의 {(now-box['lo'])/(box['hi']-box['lo'])*100:.0f}% (형이 그린 AR이 있으면 그것 먼저)" if box else ''))
     print(f"3 지지·저항: 위 {F(B[1]) or '열림'} (중간 {F(M[1]) or '없음'}) / 아래 {F(B[-1]) or '열림'} (중간 {F(M[-1]) or '없음'})")
