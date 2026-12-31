@@ -204,7 +204,7 @@ def pbline(c,h):   # 강한 움직임의 절반 되돌림 (형 12/31 07:20). 강
         A=abs;lo=min(x[3] for x in q[T+1:]);z=(H-lo)/w*100;x=q[-1];r=max(x[2]-x[3],1e-9);d=(x[4]-x[3])/r;t=(min(x[1],x[4])-x[3])/r;b=(x[4]-x[1])/r;u=(x[2]-max(x[1],x[4]))/r
         if z<25 or z>75: continue
         hit=min(y[3] for y in q[-3:])<=H-.38*w and 38<=z<=62;sig=b>0 and d>=2/3 and u<=.25 and (t>=1/3 or b>=1/3)
-        m=f"◎ 강한 {'상승' if s>0 else '하락'} {A(q[L][3])}({hm(q[L][0])[6:]})→{A(H)}({hm(q[T][0])[6:]}, {T-L}봉, 평소 봉의 {w/a:.0f}배)의 되돌림 {z:.0f}% · 절반 {A(H-w/2):.1f}"
+        m=f"◎ 강한 {'상승' if s>0 else '하락'} {A(q[L][3])}({hm(q[L][0])[6:]})→{A(H)}({hm(q[T][0])[6:]}, {T-L}봉, 평소 봉의 {w/a:.0f}배)의 {PB(z/100)} · 절반 {A(H-w/2):.1f}"+(' · 얕은 되돌림이라 앞 고점(저점)까지로 재면 손익비가 나쁜 게 당연함, 그걸로 막지 말 것' if z<45 else '')
         if hit and sig:
             e=x[2]+.1;st=lo-.1;print(m+f" ★ 절반 근처에서 신호봉(종가 자리 {d*100:.0f}%, {'아래' if s>0 else '위'}꼬리 {t*100:.0f}%, 몸통 {b*100:.0f}%) → 첫 신호(H1·L1)여도 들어갈 자리, H2를 기다리라고 막지 말 것 | 진입 {A(e):.1f} 손절 {A(st):.1f} 거리 {e-st:.0f} · 큰 벽 {[(v,round(A(v-A(e))/(e-st),1)) for v in bigs(c,h,A(e),s)[:2]]}배"+(' · 단 ⚠ 세 번 밀림이 같이 떠 있음, 추세 끝이면 스캘핑만' if pushes(c,s)[2]>=3 and pushes(c,s)[1]<=30 else ''))
         else: print(m+(' — 절반 근처, 신호봉 기다림' if hit else ''))
@@ -246,6 +246,7 @@ def rsi15(m15,n=14):
         else: u=(u*(n-1)+g)/n;d_=(d_*(n-1)+l)/n
         if i>=n: o[i]=100-100/(1+u/max(d_,1e-9))
     return o
+PB=lambda z:f'{z*100:.0f}% 빠짐(100→{100-z*100:.0f})'   # 되돌림은 늘 이렇게 두 숫자로 (형 12/31 10:53: 100까지 올랐다가 60이면 40만 빠진 것. 숫자 하나만 쓰면 헷갈림)
 SAY={'1':'앞 고점(저점)은 넘으려고 들어가는 곳, 손익비는 그 너머로 잼 · 끌고 가기','2':'망설이면 못 타는 자리, H1에 들어감 · 끌고 가기','3':'H2까지 기다리는 자리 · 끌고 가기','4':'먹을 것이 정해진 자리, 추세 고점(저점) 위에서 전량 · 스캘핑',
  '5':'끝에서 제일 세 보이는 게 정상, 신호봉 마감 뒤에만 · 가운데→반대쪽 끝','6':'뚫은 사람들이 갇힘, 손절은 뚫은 꼬리 끝 · 가운데→반대쪽 끝','△':'안에서는 안 함, 위아래 알람만 · 밖 2개 마감이면 되돌림, 10봉 안에 되돌아오면 반대',
  'F':'마지막 한 입, 스캘핑만: 전량 · 익절은 앞 고점(저점) 앞에 박고 안 옮김 · 이거 관리하다 뒤의 추세 전환을 놓칠 수 있음, 끝나면 바로 반대쪽(셋업 7번) 준비','7':'열 번에 네 번 맞고 크게 먹는 자리, 세 번까지 · 2배에서 절반, 나머지 스윙','8':'15분 20 EMA에서 절반은 반드시 정리 · 1번만','M':'가운데라 이름 붙일 셋업이 없음 — 하지 말자'}
@@ -272,12 +273,12 @@ def setups(c,m15,ab,now):   # 셋업 후보 (형 12/31 09:42 "상의할 때 이�
         if up>=14 or sl>=1:
             no=[t for t,v in((f'되돌림 {since}봉',since>3),(f'평소 봉의 {dp:.1f}배',dp>=2),('20 EMA에 닿음',not clr)) if v];tight[s]=no
             if since>=1 and not no and sl>=1 and not ff: out.append((2,'2',f'추세 좁음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 20 EMA 안 닿음'+wp))
-            elif no and since<=20 and tch<=.25 and pb>=.25 and pb<=.8 and sl>=.5 and not ff: out.append((3,'3',f'추세 보통 {nm[s]}: 20 EMA까지 되돌림 {pb*100:.0f}%, 선으로 {hn}'+wp))
+            elif no and since<=20 and tch<=.25 and pb>=.25 and pb<=.8 and sl>=.5 and not ff: out.append((3,'3',f'추세 보통 {nm[s]}: 20 EMA까지 {PB(pb)}, 선으로 {hn}'+wp))
         if cl and not ff and pb<=.6 and W>=6*a: out.append((.4,'F',f"최종 깃발? {nm[s]} 쪽: 추세는 짧지만 큰 봉(클라이맥스) 뒤 {since}봉째 옆으로, 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
-        if ff and pb<=.6 and since<=40 and (since>=3 or dp>=1): out.append((0,'F',f"최종 깃발? {nm[s]} 쪽: 추세 {lb}봉, {pu}번 밀림, 끝에서 {since}봉째 쉬는 중(되돌림 {pb*100:.0f}%), 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
-        if B and B[0]==s and not B[4] and B[1]<n-1 and since>=1 and pb<.95: out.append((1.5 if ff else .3 if fresh else 1,'1',f"돌파 되돌림 {nm[s]}: {hm(c[B[1]][0])[6:]} 돌파 뒤 {n-1-B[1]}봉째, 되돌림 {pb*100:.0f}%, 선으로 {hn}, 끝나는 선 {B[3]}"+(' · 갓 나온 돌파' if fresh else '')+(' · 오래된 추세 끝의 늦은 돌파, 최종 깃발로 부를 것' if ff else wp)))
+        if ff and pb<=.6 and since<=40 and (since>=3 or dp>=1): out.append((0,'F',f"최종 깃발? {nm[s]} 쪽: 추세 {lb}봉, {pu}번 밀림, 끝에서 {since}봉째 쉬는 중, {PB(pb)}, 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
+        if B and B[0]==s and not B[4] and B[1]<n-1 and since>=1 and pb<.95: out.append((1.5 if ff else .3 if fresh else 1,'1',f"돌파 되돌림 {nm[s]}: {hm(c[B[1]][0])[6:]} 돌파 뒤 {n-1-B[1]}봉째, {PB(pb)}, 선으로 {hn}, 끝나는 선 {B[3]}"+(' · 갓 나온 돌파' if fresh else '')+(' · 오래된 추세 끝의 늦은 돌파, 최종 깃발로 부를 것' if ff else wp)))
         hh=[i for i,z in Z[:-1] if z==s][-2:];ll=[i for i,z in Z[:-1] if z==-s][-2:]
-        if len(hh)==2 and len(ll)==2 and q[hh[1]][2]>q[hh[0]][2] and q[ll[1]][3]>q[ll[0]][3] and since>=5 and dp>=2 and .33<=pb<=.9 and not any(o[1] in '23' for o in out if nm[s] in o[2]): out.append((4,'4',f'추세 넓음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 레그의 {pb*100:.0f}%까지 내려옴' if s>0 else f'추세 넓음 {nm[s]}: 반등 {since}봉 {dp:.1f}배, 레그의 {pb*100:.0f}%까지 올라옴'))
+        if len(hh)==2 and len(ll)==2 and q[hh[1]][2]>q[hh[0]][2] and q[ll[1]][3]>q[ll[0]][3] and since>=5 and dp>=2 and .33<=pb<=.9 and not any(o[1] in '23' for o in out if nm[s] in o[2]): out.append((4,'4',f'추세 넓음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, {PB(pb)}' if s>0 else f'추세 넓음 {nm[s]}: 반등 {since}봉 {dp:.1f}배, {PB(pb)}'))
         # 7번: 반대쪽(-s로 가려는) 추세 반전 재료 = 이 방향 추세의 극점 T, 거기서 EMA 넘는 반응, 33% 이상 재시험
         for e in [i for i,z in Z if z==s and L0<i<=T-8 and T>=n-4 and 0<=H-q[i][2]<=1.2*a][-1:]:   # 같은 자리를 다시 시험하는 중(이중 바닥·새 저점)
             rd=q[e][2]-min(x[3] for x in q[e:T+1])
