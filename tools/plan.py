@@ -172,12 +172,15 @@ def main():
     for v,t in a.line: tag([u for u in t.split('|')],GR,(xl,lp(float(v))),15,(x0,x1))
     for h,v,t in a.at:
         tm=tt(h,q.t2);xx=X(tm);sg={'고':-1,'저':1}.get(v,0)
-        if sg:   # 봉의 위·아래 끝을 그림에서 찾음
-            col=busy[int(y0):int(y1),int(max(x0,xx-1)):int(xx+2)].max(1);ys=np.where(col>0)[0];lo_,hi_=(ys[0],ys[-1]) if len(ys) else (0,int(y1-y0));yy=y0+(lo_ if sg<0 else hi_)
-            try:
-                J=json.loads(subprocess.run(['curl','-s','-m','6',f"https://www.okx.com/api/v5/market/history-candles?instId={q.i}&bar={int(m)}m&limit=2&after={(tm+bs)*1000}"],capture_output=True,text=True).stdout)['data'];b=[z for z in J if int(z[0])==tm*1000]
-                if b: yy=lp(float(b[0][2] if sg<0 else b[0][3]))
-            except Exception as e: pass
+        if sg:   # 봉의 고점·저점은 OKX 봉 값으로만. 못 받으면 어림하지 않고 표시를 뺌 (12/31 09:36 이동평균선에 찍힌 적 있음)
+            b=None
+            for u in('history-candles','candles','history-candles'):
+                try: b=next((z for z in json.loads(subprocess.run(['curl','-s','-m','6',f"https://www.okx.com/api/v5/market/{u}?instId={q.i}&bar={ {60:'1H',240:'4H',1440:'1Dutc'}.get(int(m),str(int(m))+'m')}&limit=3&after={int(tm+bs+bs)*1000}"],capture_output=True,text=True).stdout)['data'] if int(z[0])==tm*1000),None)
+                except Exception: b=None
+                if b: break
+                time.sleep(.4)
+            if not b: print(f'⚠ {h} 봉 값을 못 받아 「{t}」 표시를 뺐음 — 값을 직접 주면 됨: --at {h} 48663.5 "{t}"');continue
+            yy=lp(float(b[2] if sg<0 else b[3]))
         else: yy=lp(float(v))
         r=7*R;D.ellipse((xx-r,yy-r,xx+r,yy+r),outline=W,width=lw);tag([u for u in t.split('|')],W,(xx,yy),16)
     for r,t,c,F in CH: D.rounded_rectangle(r,int(4*R),fill=(18,20,27),outline=c,width=max(1,lw-2));D.text((r[0]+6*R,r[1]-.5*R),t,font=F,fill=c)
