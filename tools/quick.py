@@ -390,6 +390,8 @@ def main():
     if not F: print('유력 후보 없음')
     if P:
         E,S=P;up=E>S;s=1 if up else -1;b=c[-24:];hi=max(x[2] for x in b);lo=min(x[3] for x in b);z=(E-lo)/(hi-lo)*100;y=c[-60:]
+        D_=abs(E-S);k_=D_/a50;q_,ago_,n_=pushes(c,s);late=n_>=3 and ago_<=30;far=k_>=2.5   # (형 01/01 14:58) 손절이 길거나 추세 후반이면 거의 스캘핑 — 진입할 때 꼭 말해야 욕심을 안 부림. 레이더 안내문 「얼마나 먹나」와 같은 기준
+        print('🏷 '+(f"스캘핑! {' · '.join([f'손절이 평소 봉 {k_:.1f}배로 김']*far+[('위로' if up else '아래로')+f' {n_}번 밀린 뒤(추세 후반)']*late)} → {f'1배 {E+s*D_:.1f}에서 전량' if far else '앞 '+('고점' if up else '저점')+' 앞에서 전량'}. 첫 줄에 「스캘핑 자리야, 욕심내면 돌려줘」라고 꼭 말할 것" if far or late else f'손절 평소 봉 {k_:.1f}배로 짧음 → 2배 {E+s*2*D_:.1f}에서 절반, 나머지는 옮긴 손절'))
         print(f"[{'롱' if up else '숏'} {E}/{S}] 24봉 안 자리 {z:.0f}%",'⚠ 가운데 1/3' if 33<=z<=67 else '',f'손절 거리 {abs(E-S):.1f}')
         print('큰 벽까지(손익비는 이것만)',[(v,round(abs(v-E)/abs(E-S),1)) for v in bigs(c,h4b,E,s)[:3]] or '위로 열림' if up else [(v,round(abs(v-E)/abs(E-S),1)) for v in bigs(c,h4b,E,s)[:3]] or '아래로 열림','배')
         print('들어간 뒤 볼 곳(중간 고점·저점, 진입을 막는 이유로 쓰지 말 것)',mid(E,s) or '없음')

@@ -432,7 +432,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
 @media (pointer:coarse){.gk button{height:40px;font-size:13.5px}.gkh .sg button{height:34px}}
 #gkIn{width:100%;height:36px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#11141a;color:var(--ink);font:inherit;font-size:13px;padding:0 9px}
 #gkN{position:fixed;z-index:88;box-sizing:border-box;padding:10px 12px 12px;border:2px solid #ffd54f;border-radius:12px;background:#14171ef2;color:#e9ecf1;box-shadow:0 10px 30px #000b;font-size:13.5px;line-height:1.35}#gkN[hidden]{display:none}#gkN .t{display:block;font-size:15px;color:#ffe08a;margin-bottom:5px}
-#gkN>div{display:grid;grid-template-columns:20px 82px 1fr;gap:4px;align-items:baseline;padding:3px 0}#gkN i{font-style:normal;color:#7d8290;font-size:12px}#gkN span{color:#aeb4c0;font-size:12.5px}#gkN em{display:block;font-style:normal;font-weight:700;color:#7ee0b0}#gkN em.w{color:#ffb74d}
+#gkN>div{display:grid;grid-template-columns:20px 82px 1fr;gap:4px;align-items:baseline;padding:3px 0}#gkN i{font-style:normal;color:#7d8290;font-size:12px}#gkN span{color:#aeb4c0;font-size:12.5px}#gkN em{display:block;font-style:normal;font-weight:700;color:#7ee0b0}#gkN em.w{color:#ffb74d}#gkN em.n{color:#cfd4de}
 #gkN button{width:100%;height:42px;margin-top:8px;border:0;border-radius:9px;background:#ffd54f;color:#1a1a1a;font:inherit;font-weight:800;font-size:16px;cursor:pointer}@media (max-width:900px){#gkN{font-size:13px;padding:8px 10px 10px}#gkN>div{padding:2px 0}}
 .sendr .lk{opacity:.5}
 .tmp{margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px}.tmp[hidden]{display:none}.tmh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.tmh span{color:var(--dim);font-size:11.5px}
@@ -4323,8 +4323,9 @@ function tmPaint(){if(PANE)return;tpPaint();const el=$('tmP');if(!el||!calcOpen)
    형: "진입가 손절가 찍으면 그 순간부터는 시간이 없어. 체크하는 게 아니라 딱 보고 내가 이걸 생각을 안 했네 하고 스스로 멈출 수 있게. 한 번만 안내문식으로 딱 뜨고 내가 오케이 하면 그냥 없어지게"
    전에 있던 국면·Always In·구조물 고르기, 자리·신호봉·목표 세 칸, 채우기 잠금은 모두 없앰. 「채우기」는 안 잠김 — 안내문이 떠 있을 때 눌러도 그대로 보내고 안내문만 닫힘
    한 계획에 한 번: 진입·손절이 둘 다 생긴 순간 / 방향을 뒤집었을 때 / OK 뒤 30분이 지나 진입을 옮겼을 때. Claude 값을 붙여 넣었으면(상의한 것) 안 뜸
-   패턴·신호봉 두 줄은 옆에 레이더가 잰 값을 같이 보여 줌(보여 주기만). 순서는 Claude가 답하는 틀(claude/0-chart-talk.md)과 같음 — 한쪽을 고치면 같이 고칠 것 */
-var GKN=[['큰 시간대','4시간 · 1시간 · 15분은 어디쯤'],['시장 사이클','돌파 · 채널 · 거래범위'],['지지·저항','구조물 · 앞 고점과 저점 · EMA'],['패턴','깃발 · 웻지 · 이중 천장과 바닥'],['신호봉','마감했나 · 봉 끝에서 마감했나'],['H1 · H2','몇 번째 신호 · 얼마나 되돌렸나']],gkK=null,gkUp=0,gkAt=null,gkTm=0,gkErr='',gkPS='',gkF=null;
+   패턴·신호봉·얼마나 먹나는 옆에 레이더가 잰 값을 같이 보여 줌(보여 주기만). 순서는 Claude가 답하는 틀(claude/0-chart-talk.md)과 같음 — 한쪽을 고치면 같이 고칠 것
+   (01/01 14:58 형) 일곱째 줄 「얼마나 먹나」: "중간 이후에 들어간 거니까 먹을 게 짧고 손절은 길고, 이건 거의 스캘핑이다 — 진입할 때 리마인드를 해야 욕심을 안 부리지". 손절이 평소 봉(최근 50개) 2.5배 이상이거나, 그 방향으로 세 번 넘게 밀린 뒤거나, 반대쪽 MTR·최종 깃발 이름표가 가까이 떠 있으면 스캘핑이라고 알림. 2.5배는 Claude 임시값. 밀린 수는 tools/quick.py의 pushes와 같은 셈 */
+var GKN=[['큰 시간대','4시간 · 1시간 · 15분은 어디쯤'],['시장 사이클','돌파 · 채널 · 거래범위'],['지지·저항','구조물 · 앞 고점과 저점 · EMA'],['패턴','깃발 · 웻지 · 이중 천장과 바닥'],['신호봉','마감했나 · 봉 끝에서 마감했나'],['H1 · H2','몇 번째 신호 · 얼마나 되돌렸나'],['얼마나 먹나','손절이 길거나 추세 끝이면 스캘핑']],gkK=null,gkUp=0,gkAt=null,gkTm=0,gkErr='',gkPS='',gkF=null;
 if(!PANE){delete S.gk;delete S.gkA;if(S.scpA){S.scpA=0;S.scp=''}}
 function gkOn(){return!PANE&&!RP&&!(S.tm&&S.tm[S.inst])&&calcOpen&&(entry!=null||stop!=null||armed==='en'||armed==='sl')}
 function gkG(){return entry!=null&&stop!=null&&entry!==stop?(entry>stop?1:-1):0}
@@ -4333,12 +4334,19 @@ function gkClr(){gkUp=0;gkAt=null;gkErr='';S.tcp=null;gkShow()}
 function gkIn(){gkUp=0;gkAt=null;gkShow()}
 function gkGo(){if(gkUp)gkOk();return true}   // 채우기 단추 앞 — 막지 않음
 // 옆에 붙이는 잰 값: 마지막으로 마감한 5분봉, 반대쪽 패턴(롱이면 천장 쪽) 두 개까지
+function gkPush(c,g){const n=c.length,v=c.map(b=>g>0?b.h:-b.l),w=c.map(b=>g>0?b.l:-b.h);let a=0;for(let i=1;i<n;i++)if(w[i]<w[a])a=i;const r=[];
+  for(let i=Math.max(3,a);i<n-3;i++){let mx=-1/0;for(let j=i-3;j<=i+3;j++)mx=Math.max(mx,v[j]);if(v[i]===mx&&(!r.length||v[i]>v[r[r.length-1]])){if(r.length&&i-r[r.length-1]<5)r[r.length-1]=i;else r.push(i)}}
+  return{n:r.length,ago:r.length?n-1-r[r.length-1]:999}}
+function gkEat(c,g,end){const L=c.slice(-50),a=L.reduce((s,b)=>s+b.h-b.l,0)/L.length,d=Math.abs(entry-stop),k=d/a,P=gkPush(c.slice(-300),g),late=P.n>=3&&P.ago<=30||!!end,far=k>=2.5,x=n=>fx(+rt(entry+g*n*d).toFixed(8)),kt=k.toFixed(1)+'배';
+  if(far||late)return[`스캘핑! ${[far&&`손절이 평소 봉 ${kt}로 김`,late&&(end||`${g>0?'위로':'아래로'} ${P.n}번 밀린 뒤`)].filter(Boolean).join(' · ')}<br>${far?`1배 ${x(1)}에서`:`앞 ${g>0?'고점':'저점'} 앞에서`} 전량 · 욕심내면 돌려줌`,false];
+  return[`손절 평소 봉 ${kt} · 2배 ${x(2)}에서 절반`,null]}
 function gkFact(g){const o={};try{const A=tmA();if(!A||A.length<200)return o;const c=A.slice(Math.max(0,A.length-901),A.length-1),m=c.length,b=c[m-1],w=Math.max(b.h-b.l,1e-9),q=g>0?(b.c-b.l)/w:(b.h-b.c)/w,col=g*(b.c-b.o)>0;
     o[4]=[`${tmHM(b.t)} ${b.c>=b.o?'양봉':'음봉'}, ${g>0?'고점':'저점'} 쪽 ${Math.round(q*100)}%`,col&&q>=.65];
     const sv=S.pat,ra=alRa(c),rk={mtr:0,db:1,sdt:1,wg:2,ff:3,wc:4};let P=null;S.pat={...sv,dt:'1',sdt:'1',mtr:'1',wg:'1',tri:'1',wc:'1',ff:'1',bf:'1'};try{P=patCalc(c)}finally{S.pat=sv}
-    const L=P?[...new Set(P.B.filter(x=>x.cat in rk&&x.col===(g>0?PATC.top:PATC.bot)&&m-1-x.i<=24&&Math.abs(x.p-b.c)<=6*ra&&!/못 미침|후보선$/.test(x.short)).sort((x,y)=>rk[x.cat]-rk[y.cat]).map(x=>(x.cat==='wc'?'웻지 '+(g>0?'천장':'바닥')+' ':'')+x.short.replace(/ \(.*\)$/,'')))].slice(0,2):[];if(L.length)o[3]=['반대쪽 '+L.join(' · '),false]}catch(e){}return o}
+    const L=P?[...new Set(P.B.filter(x=>x.cat in rk&&x.col===(g>0?PATC.top:PATC.bot)&&m-1-x.i<=24&&Math.abs(x.p-b.c)<=6*ra&&!/못 미침|후보선$/.test(x.short)).sort((x,y)=>rk[x.cat]-rk[y.cat]).map(x=>(x.cat==='wc'?'웻지 '+(g>0?'천장':'바닥')+' ':'')+x.short.replace(/ \(.*\)$/,'')))].slice(0,2):[];if(L.length)o[3]=['반대쪽 '+L.join(' · '),false];
+    const z=P&&P.B.filter(x=>(x.cat==='ff'||x.cat==='mtr')&&x.col===(g>0?PATC.top:PATC.bot)&&m-1-x.i<=24&&Math.abs(x.p-b.c)<=6*ra&&!/못 미침|후보선$/.test(x.short)).map(x=>x.cat);o[6]=gkEat(c,g,z&&z.length?(z.includes('ff')?'최종 깃발 근처':'MTR 근처'):'')}catch(e){}return o}
 function gkShow(){const n=$('gkN');if(!n)return;if(!gkUp){n.hidden=true;return}const g=gkG(),f=gkF||{};
-  n.innerHTML=`<b class="t">${short(S.inst)} ${g>0?'롱':'숏'} — 이거 다 봤나?</b>`+GKN.map(([a,t],i)=>`<div><i>${i+1}</i><b>${a}</b><span>${t}${f[i]?`<em class="${f[i][1]?'u':'w'}">${f[i][0]}</em>`:''}</span></div>`).join('')+'<button>OK</button>';
+  n.innerHTML=`<b class="t">${short(S.inst)} ${g>0?'롱':'숏'} — 이거 다 봤나?</b>`+GKN.map(([a,t],i)=>`<div><i>${i+1}</i><b>${a}</b><span>${t}${f[i]?`<em class="${f[i][1]==null?'n':f[i][1]?'u':'w'}">${f[i][0]}</em>`:''}</span></div>`).join('')+'<button>OK</button>';
   const r=$('figs').getBoundingClientRect(),w=Math.min(400,innerWidth-16);n.style.width=w+'px';n.hidden=false;const h=n.offsetHeight,x1=C.length?r.left+Math.min(r.width/2+w/2,idxToX(C.length-40)):r.left+r.width/2+w/2;   // PC는 차트 위쪽, 최근 40봉은 안 가림 · 폰은 차트 아래 계산기 위
   if(r.bottom+h+50<=innerHeight&&innerWidth<900){n.style.left=Math.round((innerWidth-w)/2)+'px';n.style.top=Math.round(r.bottom+44)+'px'}else{n.style.left=Math.round(Math.max(r.left+8,Math.min(innerWidth-w-8,x1-w)))+'px';n.style.top=Math.round(Math.max(8,Math.min(innerHeight-h-8,r.top+46)))+'px'}}
 function gkTick(){const on=gkOn(),g=on?gkG():0,k=S.inst+'|'+g;
