@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         플래그 레이더 주문 채우기 (폰)
 // @namespace    galvanis2026
-// @version      1.0.3
-// @description  링크에 담긴 진입·손절·익절·수량을 OKX 트리거 주문창에 채우고 다시 읽어 확인합니다. 주문 버튼은 누르지 않습니다.
+// @version      1.1.0
+// @description  링크에 담긴 진입·손절·익절·수량을 OKX·Breakout(프랍) 트리거 주문창에 채우고 다시 읽어 확인합니다. 주문 버튼은 누르지 않습니다.
 // @match        https://www.okx.com/trade-swap/*
 // @match        https://www.okx.com/*/trade-swap/*
+// @match        https://trade.breakoutprop.com/*
 // @run-at       document-start
 // @noframes
 // @grant        none
@@ -64,6 +65,7 @@
 // (1.4) 채운 뒤 화면을 다시 읽어 계산기 값과 비교(안내판이 떠 있는 동안 계속), 형이 주문한 뒤에는 미체결 주문 목록에서 손절까지 붙었는지 확인
 // 하지 않는 일: 매수/매도(롱/숏) 주문 버튼 누르기, 안내 창 닫기, 로그인·계정 건드리기
 (function () {
+  if (location.hostname !== 'www.okx.com') return;
   if (window.__qcFillLoaded === '1.5') return; window.__qcFillLoaded = '1.5';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => !!(e && e.offsetParent);
@@ -371,4 +373,160 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   addEventListener('hashchange', () => { if (/[#&]qcf=/.test(location.hash)) go() });
   window.__qcParse = parse;   // 시험용
+})();
+// Breakout(프랍) 터미널 쪽: 링크에 담긴 값을 Trigger 주문창에 채움. 계좌마다 자기 손절 금액으로 수량 계산 (PC 확장 1.5의 breakout.js를 폰용으로 고친 것)
+// 하는 일: Trigger · 매수/매도 고르기 · 트리거 가격 · 수량 · TP/SL 체크 · 익절·손절 칸
+// (1.5) 낡은 ✅ 막기: 감시가 멈추면 회색 '검증 멈춤', 이번 채우기에서 빠진 계좌의 안내판은 '옛 값', 레이더가 물으면 감시 중인지 답함
+// (1.4) 채운 뒤 화면을 다시 읽어 계산기 값과 비교 — 안내판이 떠 있는 동안 계속. 주문이 걸렸는지는 아직 확인하지 않음
+// 하지 않는 일: 'Trigger buy/sell' 주문 버튼 누르기, 계좌·설정 건드리기
+(function () {
+  if (location.hostname !== 'trade.breakoutprop.com') return;
+  if (window.__qcPropLoaded === '1.5') return; window.__qcPropLoaded = '1.5';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const vis = e => !!(e && e.offsetParent);
+  const V = window.__qcV, { numOf, same } = V;
+  const tabs = () => [...document.querySelectorAll('[role=tab]')].filter(vis);
+  const tabT = t => tabs().find(x => x.innerText.trim() === t);
+  const byLabel = t => { const L = [...document.querySelectorAll('label,span,div,p')].filter(e => vis(e) && e.children.length === 0 && e.textContent.trim() === t);
+    for (const l of L) { let p = l; for (let k = 0; k < 5 && p; k++) { p = p.parentElement; const i = p && [...p.querySelectorAll('input[type=text]')].find(vis); if (i) return i } } return null };
+  function setV(el, v) { el.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, String(v));
+    el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.blur() }
+  const acctId = () => (location.pathname.match(/\/app\/account\/([^/]+)\//) || [])[1] || '';
+  const acctName = () => (document.querySelector('[aria-label="User settings"]') || {}).innerText?.trim() || '';
+  const balance = () => { const b = [...document.querySelectorAll('button')].filter(vis).map(x => x.innerText.trim()).find(t => /^Portfolio/.test(t)); return b ? numOf(b.split('\n')[1]) : NaN };
+  async function fillNow(p, stale) {
+    const want = '/trade/' + p.slug;
+    for (let k = 0; k < 160 && !(location.pathname.endsWith(want) && byLabel('Quantity')); k++) await sleep(250);
+    if (!location.pathname.endsWith(want)) return { ok: false, msgs: ['터미널 화면이 ' + p.slug.toUpperCase() + '가 아니에요 — Breakout에 없는 종목일 수 있어요'] };
+    if (!byLabel('Quantity')) return { ok: false, msgs: ['주문창(Order form)을 못 찾았어요 — 주문창이 보이게 해 주세요'] };
+    const msgs = [], id = acctId(), acc = (p.acc || {})[id] || {}, bal = balance();
+    if (acc.on === false) return { ok: false, skip: true, msgs: ['이 계좌는 레이더 설정에서 꺼 둠'] };
+    const risk = acc.risk > 0 ? acc.risk : (bal > 0 ? Math.round(bal * 0.005) : 0);   // 정한 값이 없으면 잔고의 0.5%
+    if (bal > 0 && risk > bal * 0.01) return { ok: false, msgs: [`손절 ${risk}불은 이 계좌 잔고의 1%가 넘어요 — 안 채웠어요`] };
+    if (!(risk > 0)) return { ok: false, msgs: ['손절 금액을 못 정했어요 — 레이더 프랍 설정에서 넣어 주세요'] };
+    // 순서가 중요: 매수/매도를 바꾸면 트리거 가격이 초기화되므로 먼저 고름
+    if (tabT('Trigger') && tabT('Trigger').getAttribute('aria-selected') !== 'true') { tabT('Trigger').click(); await sleep(400) }
+    const side = p.long ? 'Buy' : 'Sell';
+    if (tabT(side) && tabT(side).getAttribute('aria-selected') !== 'true') { tabT(side).click(); await sleep(400) }
+    if (stale()) return { stale: true };
+    const tr = byLabel('Trigger price'), q = byLabel('Quantity');
+    if (!tr) return { ok: false, msgs: ['트리거 가격 칸이 없어요 — Trigger 탭을 골라 주세요'] };
+    const unit = ((document.querySelector('[aria-label="Toggle quantity unit"]') || {}).innerText || '').trim();
+    const dist = Math.abs(p.entry - p.stop), f = v => Number(v).toFixed(p.dec);
+    // (1.3) 수수료 포함: 손절되면 진입 수수료 + 손절 청산 수수료까지 합쳐 손절 금액이 되게 (Breakout 0.04%/번, 미끄러짐은 못 넣음)
+    const fee = typeof p.fee === 'number' && p.fee >= 0 && p.fee < 0.01 ? p.fee : 0, per = dist + fee * (p.entry + p.stop);
+    let qty = risk / per, qs; if (/usd/i.test(unit)) { qs = (qty * p.entry).toFixed(2) } else qs = String(+qty.toFixed(8));
+    setV(tr, f(p.entry)); setV(q, qs);
+    if (!byLabel('Stop loss price')) {   // TP/SL 체크 (Reduce only는 건드리지 않음): 체크박스에서 위로 올라가 처음 글자가 있는 곳이 'TP/SL'인 것
+      const c = [...document.querySelectorAll('input[type=checkbox]')].find(x => { if (/reduce/i.test(x.getAttribute('aria-label') || '')) return false; let e = x; for (let k = 0; k < 5 && e; k++) { e = e.parentElement; const t = e && e.innerText.trim(); if (t) return t === 'TP/SL' } return false });
+      if (c && !c.checked) { c.click(); await sleep(500) } }
+    const simple = tabT('Simple'); if (simple && simple.getAttribute('aria-selected') !== 'true') { simple.click(); await sleep(300) }
+    const tpI = byLabel('Take profit price'), slI = byLabel('Stop loss price');
+    if (slI) setV(slI, f(p.stop)); else msgs.push('손절 칸이 없어요 — TP/SL을 체크해 주세요');
+    if (tpI) setV(tpI, p.tp != null ? f(p.tp) : '');
+    // 화면이 다시 그려지며 칸이 비워지는 것 막기 (OKX에서 겪음): 모든 칸이 1.5초 그대로일 때까지 다시 넣음. 형이 직접 만지면 멈춤
+    const F_ = [['Trigger price', f(p.entry)], ['Quantity', qs], ['Stop loss price', f(p.stop)], ['Take profit price', p.tp != null ? f(p.tp) : '']];
+    let calm = 0, hand = false; const onHand = e => { if (e.isTrusted && !V.mine(e.target)) hand = true }; document.addEventListener('beforeinput', onHand, true);
+    for (let k = 0; k < 40 && calm < 5 && !hand && !stale(); k++) {
+      await sleep(300); let ok = true;
+      for (const t of ['Trigger', side]) { const x = tabT(t); if (x && x.getAttribute('aria-selected') !== 'true') { x.click(); ok = false; await sleep(400) } }
+      for (const [l, v] of F_) { const el = byLabel(l); if (!el) { if (v) ok = false; continue }
+        const g = numOf(el.value), good = !v ? !el.value.trim() : l === 'Quantity' ? g > 0 && g <= Number(v) * 1.001 : same(g, Number(v)); if (!good) { ok = false; setV(el, v) } }
+      calm = ok ? calm + 1 : 0;
+    }
+    document.removeEventListener('beforeinput', onHand, true); if (stale()) return { stale: true };
+    if (slI) { try { (byLabel('Stop loss price') || slI).scrollIntoView({ block: 'center' }) } catch (e) {} }
+    return { ok: true, msgs, id, name: acc.name ? acc.name + ' · ' + acctName() : acctName(), short: acc.name || '', bal, risk, qty: q.value, unit, per, fee };
+  }
+  /* ---------- (1.4) 검증: 화면을 처음부터 다시 읽어 계산기 값과 비교 ---------- */
+  const F = (p, v) => Number(v).toLocaleString('en-US', { minimumFractionDigits: p.dec, maximumFractionDigits: p.dec });
+  function price(I, k, el, want, p) {
+    if (!el) { I.push({ k, s: 'bad', note: k + ' 칸이 없어요 — ' + (k === '진입' ? 'Trigger 탭을 골라' : 'TP/SL을 체크하고 Simple로 해') + ' 주세요' }); return NaN }
+    const g = numOf(el.value);
+    if (want == null) { I.push(el.value.trim() ? { k, s: 'bad', got: el.value, want: '익절 없음' } : { k, s: 'ok', got: '없음' }); return g }
+    I.push({ k, s: same(g, want) ? 'ok' : 'bad', got: el.value.trim(), want: F(p, want) }); return g;
+  }
+  function check(p, R) {   // R = 채울 때 정한 값(계좌·손절 금액·1단위당 손실)
+    const I = [], coin = p.slug.split('-')[0].toUpperCase(), here = (location.pathname.match(/\/trade\/([^/?#]+)/) || [])[1] || '';
+    if (acctId() !== R.id) { I.push({ k: '계좌', s: 'bad', note: '채운 계좌와 다른 계좌 화면이에요 — 다시 채우기를 눌러 주세요' }); return I }
+    if (here !== p.slug) { I.push({ k: '종목', s: 'bad', got: here.toUpperCase() || '다른 화면', want: p.slug.toUpperCase() }); return I }
+    I.push({ k: '종목', s: 'ok', got: coin });
+    const q = byLabel('Quantity'); if (!q) { I.push({ k: '주문창', s: 'unk', note: '주문창(Order form)을 못 찾았어요 — 주문창이 보이게 해 주세요' }); return I }
+    const on = t => { const x = tabT(t); return x ? x.getAttribute('aria-selected') === 'true' : null }, side = p.long ? 'Buy' : 'Sell', sd = on(side);
+    I.push(sd == null ? { k: '방향', s: 'unk', note: 'Buy/Sell 탭을 못 읽었어요 — 직접 확인' } : sd ? { k: '방향', s: 'ok', got: p.long ? '롱' : '숏' } : { k: '방향', s: 'bad', got: p.long ? '숏(Sell)' : '롱(Buy)', want: p.long ? '롱(Buy)' : '숏(Sell)' });
+    if (on('Trigger') === false) I.push({ k: '주문 종류', s: 'bad', note: 'Trigger 탭이 아니에요 — 지금 누르면 바로 체결될 수 있어요' });
+    const en = price(I, '진입', byLabel('Trigger price'), p.entry, p), sl = price(I, '손절', byLabel('Stop loss price'), p.stop, p), tpI = byLabel('Take profit price');
+    if (tpI || p.tp != null) price(I, '목표', tpI, p.tp, p);
+    const ro = [...document.querySelectorAll('input[type=checkbox]')].find(x => x.checked && /reduce/i.test(x.getAttribute('aria-label') || ''));
+    if (ro) I.push({ k: 'Reduce only', s: 'bad', note: 'Reduce only가 켜져 있어요 — 새로 들어가는 주문이 안 돼요' });
+    // 수량: 정한 손절 금액으로 다시 계산한 값과 비교. 터미널이 최소 단위로 내리므로 조금 작은 것은 맞음
+    const unit = ((document.querySelector('[aria-label="Toggle quantity unit"]') || {}).innerText || '').trim(), usd = /usd/i.test(unit), g = numOf(q.value), qc = usd ? g / p.entry : g, want = R.risk / R.per;
+    const show = x => usd ? (x * p.entry).toFixed(2) + ' USD' : String(+x.toFixed(6)) + ' ' + coin;
+    if (!unit || !(usd || unit.toUpperCase().includes(coin))) I.push({ k: '수량', s: 'bad', note: '수량 단위를 못 읽었어요' + (unit ? ' (' + unit + ')' : '') + ' — 직접 확인 (계산 ' + show(want) + ')' });
+    else if (!(g > 0)) I.push({ k: '수량', s: 'bad', note: '수량이 비었어요 — 최소 단위보다 작거나 지워졌어요 (계산 ' + show(want) + ')' });
+    else if (qc > want * 1.001) I.push({ k: '수량', s: 'bad', got: q.value + ' ' + unit, want: show(want) });
+    else if (qc < want * 0.95) I.push({ k: '수량', s: 'warn', note: `수량 ${q.value} ${unit} — 계산한 ${show(want)}보다 작아요 (최소 단위 때문이면 괜찮아요)` });
+    else I.push({ k: '수량', s: 'ok', got: q.value + ' ' + unit });
+    if (qc > 0 && isFinite(en) && isFinite(sl)) { const loss = qc * (Math.abs(en - sl) + R.fee * (en + sl)); I.push(loss <= R.risk * 1.01 ? { k: '손절 때', s: 'ok', got: loss.toFixed(1) + ' USD' } : { k: '손절 때', s: 'bad', note: `손절되면 ${loss.toFixed(1)} USD — 정한 ${R.risk}보다 커요` }) }
+    return I;
+  }
+  let lastP = null, lastR = null, seq = 0, timer = 0, sig = '', live = false, fillAt = 0;
+  const ttl = p => (p.long ? '롱' : '숏') + ' · ' + p.slug.split('-')[0].toUpperCase(), subT = () => { const R = lastR || {}; return (R.name || '') + (R.bal > 0 ? ' (' + Math.round(R.bal).toLocaleString() + ' USD)' : '') };
+  // (1.5) 감시가 멈추면 ✅를 남기지 않음
+  function end(note, quiet) {
+    const p = lastP; clearInterval(timer); timer = 0; live = false; sig = ''; if (!p) return;
+    V.show({ col: '#8a93a0', title: ttl(p), sub: subT(), at: fillAt, stage: 'old', note, items: [], foot: '이 화면의 값은 지금 확인되지 않은 값이에요', onRe: () => run(p), onClose: () => {} });
+    if (!quiet) V.report({ site: 'prop', id: (lastR || {}).id || acctId(), name: (lastR || {}).short || '', fid: p.fid || 0, inst: p.slug, stage: 'old', items: [{ k: '검증', s: 'unk', note }] });
+  }
+  function closed() { const was = live; clearInterval(timer); timer = 0; live = false; if (was && lastP) V.report({ site: 'prop', id: (lastR || {}).id || acctId(), name: (lastR || {}).short || '', fid: lastP.fid || 0, inst: lastP.slug, stage: 'old', items: [{ k: '검증', s: 'unk', note: '터미널 안내판을 닫아서 검증이 멈췄어요 — 다시 채우기를 누르면 다시 봐요' }] }) }
+  function paint(I, rst) {
+    const p = lastP, R = lastR || {}, col = p.long ? '#26a69a' : '#ef5350', s = JSON.stringify(I); if (s === sig) return; sig = s;
+    V.show({ col, title: ttl(p), sub: subT(), at: fillAt, stage: 'form', items: I,
+      foot: rst === 'fail' ? '값이 안 들어갔어요 — 주문하지 마세요' : `누를 버튼: <b style="color:${col}">Trigger ${p.long ? 'buy' : 'sell'}</b> · 직접 누르세요. 걸린 뒤 손절은 주문 목록에서 직접 확인`, onRe: () => run(p), onClose: closed });
+    V.report({ site: 'prop', id: R.id || acctId(), name: R.short || '', fid: p.fid || 0, inst: p.slug, stage: rst || 'form', items: I });
+  }
+  async function run(p) { if (!p) return null; lastP = p; lastR = null; sig = ''; clearInterval(timer); timer = 0; live = false; fillAt = Date.now(); const my = ++seq, stale = () => my !== seq; let r;
+    try { r = await fillNow(p, stale) } catch (e) { r = { ok: false, msgs: ['채우기 오류: ' + e.message] } }
+    if (r.stale || stale() || r.skip) return r;
+    lastR = r;
+    if (!r.ok) { paint(r.msgs.map(m => ({ k: '채우기', s: 'bad', note: m })), 'fail'); return r }
+    let I = check(p, r), cand = ''; paint(I); r.ok = V.worst(I) !== 'bad'; r.msgs = I.filter(x => x.s === 'bad').map(x => x.note || x.k + ' 다름');
+    const t0 = Date.now(); live = true; timer = setInterval(() => { if (stale()) return;
+      if (V.cut()) { end('확장 프로그램을 새로 고쳐서 검증이 멈췄어요 — 이 탭을 새로 고친 뒤 다시 채우세요', true); return }
+      const N = check(p, r), s = JSON.stringify(N); if (s === cand) paint(N); cand = s;
+      if (Date.now() - t0 > 20 * 60000) end('20분이 지나 검증을 멈췄어요 — 값을 다시 확인하려면 다시 채우기를 누르세요') }, 500);
+    return r }
+  /* ---------- 링크 읽기: https://trade.breakoutprop.com/app/account/<계좌>/trade/btc-usd#qcp=... (fill.html이 만듦) ---------- */
+  const MAX_RISK = 500, MAX_MIN = 15, K = 'qcp';
+  function parse(s) {
+    let a; try { a = decodeURIComponent(s).split(',') } catch (e) { a = [] } if (a.length !== 10) return { err: '링크가 잘렸어요 — 새 링크를 받으세요' };
+    const [id, slug, side, e, st, tp, risk, fee, name, at] = a, n = x => /^\d+(\.\d+)?$/.test(x) ? +x : NaN;
+    const p = { slug, long: side === 'L', entry: n(e), stop: n(st), tp: tp === '' ? null : n(tp), dec: (e.split('.')[1] || '').length, fee: n(fee) / 100, acc: { [id]: { on: true, risk: n(risk), name: name.slice(0, 20) } }, at: n(at) * 1000, fid: Date.now() };
+    if (!/^[A-Z0-9-]{4,40}$/.test(id) || !/^[a-z0-9]+-usd$/.test(slug) || !/^[LS]$/.test(side) || ![p.entry, p.stop, n(risk), p.at].every(x => x > 0) || !(p.fee >= 0 && p.fee < 0.005) || (p.tp != null && !(p.tp > 0))) return { err: '링크 값이 올바르지 않아요' };
+    if (p.long ? p.stop >= p.entry : p.stop <= p.entry) return { err: '손절이 진입의 반대쪽에 있지 않아요' };
+    if (p.tp != null && (p.long ? p.tp <= p.entry : p.tp >= p.entry)) return { err: '익절이 진입의 이익 쪽에 있지 않아요' };
+    if (n(risk) > MAX_RISK) return { err: `손절 ${risk}불은 너무 커서 안 채웠어요` };
+    const min = (Date.now() - p.at) / 6e4; if (min > MAX_MIN || min < -2) return { err: `${Math.round(Math.abs(min))}분 전에 만든 링크예요 — 자리가 바뀌었을 수 있으니 새 링크를 받으세요` };
+    return { p, id };
+  }
+  const say = (note, st) => V.show({ col: '#8a93a0', title: '프랍 채우기', stage: 'old', note, items: [], foot: st || '주문창은 건드리지 않았어요', onRe: () => {}, onClose: () => {} });
+  const grab = () => { const m = location.hash.match(/[#&]qcp=([^&]+)/); if (m) { try { sessionStorage.setItem(K, m[1]); sessionStorage.removeItem(K + 'n') } catch (e) {} history.replaceState(history.state, '', location.pathname + location.search) } };
+  // 로그인 때문에 다른 화면으로 갔다 와도 이어서 채움 (같은 탭, 15분 안). 로그인은 형이 직접
+  async function go() {
+    let s = null; try { s = sessionStorage.getItem(K) } catch (e) {} if (!s) return;
+    const drop = () => { try { sessionStorage.removeItem(K) } catch (e) {} }, r = parse(s); if (r.err) { drop(); say(r.err); return }
+    const url = '/app/account/' + r.id + '/trade/' + r.p.slug, here = () => location.pathname.endsWith(url.slice(4));
+    let seen = 0;
+    for (let k = 0; k < 2400; k++) {
+      let cur = null; try { cur = sessionStorage.getItem(K) } catch (e) {} if (cur !== s) return;
+      if (here() && byLabel('Quantity')) { const z = parse(s); drop(); if (z.err) say(z.err); else run(r.p); return }
+      if (here() && ++seen === 40) say('주문창(Order form)이 보이면 바로 채워요 — 안 보이면 터미널에서 주문창을 열어 주세요', '아직 아무 값도 안 넣었어요');
+      if (k === 24 && !here() && /^\/app(\/|$)/.test(location.pathname)) { let m = 0; try { m = +sessionStorage.getItem(K + 'n') || 0; sessionStorage.setItem(K + 'n', m + 1) } catch (e) {} if (m < 2) { location.assign(url); return } drop(); say('이 계좌 화면을 못 열었어요 — 터미널에서 계좌와 종목을 연 뒤 링크를 다시 누르세요'); return }
+      await sleep(250);
+    }
+  }
+  grab();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  addEventListener('hashchange', () => { if (/[#&]qcp=/.test(location.hash)) { grab(); go() } });
+  window.__qcPropParse = parse; window.__qcPropRun = run;   // 시험용
 })();
