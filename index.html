@@ -2920,10 +2920,12 @@ function sendOkx(){
 window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.qcFillAck!==1)return;clearTimeout(VFY.ack.okx);if(!e.data.ok)vfyFail('okx',e.data.err);msg(e.data.ok?(vfyCan()?'OKX로 보냈어요 — 맞게 들어갔는지는 계산기 아래 검증 칸에':'OKX 주문창에 채웠어요 — OKX에서 값 확인 후 주문 버튼은 직접 (확장 1.4로 새로 고치면 검증까지 해 줘요)'):'OKX 채우기 실패: '+(e.data.err||'알 수 없음'))});
 $('sendOkx').onclick=sendOkx;
 /* (12/15) 프랍(Breakout) 터미널 채우기 — 열어 둔 터미널 탭(주소에 계좌 ID)마다 그 계좌의 손절 금액으로 수량을 계산해 채움. 주문 버튼은 형이 직접 */
-const PROP_DEF={'W8HJ-J8RR-CD7T-ZNW5':{name:'1만불',risk:50,on:true},'WDYZ-KTGU-Z4AV-9KVX':{name:'5만불',risk:100,on:true}};
+const PROP_DEF={'W8HJ-J8RR-CD7T-ZNW5':{name:'1만불',risk:20,on:true},'WDYZ-KTGU-Z4AV-9KVX':{name:'5만불',risk:100,on:true}};
 if(!S.propAcc||typeof S.propAcc!=='object'){S.propAcc=JSON.parse(JSON.stringify(PROP_DEF));save()}
 // (2027-01-01 18:49 형 "일단은 처음은 100불로 하자") 5만불 계좌: 저장돼 있던 옛 기본값 250을 한 번만 100으로. 형이 따로 적은 값은 그대로
 if(!S.prop50k100){const a=S.propAcc['WDYZ-KTGU-Z4AV-9KVX'];if(a&&+a.risk===250)a.risk=100;S.prop50k100=1;save()}
+// (2027-01-01 18:55 형 "일단은 20불로 바꿔") 1만불 계좌도 같은 비율(0.2%)로: 저장된 값을 한 번만 20으로. 그 뒤 형이 바꾼 값은 그대로
+if(!S.prop10k20){const a=S.propAcc['W8HJ-J8RR-CD7T-ZNW5'];if(a)a.risk=20;S.prop10k20=1;save()}
 function propRows(){const h=Object.entries(S.propAcc).map(([id,a])=>`<div class="psr"><label><input type="checkbox" data-id="${id}" data-k="on"${a.on!==false?' checked':''}><b>${a.name||id}</b><i>${id.slice(0,4)}…</i></label>손절 <input type="number" min="1" step="5" data-id="${id}" data-k="risk" value="${a.risk||''}"> USD</div>`).join('');
   $('propRows').innerHTML=h;$('propRows').querySelectorAll('input').forEach(x=>x.onchange=()=>{const a=S.propAcc[x.dataset.id];if(!a)return;if(x.dataset.k==='on')a.on=x.checked;else{const v=+x.value;a.risk=v>0?v:0}save()})}
 if(S.propFee==null){S.propFee=0.04;save()}   // (12/15) Breakout 수수료 — 터미널 '예상 수수료' 18.12 / 거래액 45,304.6 = 0.04% (한 번)
