@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         플래그 레이더 주문 채우기 (폰)
 // @namespace    galvanis2026
-// @version      1.0.2
+// @version      1.0.3
 // @description  링크에 담긴 진입·손절·익절·수량을 OKX 트리거 주문창에 채우고 다시 읽어 확인합니다. 주문 버튼은 누르지 않습니다.
 // @match        https://www.okx.com/trade-swap/*
 // @match        https://www.okx.com/*/trade-swap/*
@@ -81,27 +81,43 @@
   const typeBtn = () => { const s = $1('button > [class*=triggerLabel]'); return s && s.parentElement };
   // 글자가 처음 나오는 데까지 올라가서 읽은 이름표
   function near(el, n) { let e = el; for (let k = 0; k < (n || 6) && e; k++) { e = e.parentElement; const t = ((e && e.innerText) || '').trim(); if (t) return t } return '' }
+  const NOTRG = '주문 종류를 트리거로 못 바꿨어요 — 직접 골라 주세요';
+  // 펼친 화면·PC: 'TP/SL ▾' 탭 안의 목록. 화면이 다시 그려지면 단추가 새로 생기므로 쓸 때마다 다시 찾음
+  const advTab = () => tabs().find(t => t.querySelector('[role=combobox]')), advBox = () => { const a = advTab(); return a && a.querySelector('[role=combobox]') };
+  // 지금 주문 종류가 정말 Trigger인지. TP/SL 주문에도 triggerPrice 칸이 똑같이 있어서 칸만 보고 판단하면 안 됨
+  function isTrig() {
+    const a = advTab(); if (a) return a.getAttribute('aria-selected') === 'true' && (/-trigger$/.test(advBox().getAttribute('aria-activedescendant') || '') || TRG.test(a.innerText.trim()));
+    const b = typeBtn(); return !!b && TRG.test(b.innerText.trim());
+  }
+  let diag = '';
+  const trgItem = () => document.querySelector('[role=option][id$="-trigger"]') || [...document.querySelectorAll('[role=option],[role=menuitem],[role=dialog] button,[class*=popup] li')].filter(vis).find(e => TRG.test((e.innerText || '').trim()));
+  const key = (c, k, n) => { c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, keyCode: n, which: n, bubbles: true, cancelable: true })) };
+  function fire(el, types) {
+    const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 };
+    for (const n of types) el.dispatchEvent(n.startsWith('pointer') ? new PointerEvent(n, { ...o, pointerId: 1, pointerType: /over|enter|move/.test(n) ? 'mouse' : 'touch', isPrimary: true }) : new MouseEvent(n, o));
+  }
+  // 목록 여는 방법 여러 가지 — 기기·브라우저마다 받는 것이 달라서 차례로 해 봄 (주문 종류 목록만 건드림)
+  const OPEN = [['Enter', c => key(c, 'Enter', 13)], ['아래', c => key(c, 'ArrowDown', 40)], ['올림', c => fire(c, ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove'])],
+    ['누름', c => fire(c, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])], ['글자', c => c.firstElementChild && c.firstElementChild.click()]];
+  async function toTrigger(stale) {
+    const t0 = Date.now(), log = [];
+    for (let n = 0; Date.now() - t0 < 9000 && !stale(); n++) {
+      if (isTrig()) return true;
+      const c = advBox(), b = !c && typeBtn(); if (!c && !b) { await sleep(300); continue }
+      let it = trgItem(), how = '';
+      if (!it) { if (c) { const o = OPEN[n % OPEN.length]; how = o[0]; o[1](c) } else { how = '단추'; b.click() }
+        for (let k = 0; k < 12 && !it; k++) { await sleep(100); it = trgItem() } log.push(how + (it ? '○' : '×')) }
+      if (it) { it.click(); for (let k = 0; k < 20; k++) { await sleep(100); if (isTrig()) { await sleep(300); diag = log.join(' '); return true } } log.push('고름×') }
+    }
+    diag = log.join(' ') + ` · 터치 ${navigator.maxTouchPoints} · 폭 ${innerWidth}`; return isTrig();
+  }
   async function prepare(needTpSl, stale) {
     const notes = [];
     // 개시(Open) 탭 — 녹색 탭
     const open = tabs().find(t => /pane-green/.test(t.className)) || tabs().find(t => /-open$/.test(t.id));
     if (open && open.getAttribute('aria-selected') !== 'true') { open.click(); await sleep(400) }
     if (stale()) return notes;
-    // 주문 종류 = 트리거 (드롭다운 항목 id가 '-trigger'로 끝남 — 언어와 상관없음)
-    const adv = tabs().find(t => t.querySelector('[role=combobox]'));
-    const isTrig = () => { return adv && adv.getAttribute('aria-selected') === 'true' && (/-trigger$/.test((adv.querySelector('[role=combobox]').getAttribute('aria-activedescendant')) || '') || /^Trigger$/i.test(adv.innerText.trim())) };
-    if (adv && !isTrig()) {
-      const cb = adv.querySelector('[role=combobox]');
-      cb.focus(); cb.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-      let o = null; for (let k = 0; k < 10 && !o; k++) { await sleep(100); o = document.querySelector('[role=option][id$="-trigger"]') }
-      if (o) { o.click(); await sleep(600) } else notes.push('주문 종류를 트리거로 못 바꿨어요 — 직접 골라 주세요');
-    }
-    const tb = !adv && typeBtn();
-    if (tb && !TRG.test(tb.innerText.trim())) {
-      tb.click(); let it = null;
-      for (let k = 0; k < 15 && !it; k++) { await sleep(100); it = [...document.querySelectorAll('[role=dialog] button')].filter(vis).find(b => TRG.test(b.innerText.trim())) }
-      if (it) { it.click(); for (let k = 0; k < 20 && !$1('input[aria-label=triggerPrice]'); k++) await sleep(100); await sleep(300) } else notes.push('주문 종류를 트리거로 못 바꿨어요 — 직접 골라 주세요');
-    }
+    if (!isTrig() && !await toTrigger(stale) && !stale()) notes.push(NOTRG);
     if (stale()) return notes;
     // TP/SL 체크
     if (needTpSl && !$1('input[aria-label="Stop loss"]')) {
@@ -116,8 +132,14 @@
     for (let k = 0; k < 160 && !(location.pathname.includes(want) && $1('input[name=size]')); k++) await sleep(250);   // 폰은 느릴 수 있어서 40초까지 기다림
     if (!location.pathname.includes(want)) return { ok: false, msgs: ['OKX 화면이 ' + p.inst + '가 아니에요'] };
     if (!$1('input[name=size]')) return { ok: false, msgs: ['주문창을 못 찾았어요 — 주문창이 보이게 해 주세요'] };
-    const msgs = await prepare(true, stale);
+    let msgs = await prepare(true, stale);
     if (stale()) return { stale: true };
+    if (!isTrig()) {
+      V.show({ col: p.long ? '#26a69a' : '#ef5350', title: (p.long ? '롱' : '숏') + ' · ' + base(p), sub: '', at: fillAt, stage: 'old', note: 'Trigger를 한 번만 골라 주세요 — 고르면 나머지는 바로 채워요', items: [], foot: '주문 종류 TP/SL ▾ → Trigger<br>' + V.esc(diag), onRe: () => run(p), onClose: () => { seq++; stop() } });
+      for (let k = 0; k < 400 && !isTrig(); k++) { await sleep(300); if (stale()) return { stale: true } }
+      if (!isTrig()) return { ok: false, msgs: [NOTRG] };
+      await sleep(400); msgs = await prepare(true, stale); if (stale()) return { stale: true };
+    }
     const tr = $1('input[aria-label=triggerPrice]'), sz = $1('input[name=size]');
     if (!tr) return { ok: false, msgs: msgs.concat('트리거 가격 칸이 없어요 — 주문 종류를 트리거로 골라 주세요') };
     const u = unitOf(sz, p); let amt = '';
@@ -134,7 +156,7 @@
     let calm = 0, hand = false; const onHand = e => { if (e.isTrusted && !V.mine(e.target)) hand = true }; document.addEventListener('beforeinput', onHand, true);
     for (let k = 0; k < 40 && calm < 5 && !hand; k++) {
       await sleep(300); if (stale()) { document.removeEventListener('beforeinput', onHand, true); return { stale: true } }
-      if (!$1('input[aria-label=triggerPrice]') || !$1('input[aria-label="Stop loss"]')) { calm = 0; await prepare(true, stale); continue }
+      if (!isTrig() || !$1('input[aria-label=triggerPrice]') || !$1('input[aria-label="Stop loss"]')) { calm = 0; await prepare(true, stale); continue }
       let ok = true; for (const [s, v] of F_) { const el = $1(s); if (!el) { if (v) ok = false; continue } if (v ? !V.same(V.numOf(el.value), Number(v)) : el.value.trim()) { ok = false; setV(el, v) } }
       calm = ok ? calm + 1 : 0;
     }
@@ -174,6 +196,7 @@
     const close = tabs().find(t => /-close$/.test(t.id));
     if ([...document.querySelectorAll('a,button')].filter(vis).some(b => !V.mine(b) && /^(log ?in ?\/ ?sign ?up|로그인 ?\/ ?(회원)?가입)/i.test((b.innerText || '').trim()))) I.push({ k: '로그인', s: 'bad', note: 'OKX에 로그인이 안 돼 있어요 — 로그인한 뒤 다시 채우기' });
     if (close && close.getAttribute('aria-selected') === 'true') I.push({ k: '개시', s: 'bad', note: '닫기(Close) 탭이에요 — 개시(Open)로 바꿔 주세요' });
+    I.push(isTrig() ? { k: '주문 종류', s: 'ok', got: 'Trigger' } : { k: '주문 종류', s: 'bad', note: '주문 종류가 Trigger가 아니에요 — Trigger로 바꾼 뒤 다시 채우기' });
     const en = price(I, '진입', tr, p.entry, p), sl = price(I, '손절', slI, p.stop, p);
     if (tpI || p.tp != null) price(I, '목표', tpI, p.tp, p, '익절 없음');
     if (tr) I.push(lim && lim.value.trim() ? { k: '주문 가격', s: 'bad', note: '주문 가격 칸에 ' + lim.value + '이(가) 있어요 — 시장가가 아니라 지정가로 걸려요' } : { k: '시장가', s: 'ok' });
