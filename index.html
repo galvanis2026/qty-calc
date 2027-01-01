@@ -257,6 +257,10 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .tmore .msub{background:#191c24;padding:2px 0}
 .tmore .msub button,.tmore .msub label{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 12px 0 40px;border:0;background:transparent;color:#d1d4dc;font-size:13px;text-align:left}
 .tmore .msub button:hover:not(:disabled){background:#2a2e39}.tmore .msub button:disabled{color:#50535e}
+.ivq{display:flex;gap:4px;padding:6px 5px 4px}.tmore .msub .ivq button,.ivq button{flex:1;width:auto;height:30px;padding:0 2px;border:1px solid #363a45;border-radius:5px;background:transparent;color:#d1d4dc;font-size:12px;justify-content:center;white-space:nowrap}
+.tmore .msub .ivq button.on,.ivq button.on{border-color:#2962ff;color:#6f9bff;background:#2962ff22}
+.ivg{display:grid;grid-template-columns:repeat(3,1fr);padding:0 4px 4px}.tmore .msub .ivg label,.ivg label{display:flex;align-items:center;gap:6px;width:auto;height:34px;padding:0 6px;font-size:13px;color:#d1d4dc;white-space:nowrap;cursor:pointer}
+.tmore .msub .ivg label.now,.ivg label.now{color:#6f9bff;font-weight:700}.ivg input{width:16px;height:16px;margin:0;flex:none;accent-color:#2962ff}.ivn{padding:2px 12px 8px;color:#f5a623;font-size:12px}
 .tset{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:10px}
 .tsbox{width:min(400px,100%);max-height:92vh;display:flex;flex-direction:column;background:#1e222d;border:1px solid #2a2e39;border-radius:8px;box-shadow:0 10px 40px #000c;color:#d1d4dc;font-size:13px}
 .tsh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}.tsh b{font-size:16px;color:#fff}
@@ -1933,8 +1937,9 @@ function rcDraw(l,x1,y1,x2,y2,act){
     ctx.textAlign=th==='l'?'left':th==='c'?'center':'right';const tx=th==='l'?L+4:th==='c'?(L+R)/2:R-4,lines=String(l.tx).split('\n'),n=lines.length;
     ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,tx,tv==='t'?T-6-(n-1-i)*fs*1.2-fs/2:tv==='b'?B+6+i*fs*1.2+fs/2:my+(i-(n-1)/2)*fs*1.2));ctx.textAlign='left'}
   // (12/30 21:42 형: "박스 작도에 AR 박스로 표시할 수 있게 버튼을 — 박스 왼쪽 아래에 AR 글자가 나오게. 그럼 너도 잘 알아볼 수 있고") 아래 선 바로 밑, 왼쪽 끝. 문자가 이미 그 자리에 있거나 창 밑으로 나가면 선 바로 위로
-  if(l.ar&&R>0&&L<pw){ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';const up=(l.tx&&l.tv==='b'&&l.th==='l')||B+18>PB(),x=Math.max(L,0)+5,y=up?B-11:B+11,w=ctx.measureText('AR').width;
-    ctx.globalAlpha=.7;ctx.fillStyle='#0b0d11';ctx.fillRect(x-3,y-8,w+6,16);ctx.globalAlpha=1;ctx.fillStyle=l.c;ctx.fillText('AR',x,y+.5);ctx.restore()}
+  // (2027-01-02 05:13 형 "AR박스 문구가 주봉차트에서도 크게 보여") 글자가 박스 폭을 따라 작아지고(14→9), 박스가 글자보다 좁으면 안 씀
+  const aw=R-L;if(l.ar&&R>0&&L<pw&&aw>=26){const az=Math.max(9,Math.min(14,Math.round(aw*.32)));ctx.save();ctx.font=`bold ${az}px system-ui`;ctx.textAlign='left';ctx.textBaseline='middle';const up=(l.tx&&l.tv==='b'&&l.th==='l')||B+18>PB(),x=Math.max(L,0)+5,y=up?B-11:B+11,w=ctx.measureText('AR').width;
+    ctx.globalAlpha=.7;ctx.fillStyle='#0b0d11';ctx.fillRect(x-3,y-az/2-1,w+6,az+2);ctx.globalAlpha=1;ctx.fillStyle=l.c;ctx.fillText('AR',x,y+.5);ctx.restore()}
   if(act)for(const[hx,hy]of hds(l))ring(hx,hy,4.5);
 }
 /* ---------- (12/21) 거래량 프로파일 작도 두 가지 — 트레이딩뷰와 같은 모양 (형 12/21 08:35 트레이딩뷰 영상 두 개) ----------
@@ -2323,8 +2328,8 @@ function axisMarks(m){
 function tlHintTxt(){return tKind==='vp'?(tA?'끝 봉을 찍으세요':'고정 범위 볼륨 프로필 — 시작 봉을 찍으세요 (끌어서 그려도 돼요)'):tKind==='av'?'고정 거래량 프로파일 — 시작 봉을 찍으세요 (지금까지)':tKind==='c'?(tB?'채널 폭 — 반대쪽 선 자리를 찍으세요':tA?'기준선 끝점을 찍으세요':'평행 채널 — 기준선 첫 점을 찍으세요'):tKind==='w'?'고정 VWAP — 시작할 봉을 찍으세요':tKind==='h'?'수평선 — 찍으면 그어져요 (지표 창에도 돼요)':tKind==='v'?'수직선 — 그을 봉을 찍으세요 (지표 창까지 한 줄로)':tKind==='x'?(tA?'반대쪽 모서리를 찍으세요':'사각형 — 첫 모서리를 찍으세요 (끌어서 그려도 돼요 · 지표 창에도 돼요)'):tKind==='f'?(tA?'끝점(1)을 찍으세요':'피보나치 되돌림 — 시작점(0)을 찍으세요 (끌어서 그려도 돼요)'):tKind==='L'?'매수 포지션 — 진입가를 찍으세요':tKind==='S'?'매도 포지션 — 진입가를 찍으세요':tKind==='b'?'브러시 — 누른 채로 끌어서 그리세요 (지표 창에도 돼요)':tKind==='r'?(tA?'끝점을 찍으세요':'가격범위 — 시작점을 찍으세요 (끌어서 그려도 돼요)'):(tA?'두 번째 점을 찍으세요':'추세선 — 첫 점을 찍으세요 (끌어서 그려도 돼요 · 지표 창에도 돼요)')}
 function tlHint(){$('hint').textContent=tlOn?tlHintTxt():'';}
 function tlUI(){
-  if(!pathOn&&sel>=0&&paths()[sel]&&!tVis(paths()[sel])){sel=-1;pathUI()}
-  const ls=tls();if(tsel>=ls.length||ls[tsel]&&!tVis(ls[tsel]))tsel=-1;
+  if(!pathOn&&sel>=0&&paths()[sel]&&!tVis(paths()[sel])&&!ivKeep(paths()[sel])){sel=-1;pathUI()}
+  const ls=tls();if(tsel>=ls.length||ls[tsel]&&!tVis(ls[tsel])&&!ivKeep(ls[tsel]))tsel=-1;
   try{otPaint()}catch(e){}
   {const n=ls.filter(x=>x.hide).length+paths().filter(x=>x.hide).length;$('tHid').hidden=!n||pathOn;$('tHid').innerHTML=DI.eye+`<b>${n}</b>`}
   $('tOn').classList.toggle('on',tlOn&&tKind==='t');$('tOn').hidden=pathOn;
@@ -2404,7 +2409,14 @@ $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;del
   msg(l.al?`🔔 알림 켬 — 가격이 ${comma(fx(l.a.p))}을 지나면 소리·알림 (봉마다 한 번, 이 앱이 열려 있을 때)`:'알림 끔');
   if(l.al&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};   // (12/30 형: "권한을 왜 요청하지?") 권한은 설정 「알림창」을 켤 때만 물음
 /* ---------- 작도 설정 창 · 더보기 메뉴 · 툴바 옮기기 (트레이딩뷰와 같은 구성) ---------- */
-const IVS=[['1m','1분'],['5m','5분'],['15m','15분']];
+// (2027-01-02 05:13 형 "인터벌 가시성이 상위시간대 조절되게") 전에는 1·5·15분만 있어 1시간~월봉에서 못 껐음 → 차트에서 고를 수 있는 시간봉 전부. l.iv[시간봉]===false = 그 시간봉에서 안 보임 (없으면 보임)
+const IVS=Object.entries(TFL),IVQ=[['all','전부',()=>true],['lo','15분 이하만',k=>TFMS[k]<=9e5],['hi','1시간 이상만',k=>TFMS[k]>=36e5]];
+const ivSee=(l,k)=>!(l.iv&&l.iv[k]===false);
+const ivHtml=l=>'<div class="ivq">'+IVQ.map(([q,n,f])=>`<button data-ivq="${q}" class="${IVS.every(([k])=>ivSee(l,k)===f(k))?'on':''}">${n}</button>`).join('')+'</div><div class="ivg">'+IVS.map(([k,n])=>`<label class="${k===S.bar?'now':''}"><input type="checkbox" data-iv="${k}" ${ivSee(l,k)?'checked':''}>${n}</label>`).join('')+'</div>';
+const ivPut=(l,q)=>{const f=IVQ.find(x=>x[0]===q)[2];l.iv=Object.fromEntries(IVS.map(([k])=>[k,f(k)]))};
+// 메뉴를 열어 둔 동안에는 지금 시간봉에서 꺼도 고른 것을 안 놓음 (이어서 다른 시간봉도 바꿀 수 있게). 닫으면 놓음
+var ivHold=null;
+const ivKeep=l=>l===ivHold&&!$('tmore').hidden||!$('tset').hidden;
 function tVis(l){return!l.hide&&!(l.iv&&l.iv[S.bar]===false)}
 let tClip=null;
 const tCur=()=>tsel>=0?tls()[tsel]:sel>=0&&!pathOn?paths()[sel]:undefined;   // 고른 작도 — 경로(l.p가 있음)도
@@ -2492,7 +2504,7 @@ function tsRender(){
   else if(tsTab==='c'&&K==='v')h=row('시간',`<input type="datetime-local" data-q="a.t" value="${dtIn(l.a.t)}">`);
   else if(tsTab==='c'){const step=spec.tickS||'any';
     h=[['a','#1'],['b','#2']].map(([w,n])=>row(n+(isPn(l)?' 값':' 가격'),`<input type="number" step="${isPn(l)?'any':step}" data-q="${w}.p" value="${l[w].p}">`)+row(n+' 시간',`<input type="datetime-local" data-q="${w}.t" value="${dtIn(l[w].t)}">`)).join('')}
-  if(tsTab==='v')h='<div class="tr" style="color:#9598a1">이 작도를 보여줄 시간봉</div>'+IVS.map(([k,n])=>`<label class="tck"><input type="checkbox" data-iv="${k}" ${!(l.iv&&l.iv[k]===false)?'checked':''}>${n}</label>`).join('');
+  if(tsTab==='v')h='<div class="tr" style="color:#9598a1">이 작도를 보여줄 시간봉</div>'+ivHtml(l);
   $('tsBody').innerHTML=h;
 }
 function dtIn(t){const d=new Date(t);return`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`}
@@ -2503,10 +2515,10 @@ $('tsBody').oninput=$('tsBody').onchange=e=>{const el=e.target,l=tCur();if(!l)re
   else if(el.dataset.q){const[w,f]=el.dataset.q.split('.');
     if(f==='p'){const v=parseFloat(el.value);if(isFinite(v)){l[w]={...l[w],p:(l.pn||'p')!=='p'?v:rt(v)};if(l.k==='h')l.b=l.a;if(l.k==='L'||l.k==='S')l.b={...l.b,p:l.a.p}}}
     else{const t=new Date(el.value).getTime();if(isFinite(t)){const bm=BMS[S.bar]||3e5;if(l.k==='v')l.a=l.b={...l.a,t};else l[w]={...l[w],t:Math.floor(t/bm)*bm}}}}
-  else if(el.dataset.iv){l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked}}
+  else if(el.dataset.iv){l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked};if(e.type==='change')tsRender()}
   else if(el.dataset.lv!=null){const i=+el.dataset.lv,f=+el.dataset.lf,ch=l.k==='c';l.lv=(l.lv||(ch?CHD:FIBD)).map(x=>[...x]);l.lv[i][f]=f===1?el.checked:f===0||f===3?+el.value:el.value;S[ch?'cStyle':'fStyle'].lv=l.lv.map(x=>[...x])}
   draw()};
-$('tsBody').onclick=e=>{const b=e.target.closest('.sws button');if(!b)return;const l=tCur();if(!l)return;l[b.parentNode.dataset.c]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()};
+$('tsBody').onclick=e=>{const iq=e.target.closest('[data-ivq]');if(iq){const l=tCur();if(l){ivPut(l,iq.dataset.ivq);tsRender();draw()}return}const b=e.target.closest('.sws button');if(!b)return;const l=tCur();if(!l)return;l[b.parentNode.dataset.c]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()};
 $('tsX').onclick=$('tsCancel').onclick=()=>closeTS(false);$('tsOk').onclick=()=>closeTS(true);
 $('tset').addEventListener('pointerdown',e=>{if(e.target===$('tset'))closeTS(false)});
 $('tbS').onclick=openTS;
@@ -2516,25 +2528,27 @@ function renderMore(){const p=$('tmore'),ls=tls(),l=tCur();if(!l){p.hidden=true;
   p.innerHTML=(l.p?'':`<button class="mi" data-a="z">${ICO.layers}<span>보는차례</span><em>${mOpen.z?'⌄':'›'}</em></button>`)
     +(mOpen.z&&!l.p?`<div class="msub"><button data-a="zf" ${last?'disabled':''}>맨앞으로</button><button data-a="zb" ${first?'disabled':''}>맨뒤로</button><button data-a="zu" ${last?'disabled':''}>한단계앞으로</button><button data-a="zd" ${first?'disabled':''}>한단계뒤로</button></div>`:'')
     +`<button class="mi" data-a="v"><i></i><span>인터벌 가시성</span><em>${mOpen.v?'⌄':'›'}</em></button>`
-    +(mOpen.v?'<div class="msub">'+IVS.map(([k,n])=>`<label><input type="checkbox" data-iv="${k}" ${!(l.iv&&l.iv[k]===false)?'checked':''}>${n}</label>`).join('')+'</div>':'')
+    +(mOpen.v?'<div class="msub">'+ivHtml(l)+(tVis(l)?'':`<div class="ivn">지금 보는 ${TFL[S.bar]||S.bar}봉에서는 안 보여요</div>`)+'</div>':'')
     +`<hr><button class="mi" data-a="clone">${ICO.clone}<span>클론</span><kbd>Ctrl + Drag</kbd></button><button class="mi" data-a="copy"><i></i><span>카피</span><kbd>Ctrl + C</kbd></button>`
-    +`<hr><button class="mi" data-a="hide">${ICO.eyeoff}<span>감추기</span></button>`}
+    +`<hr><button class="mi" data-a="hide">${ICO.eyeoff}<span>감추기</span></button>`;moreFit()}
+function moreFit(){const p=$('tmore');if(p.hidden)return;const h=$('fig').clientHeight,t=Math.max(4,Math.min(p.offsetTop,h-206));p.style.top=t+'px';p.style.maxHeight=(h-t-6)+'px'}   // 차트 아래로 넘치면 메뉴 안에서 굴림
 function zMove(to){const ls=tls(),[l]=ls.splice(tsel,1);const i=to==='zf'?ls.length:to==='zb'?0:to==='zu'?Math.min(ls.length,tsel+1):Math.max(0,tsel-1);ls.splice(i,0,l);tsel=i;{const p=ls[i-1],n=ls[i+1],z=p&&n?(p.z+n.z)/2:p?p.z+1:n?n.z-1:0;if(p&&!(z>p.z)||n&&!(z<n.z))ls.forEach((q,j)=>q.z=j);else l.z=z}save();renderMore();draw()}
 function copyTL(){const l=tCur();if(!l)return;tClip=JSON.parse(JSON.stringify(l));msg('카피했어요 — Ctrl+V로 붙여넣기 (다른 종목에도 돼요)')}
 function pasteTL(){if(!tClip)return;if(tClip.p){if(pathOn)return;const q=tClip.p[0],same=paths().some(x=>x.p[0]&&x.p[0].t===q.t&&x.p[0].p===q.p);addPath(tClip,same?3:0,0);msg('붙여넣었어요');return}const ls=tls(),bm=BMS[S.bar]||3e5,same=ls.some(x=>x.a.t===tClip.a.t&&x.a.p===tClip.a.p&&x.b.t===tClip.b.t);
   const n=same?3:0,c=JSON.parse(JSON.stringify(tClip));delete c.id;delete c.at;delete c.z;c.a.t+=n*bm;c.b.t+=n*bm;if(c.pts)c.pts.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;ls.push(c);selTL(ls.length-1);save();msg('붙여넣었어요')}
 $('tbM').onclick=()=>{const p=$('tmore');if(!p.hidden){p.hidden=true;return}$('tpop').hidden=true;mOpen={};renderMore();
   const r=$('tbM').getBoundingClientRect(),f=$('fig').getBoundingClientRect();p.hidden=false;
-  p.style.left=Math.max(4,Math.min(f.width-p.offsetWidth-4,r.right-f.left-p.offsetWidth))+'px';p.style.top=(r.bottom-f.top+4)+'px'};
+  p.style.left=Math.max(4,Math.min(f.width-p.offsetWidth-4,r.right-f.left-p.offsetWidth))+'px';p.style.top=(r.bottom-f.top+4)+'px';moreFit()};
 $('tmore').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a,l=tCur();if(!l)return;
+  if(b.dataset.ivq){ivHold=l;ivPut(l,b.dataset.ivq);save();renderMore();draw();otPaint();return}
   if(a==='z'||a==='v'){mOpen[a]=!mOpen[a];renderMore();return}
   if(a[0]==='z'){zMove(a);return}
   $('tmore').hidden=true;
   if(a==='clone'){cloneTL(true);msg('클론을 만들었어요 — 끌어서 옮기세요 (Ctrl+끌기로도 돼요)')}
   if(a==='copy')copyTL();
   if(a==='hide'){l.hide=true;tsel=-1;if(l.p)sel=-1;save();pathUI();tlUI();draw();msg('감췄어요 — 아래 「👁 숨긴 작도」로 다시 보이게 할 수 있어요')}};
-$('tmore').onchange=e=>{const el=e.target,l=tCur();if(!l||!el.dataset.iv)return;l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked};save();
-  if(!tVis(l)){$('tmore').hidden=true;tsel=-1;if(l.p)sel=-1;pathUI();tlUI();msg('이 시간봉에서는 안 보이게 했어요')}draw()};
+$('tmore').onchange=e=>{const el=e.target,l=tCur();if(!l||!el.dataset.iv)return;ivHold=l;l.iv={...(l.iv||{}),[el.dataset.iv]:el.checked};save();renderMore();draw();otPaint()};
+new MutationObserver(()=>{if(!$('tmore').hidden||!ivHold)return;const l=ivHold;ivHold=null;if(!l.hide&&!tVis(l))msg(`${TFL[S.bar]||S.bar}봉에서는 안 보이게 했어요 — 작도 목록(☰)에서 이름을 누르면 다시 보여요`);tlUI();draw()}).observe($('tmore'),{attributes:true,attributeFilter:['hidden']});
 $('tHid').onclick=()=>{tls().forEach(x=>x.hide=false);paths().forEach(x=>x.hide=false);save();otPaint();tlUI();draw();msg('숨긴 작도를 다시 보이게 했어요')};
 // 툴바 왼쪽 ⋮⋮ 를 끌어서 옮기기 (위치 기억)
 function placeBar(){const bar=$('tbar'),q=S.tbPos;if(!q){bar.style.left='';bar.style.top='';bar.style.transform='';return}
@@ -3376,7 +3390,7 @@ function otPaint(){const b=$('otb');if(!b||b.hidden)return;msPrune();const esc=t
   if(!rows.length)h+='<div class="dim" style="padding:6px 2px 10px">이 종목에 그은 작도가 없어요</div>';
   else h+='<div class="dim" style="padding:0 2px 4px">이름을 누르면 차트에서 고름 · 네모 칸으로 여러 개 고르기 (PC는 차트에서 Ctrl+끌기)</div>';
   for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
-    h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임':''}</small></span>`+
+    h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임 (누르면 보임)':''}</small></span>`+
       `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button><button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button><button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
   const hx=g=>(g==='b'?HIDE.b:HIDE.i)?`<span class="er"> · 눈 단추로 ${[...HX].some(k=>!!BRK[k]===(g==='b'))?'숨김 중 · 고른 것만 보임':'전부 숨김 중'}</span>`:'';
   const ind=(k,nm)=>{const hid=!vis1(k),iv=ivOff(k);return`<div class="or${hid?' hid':''}"><span class="on" data-a="none">${esc(nm)}${iv?'<small>이 시간봉에선 안 보임 (인터벌 가시성)</small>':''}${!hid&&lbHas(k)&&hidL(k)?'<small style="color:#f5a623">이름표 숨김</small>':''}</span><button data-a="ieye" data-ik="${k}" title="${hid?'보이기':'숨기기'} · 오른쪽 클릭 = 이름표만">${hid?eyeOff:DI.eye}</button></div>`};
@@ -3395,7 +3409,7 @@ function otClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.
   if(a==='bhide'){const br=OTBR.filter(([k,f])=>{try{return f()}catch(e){return false}}),v=br.every(([k])=>!vis1(k));br.forEach(([k])=>visSet(k,v));save();paintHid();draw();otPaint();return}
   const row=t.closest('.or');if(!row)return;const k=+row.dataset.k,isP=row.dataset.t==='p',o=(isP?paths():tls())[k];if(!o)return;
   if(a==='ck'){if(t.checked)MS.add(o);else MS.delete(o);if(MS.size){if(tsel>=0){const x=tls()[tsel];tsel=-1;if(x&&x!==o&&!x.hide)MS.add(x);tlUI()}if(sel>=0){sel=-1;pathUI()}}msUI();draw();otPaint();return}
-  if(a==='sel'){if(o.hide){o.hide=false;save()}MS.clear();msUI();if(isP){tsel=-1;tlUI();sel=k;pathUI()}else selTL(k);draw();otPaint();return}
+  if(a==='sel'){if(o.hide){o.hide=false;save()}if(!ivSee(o,S.bar)){o.iv={...o.iv,[S.bar]:true};save();msg(`${TFL[S.bar]||S.bar}봉에서 다시 보이게 했어요`)}MS.clear();msUI();if(isP){tsel=-1;tlUI();sel=k;pathUI()}else selTL(k);draw();otPaint();return}
   if(a==='eye'){o.hide=!o.hide;if(o.hide){MS.delete(o);if(!isP&&k===tsel)tsel=-1;if(isP&&k===sel){sel=-1;pathUI()}}save();tlUI();msUI();draw();otPaint();return}
   if(a==='lock'){o.lock=!o.lock;save();tlUI();draw();otPaint();return}
   if(a==='del'){MS.delete(o);if(isP){paths().splice(k,1);if(sel===k)sel=-1;else if(sel>k)sel--;pathUI()}else{tls().splice(k,1);if(tsel===k)tsel=-1;else if(tsel>k)tsel--}save();tlUI();msUI();draw();otPaint();msg((isP?'경로':KNAME[o.k||'t']||'작도')+'을(를) 지웠어요');return}}
