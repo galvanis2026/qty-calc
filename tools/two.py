@@ -61,5 +61,5 @@ def panel(y0,y1,S,n,mn,name,every,big):
 D=ImageDraw.Draw(im);D.text((28,22),f"{g.inst.split('-')[0]} 15분봉과 5분봉",font=F(44),fill=INK);D.text((W-28,50),f'{N:%Y-%m-%d %H:%M} · 지금 {n0(now)}',font=F(28,0),fill=MUT,anchor='rm')
 panel(94,800,S15,g.n15,15,f'15분봉 (참조)  {g.top}',3,0);panel(820,1640,S5,g.n5,5,f'5분봉 (기준)  {g.bot}',1,1)
 D.text((28,1664),g.say,font=F(32),fill=YE);D.text((28,1712),'진입 · 손절 · 관리는 5분봉. 15분봉은 자리와 모양을 한 번 더 확인하는 용도',font=F(26),fill=INK)
-D.text((28,1752),'파란 선 = 그 봉의 20 EMA · 보라 = 상자와 가운데 점선 · 노란 선 = 수렴 · 속 빈 봉 = 마감 전',font=F(22,0),fill=MUT)
+D.text((28,1752),'파란 선 = 그 봉의 20 EMA · 보라 = 상자와 가운데 점선 · 노란 선 = 수렴 · 속 빈 봉 = 마감 전 · 흰 동그라미 = 지금 가격',font=F(22,0),fill=MUT)
 im.save(g.o);print(g.o,N.strftime('%H:%M:%S'),now,*(f'{LAT(l,N):.0f}' for l in LN));print('15분',*[(x[0].strftime('%H:%M'),*x[1:]) for x in S15[-3:]],'EMA',round(ema(S15)[-1]));print('5분',*[(x[0].strftime('%H:%M'),*x[1:]) for x in S5[-4:]],'EMA',round(ema(S5)[-1]))
