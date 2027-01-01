@@ -257,7 +257,7 @@ body.lay-row .wrap{max-width:none}body.lay-row .main{flex-direction:row;gap:0}bo
 .tmore .msub{background:#191c24;padding:2px 0}
 .tmore .msub button,.tmore .msub label{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 12px 0 40px;border:0;background:transparent;color:#d1d4dc;font-size:13px;text-align:left}
 .tmore .msub button:hover:not(:disabled){background:#2a2e39}.tmore .msub button:disabled{color:#50535e}
-.ivq{display:flex;gap:4px;padding:6px 5px 4px}.tmore .msub .ivq button,.ivq button{flex:1;width:auto;height:30px;padding:0 2px;border:1px solid #363a45;border-radius:5px;background:transparent;color:#d1d4dc;font-size:12px;justify-content:center;white-space:nowrap}
+.ivq{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 8px 4px}.tmore .msub .ivq button,.ivq button{flex:1;width:auto;height:30px;padding:0 2px;border:1px solid #363a45;border-radius:5px;background:transparent;color:#d1d4dc;font-size:12px;justify-content:center;white-space:nowrap}
 .tmore .msub .ivq button.on,.ivq button.on{border-color:#2962ff;color:#6f9bff;background:#2962ff22}
 .ivg{display:grid;grid-template-columns:repeat(3,1fr);padding:0 4px 4px}.tmore .msub .ivg label,.ivg label{display:flex;align-items:center;gap:6px;width:auto;height:34px;padding:0 6px;font-size:13px;color:#d1d4dc;white-space:nowrap;cursor:pointer}
 .tmore .msub .ivg label.now,.ivg label.now{color:#6f9bff;font-weight:700}.ivg input{width:16px;height:16px;margin:0;flex:none;accent-color:#2962ff}.ivn{padding:2px 12px 8px;color:#f5a623;font-size:12px}
@@ -1937,8 +1937,8 @@ function rcDraw(l,x1,y1,x2,y2,act){
     ctx.textAlign=th==='l'?'left':th==='c'?'center':'right';const tx=th==='l'?L+4:th==='c'?(L+R)/2:R-4,lines=String(l.tx).split('\n'),n=lines.length;
     ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,tx,tv==='t'?T-6-(n-1-i)*fs*1.2-fs/2:tv==='b'?B+6+i*fs*1.2+fs/2:my+(i-(n-1)/2)*fs*1.2));ctx.textAlign='left'}
   // (12/30 21:42 형: "박스 작도에 AR 박스로 표시할 수 있게 버튼을 — 박스 왼쪽 아래에 AR 글자가 나오게. 그럼 너도 잘 알아볼 수 있고") 아래 선 바로 밑, 왼쪽 끝. 문자가 이미 그 자리에 있거나 창 밑으로 나가면 선 바로 위로
-  // (2027-01-02 05:13 형 "AR박스 문구가 주봉차트에서도 크게 보여") 글자가 박스 폭을 따라 작아지고(14→9), 박스가 글자보다 좁으면 안 씀
-  const aw=R-L;if(l.ar&&R>0&&L<pw&&aw>=26){const az=Math.max(9,Math.min(14,Math.round(aw*.32)));ctx.save();ctx.font=`bold ${az}px system-ui`;ctx.textAlign='left';ctx.textBaseline='middle';const up=(l.tx&&l.tv==='b'&&l.th==='l')||B+18>PB(),x=Math.max(L,0)+5,y=up?B-11:B+11,w=ctx.measureText('AR').width;
+  // (2027-01-02 05:13 형 "AR박스 문구가 주봉차트에서도 크게 보여") 글자가 박스 폭을 따라 작아짐(14→9). 4시간봉까지는 늘 쓰고, 일봉부터는(따로 켠 것만 보임) 박스가 글자보다 좁으면 안 씀
+  const aw=R-L;if(l.ar&&R>0&&L<pw&&(aw>=26||TFMS[S.bar]<=144e5)){const az=Math.max(9,Math.min(14,Math.round(aw*.32)));ctx.save();ctx.font=`bold ${az}px system-ui`;ctx.textAlign='left';ctx.textBaseline='middle';const up=(l.tx&&l.tv==='b'&&l.th==='l')||B+18>PB(),x=Math.max(L,0)+5,y=up?B-11:B+11,w=ctx.measureText('AR').width;
     ctx.globalAlpha=.7;ctx.fillStyle='#0b0d11';ctx.fillRect(x-3,y-az/2-1,w+6,az+2);ctx.globalAlpha=1;ctx.fillStyle=l.c;ctx.fillText('AR',x,y+.5);ctx.restore()}
   if(act)for(const[hx,hy]of hds(l))ring(hx,hy,4.5);
 }
@@ -2402,7 +2402,7 @@ $('tbC').onclick=()=>tPop('c');$('tbF').onclick=()=>tPop('f');$('tbT').onclick=(
 function addPath(o,n,at){const c=JSON.parse(JSON.stringify(o)),bm=BMS[S.bar]||3e5;delete c.id;delete c.at;delete c.z;c.p.forEach(q=>q.t+=n*bm);c.lock=false;c.hide=false;c.done=true;paths().splice(at,0,c);tsel=-1;sel=at;save();tlUI();pathUI();draw()}
 function cloneTL(shift){if(tsel<0&&sel>=0&&paths()[sel]){addPath(paths()[sel],shift?3:0,sel);return}const ls=tls(),l=ls[tsel];if(!l)return;const bm=BMS[S.bar]||3e5,n=shift?3:0,sh=q=>({t:q.t+n*bm,p:q.p});const c={...JSON.parse(JSON.stringify(l)),a:sh(l.a),b:sh(l.b),lock:false,hide:false};delete c.id;delete c.at;delete c.z;if(l.pts)c.pts=l.pts.map(q=>({...q,t:q.t+n*bm}));ls.push(c);selTL(ls.length-1);save()}
 $('tbL').onclick=()=>{const l=tCur();if(!l)return;l.lock=!l.lock;save();tlUI();msg(l.lock?'잠금 — 실수로 움직이지 않아요':'잠금 해제')};
-$('tbR').onclick=()=>{const l=tCur();if(!l||l.k!=='x')return;if(l.ar)delete l.ar;else l.ar=true;save();tlUI();draw();otPaint();msg(l.ar?'AR박스로 표시했어요 — 한 번 더 누르면 지워져요':'AR 표시를 지웠어요')};
+$('tbR').onclick=()=>{const l=tCur();if(!l||l.k!=='x')return;if(l.ar)delete l.ar;else{l.ar=true;if(!ivSee(l,S.bar))l.iv={...(l.iv||{}),[S.bar]:true}}save();tlUI();draw();otPaint();msg(l.ar?'AR박스로 표시했어요 — 한 번 더 누르면 지워져요':'AR 표시를 지웠어요')};
 $('tbX').onclick=()=>{const ls=tls();if(tsel<0){if(sel>=0&&!pathOn)$('pDel').onclick();return}const kk=ls[tsel].k;ls.splice(tsel,1);tsel=-1;save();tlUI();draw();msg((KNAME[kk||'t'])+'을(를) 지웠어요')};
 $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;delete l.alt;save();tlUI();draw();
   if(l.al&&(l.pn||'p')!=='p'){msg('알림은 가격 창 수평선만 돼요');l.al=false;save();tlUI();return}
@@ -2410,14 +2410,15 @@ $('tbA').onclick=()=>{const l=tls()[tsel];if(!l||l.k!=='h')return;l.al=!l.al;del
   if(l.al&&S.al.sys==='1'&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};   // (12/30 형: "권한을 왜 요청하지?") 권한은 설정 「알림창」을 켤 때만 물음
 /* ---------- 작도 설정 창 · 더보기 메뉴 · 툴바 옮기기 (트레이딩뷰와 같은 구성) ---------- */
 // (2027-01-02 05:13 형 "인터벌 가시성이 상위시간대 조절되게") 전에는 1·5·15분만 있어 1시간~월봉에서 못 껐음 → 차트에서 고를 수 있는 시간봉 전부. l.iv[시간봉]===false = 그 시간봉에서 안 보임 (없으면 보임)
-const IVS=Object.entries(TFL),IVQ=[['all','전부',()=>true],['lo','15분 이하만',k=>TFMS[k]<=9e5],['hi','1시간 이상만',k=>TFMS[k]>=36e5]];
-const ivSee=(l,k)=>!(l.iv&&l.iv[k]===false);
+const IVS=Object.entries(TFL),IVQ=[['all','전부',()=>true],['lo','15분 이하만',k=>TFMS[k]<=9e5],['h4','4시간 이하만',k=>TFMS[k]<=144e5],['hi','1시간 이상만',k=>TFMS[k]>=36e5]];
+// (2027-01-02 05:28 형 "AR박스 4시간 까지는 나오는게 좋음") 따로 고른 적이 없으면 AR박스는 일·주·월봉에서 안 보임. 저장된 작도는 안 고치고 여기서만 정함 → 이미 그린 것·새로 그리는 것·다른 기기가 다 같음
+const ivSee=(l,k)=>l.iv&&l.iv[k]!==undefined?l.iv[k]!==false:!(l.ar&&TFMS[k]>144e5);
 const ivHtml=l=>'<div class="ivq">'+IVQ.map(([q,n,f])=>`<button data-ivq="${q}" class="${IVS.every(([k])=>ivSee(l,k)===f(k))?'on':''}">${n}</button>`).join('')+'</div><div class="ivg">'+IVS.map(([k,n])=>`<label class="${k===S.bar?'now':''}"><input type="checkbox" data-iv="${k}" ${ivSee(l,k)?'checked':''}>${n}</label>`).join('')+'</div>';
 const ivPut=(l,q)=>{const f=IVQ.find(x=>x[0]===q)[2];l.iv=Object.fromEntries(IVS.map(([k])=>[k,f(k)]))};
 // 메뉴를 열어 둔 동안에는 지금 시간봉에서 꺼도 고른 것을 안 놓음 (이어서 다른 시간봉도 바꿀 수 있게). 닫으면 놓음
 var ivHold=null;
 const ivKeep=l=>l===ivHold&&!$('tmore').hidden||!$('tset').hidden;
-function tVis(l){return!l.hide&&!(l.iv&&l.iv[S.bar]===false)}
+function tVis(l){return!l.hide&&ivSee(l,S.bar)}
 let tClip=null;
 const tCur=()=>tsel>=0?tls()[tsel]:sel>=0&&!pathOn?paths()[sel]:undefined;   // 고른 작도 — 경로(l.p가 있음)도
 // 추세선 부가 표시: 미들 포인트 · 프라이스 라벨 · 텍스트 · 통계
@@ -3389,7 +3390,7 @@ function otPaint(){const b=$('otb');if(!b||b.hidden)return;msPrune();const esc=t
   h+=`<div class="os"><b>작도 ${rows.length}개</b>${nh?`<span class="dim"> · 숨김 ${nh}</span>`:''}<span class="sp"></span>${rows.length?`<button data-a="showall">모두 보이기</button><button data-a="hideall">모두 숨기기</button>`:''}</div>`;
   if(!rows.length)h+='<div class="dim" style="padding:6px 2px 10px">이 종목에 그은 작도가 없어요</div>';
   else h+='<div class="dim" style="padding:0 2px 4px">이름을 누르면 차트에서 고름 · 네모 칸으로 여러 개 고르기 (PC는 차트에서 Ctrl+끌기)</div>';
-  for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=o.iv&&o.iv[S.bar]===false,on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
+  for(const r of rows){const o=r.o,[n,d]=otName(o),ivh=!ivSee(o,S.bar),on=MS.has(o)||(r.t==='t'&&r.k===tsel)||(r.t==='p'&&r.k===sel);
     h+=`<div class="or${o.hide?' hid':''}${on?' on':''}" data-t="${r.t}" data-k="${r.k}"><label class="oc"><input type="checkbox" data-a="ck"${MS.has(o)?' checked':''}></label><span class="on" data-a="sel"><i style="background:${esc(o.c||'#d1d4dc')}"></i>${esc(n)}<small>${esc(d)}${ivh?' · 이 시간봉에선 안 보임 (누르면 보임)':''}</small></span>`+
       `<button data-a="eye" title="${o.hide?'보이기':'숨기기'}">${o.hide?eyeOff:DI.eye}</button><button data-a="lock" title="${o.lock?'잠금 풀기':'잠금'}" class="${o.lock?'lk':''}">${o.lock?ICO.lock:ICO.unlock}</button><button data-a="del" title="지우기" class="del">${DI.del}</button></div>`}
   const hx=g=>(g==='b'?HIDE.b:HIDE.i)?`<span class="er"> · 눈 단추로 ${[...HX].some(k=>!!BRK[k]===(g==='b'))?'숨김 중 · 고른 것만 보임':'전부 숨김 중'}</span>`:'';
