@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>주문창 채우기</title>
+<!-- (2027-01-01 형 "그래") Claude가 채팅에서 주는 주문 링크를 받는 화면. 주문은 넣지 않음 — OKX 주문창에 값만 채워 줌(fill.user.js, 폰 파이어폭스 + 탬퍼몽키)
+     링크: fill.html#종목,L|S,진입,손절,익절(없으면 빈칸),손절금액,만든시각(초)   예: fill.html#BTC,L,49210.1,49120,49480,50,1798779842   (tools/fill_link.py로 만듦)
+     수량은 여기서 계산: 레이더 계산기 calc()와 같은 식(시장가 0.05%, 30% 환급). 만든 지 15분이 지나거나 가격이 이미 진입가를 지났으면 안 채움 -->
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--ink:#e9ecf1;--dim:#9aa2b0;--up:#26a69a;--dn:#ef5350;--en:#5c98ff;--sl:#ff5c60;--warn:#f5c400}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans KR",sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}h1{font-size:26px;margin:0 0 2px}.sub{color:var(--dim);font-size:15px;margin:0 0 16px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row b{font-size:23px;font-variant-numeric:tabular-nums;flex:1}.row span{width:44px;color:var(--dim)}
+button,.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:700;line-height:1.3;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer;color:#fff;background:#2a2f3a}
+.row button{width:auto;padding:10px 14px;font-size:15px;font-weight:600;border-radius:10px}.go{margin-top:20px;font-size:20px;padding:20px}.go[disabled]{opacity:.35}
+.msg{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);border-left:4px solid var(--warn)}.msg.bad{border-color:var(--sl)}.msg:empty{display:none}
+.px{display:flex;justify-content:space-between;color:var(--dim);margin-top:14px;font-variant-numeric:tabular-nums}ol{padding-left:22px}li{margin:0 0 18px}li .btn{margin-top:8px;font-size:16px;padding:14px}.note{color:var(--dim);font-size:15px}
+:focus-visible{outline:3px solid var(--en);outline-offset:2px}
+</style></head><body><main id="m"></main>
+<script>
+const API='https://www.okx.com',FEE=.00035,MAXMIN=15,FF=/Firefox\//.test(navigator.userAgent),AND=/Android/i.test(navigator.userAgent),$=i=>document.getElementById(i);
+const dec=s=>(String(s).split('.')[1]||'').replace(/0+$/,'').length,com=(v,d)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const get=async p=>{const j=await(await fetch(API+p,{cache:'no-store'})).json();if(j.code!=='0'||!j.data.length)throw Error(j.msg||'시세를 못 받음');return j.data[0]};
+// 안드로이드에서 파이어폭스로 열기. 주소의 # 뒤는 못 넘기므로 값은 ?f= 로
+const inFF=u=>AND&&!FF?'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end':u;
+const here=location.origin+location.pathname;
+function setup(){
+  $('m').innerHTML=`<h1>주문창 채우기 준비</h1><p class="sub">폰에서 처음 한 번만 하면 돼요. 여기서도 주문은 넣지 않아요.</p><ol>
+<li><b>파이어폭스 설치</b><a class="btn" href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">파이어폭스 받기</a></li>
+<li><b>탬퍼몽키 추가</b><div class="note">파이어폭스에서 열리면 ‘Firefox에 추가’를 누르세요.</div><a class="btn" href="${inFF('https://addons.mozilla.org/firefox/addon/tampermonkey/')}">탬퍼몽키 열기</a></li>
+<li><b>채우기 기능 설치</b><div class="note">탬퍼몽키 화면이 뜨면 ‘설치’를 누르세요. 다른 스크립트는 넣지 마세요.</div><a class="btn" href="${inFF(here.replace('fill.html','fill.user.js'))}">채우기 기능 설치</a></li>
+<li><b>파이어폭스에서 OKX 로그인</b><a class="btn" href="${inFF(API+'/trade-swap/btc-usdt-swap')}">OKX 열기</a></li>
+<li><b>연습으로 채워 보기</b><div class="note">BTC 지금 가격 1% 위 진입, 1% 아래 손절, 손실 5불짜리 값을 채워요. 값만 보고, 주문 버튼은 누르지 마세요.</div><button id="pr" style="margin-top:8px;font-size:16px;padding:14px">연습 링크 만들기</button></li></ol>`;
+  $('pr').onclick=async()=>{try{const x=+(await get('/api/v5/market/ticker?instId=BTC-USDT-SWAP')).last,e=x*1.01;location.hash=['BTC','L',e.toFixed(1),(x*.99).toFixed(1),(x*1.04).toFixed(1),5,Math.floor(Date.now()/1000)].join(',')}catch(e){$('pr').textContent='시세를 못 받았어요 — 다시 누르세요'}};
+}
+let tm=0;
+async function plan(s,auto){
+  clearInterval(tm);const a=decodeURIComponent(s).split(','),n=x=>/^\d+(\.\d+)?$/.test(x||'')?+x:NaN,[c,sd,e0,s0,t0,r0,at0]=a,L=sd==='L',bad=t=>{$('m').innerHTML=`<h1>링크를 못 읽었어요</h1><p class="msg bad">${t}</p>`};
+  if(a.length!==7||!/^[A-Z0-9]{1,20}$/.test(c)||!/^[LS]$/.test(sd)||![e0,s0,r0,at0].every(x=>n(x)>0)||(t0!==''&&!(n(t0)>0)))return bad('값이 빠졌거나 잘렸어요. 새 링크를 받으세요.');
+  const inst=c+'-USDT-SWAP';let sp;try{sp=await get('/api/v5/public/instruments?instType=SWAP&instId='+inst)}catch(e){return bad('OKX에서 종목 정보를 못 받았어요. 새로 고쳐 보세요.')}
+  const tick=+sp.tickSz,d=dec(sp.tickSz),rt=v=>+(Math.round(v/tick)*tick).toFixed(d),e=rt(n(e0)),st=rt(n(s0)),tp=t0===''?null:rt(n(t0)),risk=n(r0),cv=+sp.ctVal*(+sp.ctMult||1),lot=+sp.lotSz;
+  if(L?st>=e:st<=e)return bad('손절이 진입의 반대쪽에 있지 않아요.');if(tp!=null&&(L?tp<=e:tp>=e))return bad('익절이 이익 쪽에 있지 않아요.');if(risk>100)return bad('손절 금액이 100불을 넘어서 막았어요.');
+  const per=(Math.abs(e-st)+(e+st)*FEE)*cv,ct=+(Math.floor(risk/per/lot+1e-9)*lot).toFixed(dec(sp.lotSz)),q=+(ct*cv).toFixed(8),f=v=>v.toFixed(d),at=n(at0);
+  if(ct<+sp.minSz)return bad(`손절 ${risk}불로는 최소 수량이 안 돼요. 손절 폭이 너무 넓어요.`);
+  const okx=`${API}/trade-swap/${inst.toLowerCase()}#qcf=${[inst,sd,f(e),f(st),tp==null?'':f(tp),ct,cv,risk,at].join(',')}`,via=here+'?f='+encodeURIComponent([c,sd,f(e),f(st),tp==null?'':f(tp),risk,at].join(','));
+  const R=[['진입',f(e),'--en'],['손절',f(st),'--sl'],['익절',tp==null?'':f(tp),'--up'],['수량',String(q),'--ink']].filter(x=>x[1]);
+  $('m').innerHTML=`<h1 style="color:var(${L?'--up':'--dn'})">${c} ${L?'LONG':'SHORT'}</h1><p class="sub">손절되면 약 ${risk}불 · 약 ${com(q*e,0)}불어치</p>${R.map(x=>`<div class="row"><span>${x[0]}</span><b style="color:var(${x[2]})">${x[0]==='수량'?x[1]+' '+c:com(x[1],d)}</b><button data-v="${x[1]}">복사</button></div>`).join('')}
+<div class="px"><span id="px">지금 가격 확인 중</span><span id="lf"></span></div><p class="msg" id="w"></p><button class="go" id="go" style="background:var(${L?'--up':'--dn'})" disabled>OKX 주문창 채우기</button><p class="note">값만 채워요. 매수·매도는 OKX에서 직접 누르세요.</p>`;
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.v);b.textContent='복사됨';setTimeout(()=>b.textContent='복사',1500)}catch(e){b.textContent='길게 눌러 복사'}});
+  const open=()=>{location.href=FF||!AND?okx:inFF(via)};$('go').onclick=open;let first=true;
+  const tk=async()=>{const mn=(Date.now()/1000-at)/60,old=mn>MAXMIN||mn<-2;let w='',ok=!old;$('lf').textContent=old?'기한 지남':`${Math.max(1,Math.ceil(MAXMIN-mn))}분 남음`;
+    if(old)w='만든 지 15분이 지난 링크예요. 자리가 바뀌었을 수 있으니 새 링크를 받으세요.';
+    try{const x=+(await get('/api/v5/market/ticker?instId='+inst)).last;$('px').textContent='지금 '+com(x,d);if(!old&&(L?x<=st:x>=st)){w='지금 가격이 손절선 바깥에 있어요. 미리 걸어두는 자리면 괜찮고, 신호봉 뒤 진입이면 이미 깨진 자리예요.'}else if(!old&&(L?x>=e:x<=e)){ok=false;w='가격이 이미 진입가를 지났어요. 쫓아가지 말고 다음 자리를 보세요.'}}catch(e){$('px').textContent='지금 가격을 못 받았어요'}
+    if(!$('go'))return;$('go').disabled=!ok;$('w').textContent=w;$('w').className='msg'+(ok?'':' bad');if(first){first=false;if(ok&&auto&&FF)open()}};
+  tk();tm=setInterval(tk,3000);
+}
+function start(){const f=new URLSearchParams(location.search).get('f'),h=location.hash.slice(1);if(f){history.replaceState(null,'',location.pathname+'#'+f);plan(f,true)}else if(h)plan(h,true);else setup()}
+addEventListener('hashchange',start);start();
+</script></body></html>
