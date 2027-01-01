@@ -3,7 +3,7 @@
 <!-- (2027-01-01 형 "그래") Claude가 채팅에서 주는 주문 링크를 받는 화면. 주문은 넣지 않음 — OKX·Breakout(프랍) 주문창에 값만 채워 줌 (폰: 파이어폭스 + 탬퍼몽키의 fill.user.js / PC 크롬: 확장 프로그램 1.2 이상)
      링크: fill.html#종목,L|S,진입,손절,익절(없으면 빈칸),손절금액,만든시각(초)   예: fill.html#BTC,L,49210.1,49120,49480,50,1798779842   (tools/fill_link.py로 만듦)
      수량은 여기서 계산: 레이더 계산기 calc()와 같은 식(시장가 0.05%, 30% 환급). 만든 지 15분이 지나거나 가격이 이미 진입가를 지났으면 안 채움
-     (2027-01-01 18:14 형 "프랍, 브레이크아웃 거기도 해야 돼") 링크 하나로 OKX와 프랍 계좌를 골라 채움. 링크의 손절금액은 OKX용, 프랍은 계좌마다 따로(이 브라우저에 기억). 5만불 금액은 형이 아직 안 정해서 비워 둠 -->
+     (2027-01-01 18:14 형 "프랍, 브레이크아웃 거기도 해야 돼") 링크 하나로 OKX와 프랍 계좌를 골라 채움. 링크의 손절금액은 OKX용, 프랍은 계좌마다 따로(이 브라우저에 기억). 1만불 50, 5만불 100 -->
 <style>
 :root{--bg:#0f1115;--card:#181b22;--line:#262a33;--ink:#e9ecf1;--dim:#9aa2b0;--up:#26a69a;--dn:#ef5350;--en:#5c98ff;--sl:#ff5c60;--warn:#f5c400}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans KR",sans-serif}
@@ -23,9 +23,9 @@ const get=async p=>{const j=await(await fetch(API+p,{cache:'no-store'})).json();
 // 안드로이드에서 파이어폭스로 열기. 주소의 # 뒤는 못 넘기므로 값은 ?f= 로
 const inFF=u=>AND&&!FF?'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end':u;
 const here=location.origin+location.pathname,EXT=()=>!AND&&!!document.documentElement.dataset.qcExt,PT='https://trade.breakoutprop.com';
-// 프랍 계좌: 레이더 설정(같은 주소의 저장값)을 먼저 보고, 없으면 기본. 5만불의 250은 레이더 기본값일 뿐 형이 정한 게 아니라서(12/15 "너무 많은 것 같다") 비워 둠
-const ACC=[['W8HJ-J8RR-CD7T-ZNW5','1만불',50,1e4],['WDYZ-KTGU-Z4AV-9KVX','5만불',0,5e4]],js=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}};
-function accs(){const R=js('qtyCalc').propAcc||{},M=js('qcfProp');return ACC.map(([id,nm,r,sz],i)=>{const o=R[id]||{},x=+M[id]>0?+M[id]:+o.risk>0&&!(i&&+o.risk===250)?+o.risk:r;return{i,id,nm,risk:x,max:sz/100,on:o.on!==false}}).filter(a=>a.on)}
+// 프랍 계좌: 레이더 설정(같은 주소의 저장값)을 먼저 보고, 없으면 기본. 5만불은 100 (2027-01-01 18:49 형 "일단은 처음은 100불로 하자"). 레이더에 남은 옛 기본값 250은 안 씀
+const ACC=[['W8HJ-J8RR-CD7T-ZNW5','1만불',50,1e4],['WDYZ-KTGU-Z4AV-9KVX','5만불',100,5e4]],js=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}};
+function accs(){const Q=js('qtyCalc'),R=Q.propAcc||{},M=js('qcfProp');return ACC.map(([id,nm,r,sz],i)=>{const o=R[id]||{},x=+M[id]>0?+M[id]:+o.risk>0&&!(i&&+o.risk===250&&!Q.prop50k100)?+o.risk:r;return{i,id,nm,risk:x,max:sz/100,on:o.on!==false}}).filter(a=>a.on)}
 const pFee=()=>{const v=js('qtyCalc').propFee;return v>=0&&v<.5?+v:.04};   // % (한 번)
 function setup(){
   $('m').innerHTML=`<h1>주문창 채우기 준비</h1><p class="sub">폰에서 처음 한 번만 하면 돼요. 여기서도 주문은 넣지 않아요.</p><ol>
