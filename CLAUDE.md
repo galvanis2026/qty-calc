@@ -43,6 +43,7 @@ python3 tools/many.py 비트코인 앤트로픽 SOXL     이것만 · -엔비디
 
 ## 관련 파일
 - `fill.html` 링크를 받는 화면, 값 없이 열면 설치 안내와 연습 링크. 폰은 파이어폭스로 넘겨 채우고, PC 크롬은 확장(`flag-radar-fill` 1.2 이상)에 메시지(`qcFill`·`qcPropOpen`→`qcProp`)를 보내 채움.
+- 폰 레이더 계산기 「OKX에 채우기」도 같은 길(`index.html`의 `fillFF` → `fill.html?f=…&to=okx&n=계약 수`, 2027-01-01 21:18). 수량은 계산기 것을 그대로 씀. PC는 전과 같이 확장으로.
 - `fill.user.js` (1.1.0부터 OKX + Breakout) 폰 파이어폭스 + 탬퍼몽키에서 도는 채우기 코드. PC 크롬 확장(`flag-radar-fill` 1.5)을 옮긴 것. 고치면 `@version`을 올리고, 자동 업데이트를 꺼 뒀으므로 형에게 fill.html 3번으로 다시 설치하라고 해야 함.
 - `tools/fill_link.py` 채우기 링크, `tools/alarm_link.py` 알람 링크 만들기(받는 곳은 `index.html`의 `linkAl`·`alLink`). `tools/plan.py`·`quick.py`·`two.py` 캡처에 계획 그리기·빠른 확인, `many.py` 여러 종목.
 - 텔레그램 🎯 신호봉 알림과 그 안의 채우기 버튼은 비공개 저장소 `flag-radar`의 `radar.py` (올리면 서버에 자동 반영·재시작).

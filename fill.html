@@ -38,13 +38,15 @@ function setup(){
   $('pr').onclick=async()=>{try{const x=+(await get('/api/v5/market/ticker?instId=BTC-USDT-SWAP')).last,e=x*1.01;location.hash=['BTC','L',e.toFixed(1),(x*.99).toFixed(1),(x*1.04).toFixed(1),5,Math.floor(Date.now()/1000)].join(',')}catch(e){$('pr').textContent='시세를 못 받았어요 — 다시 누르세요'}};
 }
 let tm=0;
-async function plan(s,to,tr){
+async function plan(s,to,tr,nn){
   clearInterval(tm);const a=decodeURIComponent(s).split(','),n=x=>/^\d+(\.\d+)?$/.test(x||'')?+x:NaN,[c,sd,e0,s0,t0,r0,at0]=a,L=sd==='L',bad=t=>{$('m').innerHTML=`<h1>링크를 못 읽었어요</h1><p class="msg bad">${t}</p>`};
   if(a.length!==7||!/^[A-Z0-9]{1,20}$/.test(c)||!/^[LS]$/.test(sd)||![e0,s0,r0,at0].every(x=>n(x)>0)||(t0!==''&&!(n(t0)>0)))return bad('값이 빠졌거나 잘렸어요. 새 링크를 받으세요.');
   const inst=c+'-USDT-SWAP';let sp;try{sp=await get('/api/v5/public/instruments?instType=SWAP&instId='+inst)}catch(e){return bad('OKX에서 종목 정보를 못 받았어요. 새로 고쳐 보세요.')}
   const tick=+sp.tickSz,d=dec(sp.tickSz),rt=v=>+(Math.round(v/tick)*tick).toFixed(d),e=rt(n(e0)),st=rt(n(s0)),tp=t0===''?null:rt(n(t0)),risk=n(r0),cv=+sp.ctVal*(+sp.ctMult||1),lot=+sp.lotSz;
   if(L?st>=e:st<=e)return bad('손절이 진입의 반대쪽에 있지 않아요.');if(tp!=null&&(L?tp<=e:tp>=e))return bad('익절이 이익 쪽에 있지 않아요.');if(risk>100)return bad('손절 금액이 100불을 넘어서 막았어요.');
-  const per=(Math.abs(e-st)+(e+st)*FEE)*cv,ct=+(Math.floor(risk/per/lot+1e-9)*lot).toFixed(dec(sp.lotSz)),q=+(ct*cv).toFixed(8),f=v=>v.toFixed(d),at=n(at0);
+  const per=(Math.abs(e-st)+(e+st)*FEE)*cv,
+    cn=+nn,okN=cn>0&&Math.abs(cn/lot-Math.round(cn/lot))<1e-6&&cn*cv*Math.abs(e-st)<=risk*1.001,   // 레이더 계산기가 넘긴 계약 수(n). 손절 금액을 넘지 않을 때만 그대로 씀
+    ct=+(okN?cn:Math.floor(risk/per/lot+1e-9)*lot).toFixed(dec(sp.lotSz)),q=+(ct*cv).toFixed(8),f=v=>v.toFixed(d),at=n(at0);
   if(ct<+sp.minSz)return bad(`손절 ${risk}불로는 최소 수량이 안 돼요. 손절 폭이 너무 넓어요.`);
   const okx=`${API}/trade-swap/${inst.toLowerCase()}#qcf=${[inst,sd,f(e),f(st),tp==null?'':f(tp),ct,cv,risk,at].join(',')}`,via=here+'?f='+encodeURIComponent([c,sd,f(e),f(st),tp==null?'':f(tp),risk,at].join(','));
   const slug=c.toLowerCase()+'-usd',fee=pFee(),pq=x=>x/(Math.abs(e-st)+fee/100*(e+st)),A=accs(),pUrl=(a,x)=>`${PT}/app/account/${a.id}/trade/${slug}#qcp=`+encodeURIComponent([a.id,slug,sd,f(e),f(st),tp==null?'':f(tp),x,fee,a.nm,at].join(','));
@@ -76,6 +78,6 @@ ${A.map(a=>`<div class="pa"><button class="pg" data-p="${a.i}" disabled>프랍 $
 }
 // PC 크롬 확장에 부탁하고 답을 기다림
 const ext=(m,k,ms)=>new Promise(res=>{const h=e=>{if(e.source===window&&e.data&&e.data[k]===1){done(e.data)}},t=setTimeout(()=>done({ok:false,err:'확장 프로그램이 답이 없어요 — 이 탭을 새로 고치고 다시 누르세요'}),ms),done=x=>{clearTimeout(t);removeEventListener('message',h);res(x)};addEventListener('message',h);postMessage(m,location.origin)});
-function start(){const u=new URLSearchParams(location.search),f=u.get('f'),h=location.hash.slice(1);if(f){history.replaceState(null,'',location.pathname+'#'+f);plan(f,u.get('to')||'okx',u.get('r'))}else if(h)plan(h);else setup()}
+function start(){const u=new URLSearchParams(location.search),f=u.get('f'),h=location.hash.slice(1);if(f){history.replaceState(null,'',location.pathname+'#'+f);plan(f,u.get('to')||'okx',u.get('r'),u.get('n'))}else if(h)plan(h);else setup()}
 addEventListener('hashchange',start);start();
 </script></body></html>

@@ -509,7 +509,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
   </div>
   <div class="foot sendr">
     <select id="tpSel" title="주문창에 같이 채울 익절가"><option value="t1">익절 1:1</option><option value="t15">익절 1.5:1</option><option value="t2">익절 2:1</option><option value="tc" id="tpC" hidden disabled>익절 Claude 값</option><option value="">익절 없음</option></select>
-    <button id="sendOkx" title="OKX 트리거 주문창에 진입·손절·익절·수량을 채움 (PC 크롬 + 확장 프로그램). 주문 버튼은 직접 누름">OKX에 채우기 ↗</button>
+    <button id="sendOkx" title="OKX 트리거 주문창에 진입·손절·익절·수량을 채움 (PC는 크롬 + 확장 프로그램, 폰은 파이어폭스). 주문 버튼은 직접 누름">OKX에 채우기 ↗</button>
     <button id="sendProp" title="열어 둔 프랍(Breakout) 터미널 탭마다 진입·손절·익절·수량을 채움 — 수량은 계좌별 손절 금액으로. 주문 버튼은 직접 누름">프랍에 채우기 ↗</button><button id="propSetBtn" class="pset" title="프랍 계좌별 손절 금액">⚙</button>
   </div>
   <div id="vfy" hidden></div>
@@ -574,7 +574,7 @@ html.pane #dtb{visibility:hidden!important;pointer-events:none!important}
       <span class="lbl">자석 시 봉 바깥 틱</span><input id="sT" type="number" inputmode="numeric" min="0">
       <span class="lbl">자석 (고가·저가에 붙기)</span><select id="sMag"><option value="1">켜기</option><option value="0">끄기</option></select>
       <span class="lbl">화면 배치</span><select id="sLay"><option value="auto">자동 (넓으면 좌우)</option><option value="row">좌우 (차트 | 레이더)</option><option value="col">위아래 (차트 위, 레이더 아래)</option></select>
-      <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱 (종목명 복사)</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
+      <span class="lbl">OKX 열 곳 (폰)</span><select id="sOkxB"><option value="app">OKX 앱 (종목명 복사)</option><option value="ff">파이어폭스 (종목까지 맞춤)</option><option value="sb">삼성 인터넷</option><option value="ch">크롬</option><option value="def">기본</option></select>
       <span class="lbl">TV 열 곳 (폰)</span><select id="sTvB"><option value="app">트레이딩뷰 앱</option><option value="web">브라우저 (예전 방식)</option></select>
       <span class="lbl" style="grid-column:1/-1">내 트레이딩뷰 화면 주소 <small style="opacity:.7">(TV 버튼이 이 화면으로 열려요)</small></span>
       <input id="sTvL" style="grid-column:1/-1" placeholder="https://www.tradingview.com/chart/AbCd1234/" autocomplete="off">
@@ -2903,17 +2903,26 @@ $('cE').onclick=()=>{if(entry!=null)copyText(fx(entry),$('cE'),'진입가')};
 $('cS').onclick=()=>{if(stop!=null)copyText(fx(stop),$('cS'),'손절가')};
 document.querySelectorAll('.tpb').forEach(b=>b.onclick=()=>{const r=calc();setTp(b.dataset.t);if(r)copyText(fx(r[b.dataset.t]),b,'익절가 '+b.firstChild.textContent.trim())});
 /* (12/15) 주문창 채우기: 계산기 값을 OKX 트리거 주문창에 채움 — PC 크롬 확장 프로그램 '플래그 레이더 주문 채우기'가 OKX 탭을 찾아(없으면 열어) 채움. 주문 버튼은 형이 직접
-   확장 프로그램이 없으면(폰 등) 지금처럼 OKX 화면만 엶 */
+   폰은 fillFF가 파이어폭스로 보냄(2027-01-01 21:18 형 "그래 진행해"). PC에 확장 프로그램이 없으면 OKX 화면만 엶 */
 /* (12/29 형 "그래") 끌고 가는 셋업(1·2·3·7·9번)을 고르면 그 계획만 익절 「없음」(q.tp='') — 전에는 1.5:1로 채워져 절반 자리(2배) 전에 전량이 팔렸음. 평소 고른 값 S.tpSel은 그대로 */
 function tpNow(){if(!PANE&&entry!=null&&stop!=null){const T=tmT(),q=T&&T.e===entry&&T.s0===stop?T:T?null:tmPl();if(q&&q.tp!=null)return q.tp==='tc'&&gkTc()==null?'':q.tp}return S.tpSel||''}
 function tpPaint(){const k=tpNow();if(!PANE){const o=$('tpC'),v=gkTc();if(o){o.hidden=o.disabled=v==null;o.textContent=v==null?'익절 Claude 값':'익절 '+fx(v)}}if($('tpSel').value!==k)$('tpSel').value=k;document.querySelectorAll('.tpb').forEach(x=>x.classList.toggle('sel',x.dataset.t===k))}
 function setTp(k){const q=!PANE&&!tmT()&&entry!=null&&stop!=null?tmPl():null;if(q&&q.tp!=null){q.tp=k;S.tmPl={...(S.tmPl||{}),[S.inst]:q};tmPS=''}else S.tpSel=k;save();tpPaint();if(q)tmPaint()}
 if(S.tpSel==null)S.tpSel='t1';tpPaint();$('tpSel').onchange=()=>setTp($('tpSel').value);
+// 폰: OKX 앱은 밖에서 종목·값을 넣을 수 없음(12/5 시험) → Claude 링크와 같은 길로 보냄: 파이어폭스의 fill.html이 값을 확인하고 바로 OKX 트리거 주문창으로 넘김(fill.user.js가 채움)
+//   수량은 계산기에서 나온 계약 수(n)를 그대로 넘김. 가격이 이미 진입가를 지났으면 fill.html이 멈추고 알려 줌
+function fillFF(r){
+  const R=+S.R||0,k=tpNow();if(R>100){msg('폰에서는 손절 금액 100불까지만 채울 수 있어요');return}
+  const f=[S.inst.replace(/-USDT-SWAP$/,''),r.long?'L':'S',fx(entry),fx(stop),k&&r[k]!=null?fx(r[k]):'',R,Math.floor(Date.now()/1000)].map(x=>String(x).replace(/,/g,'')).join(',');
+  const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'fill.html?f='+encodeURIComponent(f)+'&to=okx&n='+r.ct;
+  msg('파이어폭스 OKX로 보내는 중… 그 화면의 ✅를 확인하세요');
+  location.href=/Firefox\//.test(navigator.userAgent)?u:'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package='+BPKG.ff+';S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id='+BPKG.ff)+';end'}
 function sendOkx(){
   if(rpNo())return;const r=calc();if(!r){msg(specOk()?'진입가·손절가를 먼저 찍으세요':'종목 정보를 받는 중이에요 — 잠시 뒤 다시 누르세요');return}
   if(r.ct<spec.min){msg(`수량이 최소 수량(${spec.min}계약)보다 작아요 — 손절 금액이나 손절폭을 바꾸세요`);return}
   if(!gkGo('OKX'))return;
   if(!/-SWAP$/.test(S.inst||'')){msg('선물(무기한) 종목만 채울 수 있어요');openOKX(S.inst);return}
+  if(!document.documentElement.dataset.qcExt&&ANDROID&&/-USDT-SWAP$/.test(S.inst))return fillFF(r);
   if(!document.documentElement.dataset.qcExt){openOKX(S.inst);msg('확장 프로그램이 없어서 OKX 화면만 열었어요 — PC 크롬에 설치하면 값까지 채워져요');return}
   const k=tpNow(),p={inst:S.inst,entry,stop,tp:k?r[k]:null,ct:r.ct,qty:+r.qty.toFixed(8),notional:+r.notional.toFixed(2),long:r.long,dec:dec(spec.tickS),ccy:spec.ccy,
     fid:Date.now(),ctVal:spec.ctVal,risk:+S.R||0,feePer:entry*feeRate(S.fEn)+stop*feeRate(S.fSl)};   // (12/27) 뒤 네 값은 검증용
@@ -3079,7 +3088,7 @@ function openTV(id){
 const okxUrl=id=>'https://www.okx.com/trade-swap/'+id.toLowerCase();
 // 폰(안드로이드)에서는 로그인해 둔 브라우저 앱으로 직접 열기 — 계산기 앱 안의 창은 OKX 로그인이 따로라서
 const ANDROID=/Android/i.test(navigator.userAgent);
-const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome'};
+const BPKG={sb:'com.sec.android.app.sbrowser',ch:'com.android.chrome',ff:'org.mozilla.firefox'};
 function openOKX(id){
   const url=okxUrl(id),b=S.okxB||(ANDROID?'app':'def');
   // OKX 앱: 종목 화면으로 바로 가는 주소가 없어서(12/5 시험 모두 실패) 종목명을 복사해 두고 앱을 엶 → 앱 검색창에 붙여넣기
