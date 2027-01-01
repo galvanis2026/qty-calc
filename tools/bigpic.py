@@ -50,7 +50,7 @@ now=S[-1][4];up=[float(v) for v in g.up[:2]] if g.up else [];dn=[float(v) for v 
 D.text((28,22),f"{g.inst.split('-')[0]} {'일간' if g.day else '주간'} 큰 그림",font=F(44),fill=INK);D.text((W-28,50),f"{d.datetime.now(KST):%Y-%m-%d %H:%M} · 지금 {n0(now)}",font=F(28,0),fill=MUT,anchor='rm')
 # 위: 큰 시간대
 lo,hi=min(x[3] for x in R),max(x[2] for x in R);p=(hi-lo)*.06
-X,Y,x0,x1,st=panel(94,620,R,E,40,lo-p*2,hi+p*4.5,'%m/%d',6)
+X,Y,x0,x1,st=panel(94,620,R,E,40,lo-p*2,hi+p*6.5,'%m/%d',6)
 if up and dn: D.rectangle([X(len(R)-5)-st/2,Y(up[0]),x1,Y(dn[0])],fill=YEL+(50,),outline=YEL,width=2)
 ih=max(range(len(R)),key=lambda i:R[i][2]);il=min(range(len(R)),key=lambda i:R[i][3])
 text(X(ih),Y(R[ih][2])-12,n0(R[ih][2]),24,an='md');text(X(il),Y(R[il][3])+12,n0(R[il][3]),24,an='ma')
