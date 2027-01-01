@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         플래그 레이더 주문 채우기 (폰)
 // @namespace    galvanis2026
-// @version      1.0.1
+// @version      1.0.2
 // @description  링크에 담긴 진입·손절·익절·수량을 OKX 트리거 주문창에 채우고 다시 읽어 확인합니다. 주문 버튼은 누르지 않습니다.
 // @match        https://www.okx.com/trade-swap/*
 // @match        https://www.okx.com/*/trade-swap/*
@@ -43,7 +43,7 @@
     box.innerHTML = `<div data-a="mv" style="display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;cursor:move;touch-action:none"><b style="color:${o.col};font-size:16px;white-space:nowrap">${esc(o.title)}</b><span style="color:#ffd666;font-weight:700">${esc(o.sub || '')}</span>${o.at ? `<span style="color:#9aa;white-space:nowrap">${hms(o.at)}</span>` : ''}<span style="flex:1"></span><button data-a="re" style="${B};white-space:nowrap">다시 채우기</button><button data-a="x" style="background:none;color:#aaa;border:0;font-size:20px;padding:4px 8px;cursor:pointer">✕</button></div>
       <div style="font-size:16px;font-weight:700;color:${co};margin:4px 0">${ic} ${esc(tx)}</div>
       ${o.items.filter(x => x.s !== 'ok').map(x => `<div style="color:${CO[x.s]}">${IC[x.s]} ${esc(line(x))}</div>`).join('')}
-      <div style="color:#b9c0ca">${o.items.filter(x => x.s === 'ok').map(x => `<span style="white-space:nowrap;margin-right:10px"><span style="color:#26a69a">✓</span> ${esc(x.k)}${x.got != null && x.got !== '' ? ' <b>' + esc(x.got) + '</b>' : ''}</span>`).join('')}</div>
+      <div style="color:#b9c0ca">${o.items.filter(x => x.s === 'ok').map(x => `<span style="display:inline-block;margin-right:10px"><span style="color:#26a69a">✓</span> ${esc(x.k)}${x.got != null && x.got !== '' ? ' <b>' + esc(x.got) + '</b>' : ''}</span>`).join('')}</div>
       <div style="color:#9aa;margin-top:2px">${o.foot}</div>`;
     box.querySelector('[data-a=x]').onclick = () => { hide(); o.onClose && o.onClose() };
     box.querySelector('[data-a=re]').onclick = () => o.onRe && o.onRe();
@@ -151,6 +151,7 @@
     if (/usdt/i.test(inn)) return { t: 'usdt', n: 'USDT' };
     if (/contract|cont\b|계약|张|張/i.test(inn)) return { t: 'ct', n: '계약' };
     if (inn && [p.ccy, base(p)].some(c => c && inn.toUpperCase() === String(c).toUpperCase())) return { t: 'coin', n: inn };
+    if (/^[A-Z0-9]{3,}$/.test(inn) && base(p).startsWith(inn)) return { t: 'coin', n: inn };   // (폰) OKX가 ANTHROPIC을 ANT로 줄여 보여 줌
     return { t: '', n: inn };
   }
   const ctVal = p => p.ctVal > 0 ? p.ctVal : p.qty / p.ct;
@@ -224,7 +225,7 @@
     for (let k = 0; k < 24; k++) {
       await sleep(300);
       const c = [...document.querySelectorAll('div,li,section')].filter(e => vis(e) && !V.mine(e) && e.innerText && e.innerText.length < 900 && e.innerText.length > 30)
-        .filter(e => { const t = e.innerText; return inc(t, p.entry) && t.toUpperCase().includes(base(p)) && /trigger|트리거|amount|수량/i.test(t) && !e.querySelector('input[name=size]') }).sort((x, y) => x.innerText.length - y.innerText.length)[0];
+        .filter(e => { const t = e.innerText; return inc(t, p.entry) && (t.toUpperCase().includes(base(p)) || t.toUpperCase().includes(base(p).slice(0, 3) + 'USDT')) && /trigger|트리거|amount|수량/i.test(t) && !e.querySelector('input[name=size]') }).sort((x, y) => x.innerText.length - y.innerText.length)[0];
       if (c) return c.innerText;
     }
     return null;
@@ -273,14 +274,14 @@
   function btnSide(b) { const t = (b.innerText || '').trim(); return t.length > 40 ? null : /crypto|암호화폐|코인/i.test(t) ? null : /^(buy|open long|매수|롱)/i.test(t) ? true : /^(sell|open short|매도|숏)/i.test(t) ? false : null }
   function paint(stage, I, rst) {   // rst: 레이더에 알릴 단계가 화면과 다를 때(채우기 실패 = 'fail')
     const p = lastP, col = p.long ? '#26a69a' : '#ef5350', sig = stage + JSON.stringify(I); if (W && W.sig === sig) return; if (W) W.sig = sig;
-    V.show({ col, title: (p.long ? '롱' : '숏') + ' · ' + base(p), sub: 'OKX', at: fillAt, stage, items: I,
+    V.show({ col, title: (p.long ? '롱' : '숏') + ' · ' + base(p), sub: '', at: fillAt, stage, items: I,
       foot: stage === 'placed' ? (V.worst(I) === 'ok' ? '확인 끝 — 이 창은 닫아도 돼요' : 'OKX 주문·포지션 칸에서 직접 확인하세요') : `누를 버튼: <b style="color:${col}">${V.esc(sideBtn(p))}</b> · 직접 누르세요`, onRe: () => run(p), onClose: stop });
     V.report({ site: 'okx', fid: p.fid || 0, inst: p.inst, stage: rst || stage, items: I });
   }
   // (1.5) 감시가 멈추면 ✅를 남기지 않음: 안내판을 회색 '검증 멈춤'으로 바꾸고 레이더에도 알림
   function end(note, quiet) {
     const p = lastP; clearInterval(timer); timer = 0; W = null; if (!p) return;
-    V.show({ col: '#8a93a0', title: (p.long ? '롱' : '숏') + ' · ' + base(p), sub: 'OKX', at: fillAt, stage: 'old', note, items: [], foot: '이 화면의 값은 지금 확인되지 않은 값이에요', onRe: () => run(p), onClose: () => {} });
+    V.show({ col: '#8a93a0', title: (p.long ? '롱' : '숏') + ' · ' + base(p), sub: '', at: fillAt, stage: 'old', note, items: [], foot: '이 화면의 값은 지금 확인되지 않은 값이에요', onRe: () => run(p), onClose: () => {} });
     if (!quiet) V.report({ site: 'okx', fid: p.fid || 0, inst: p.inst, stage: 'old', items: [{ k: '검증', s: 'unk', note }] });
   }
   function stop() {   // 안내판을 ✕로 닫음: 주문 확인까지 끝난 뒤가 아니면 레이더의 ✅도 내림
