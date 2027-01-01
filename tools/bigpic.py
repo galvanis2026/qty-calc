@@ -1,10 +1,10 @@
 # 큰 그림 한 장 (주간 = 주봉+일봉, --day 면 일봉+4시간). 국면·자리는 Claude와 형이 정하고 이 코드는 그리기만 한다
 # python3 bigpic.py BTC-USDT-SWAP -o out.png --from 12/04 --up 51724 53610 "12/4 고점" --dn 47650 44423 "지난주 저점" \
-#   --open 49256 "이번 주 시가" --mark 12/31 "글" --top "주봉 한마디" --bot "일봉 한마디" [--day]
+#   --open 49256 "이번 주 시가" --mark 12/31 "글" --top "주봉 한마디" --bot "일봉 한마디" [--day --near 위 아래 = 오늘 볼 자리]
 import argparse,json,subprocess,datetime as d
 from PIL import Image,ImageDraw,ImageFont
 a=argparse.ArgumentParser();A=a.add_argument
-A('inst');A('-o',default='big.png');A('--from',dest='fr',default='');A('--up',nargs=3);A('--dn',nargs=3);A('--open',nargs=2)
+A('inst');A('-o',default='big.png');A('--from',dest='fr',default='');A('--up',nargs=3);A('--dn',nargs=3);A('--open',nargs=2);A('--near',nargs=2)
 A('--mark',nargs=2,action='append',default=[]);A('--top',default='');A('--bot',default='');A('--day',action='store_true');A('--lows',type=int,default=0)
 g=a.parse_args();KST=d.timezone(d.timedelta(hours=9))
 def get(b,n):
@@ -58,7 +58,7 @@ text(40,112,f'{nb}  {g.top}',30);D.text((40,160),'파란 선 = 20 EMA · 속 빈
 if up and dn: D.text((462,160),'노란 상자 = 기본 그림',font=F(22,0),fill=YEL)
 # 아래: 자리를 보는 시간대
 v=[x[3] for x in S]+[x[2] for x in S]+up+dn;lo,hi=min(v),max(v);p=(hi-lo)*.05
-X,Y,x0,x1,st=panel(640,1640,S,ES,330,lo-p*1.8,hi+p*3.2,'%m/%d',6 if g.day else 4,up+dn);xn=X(len(S)-1);L=len(S)
+X,Y,x0,x1,st=panel(640,1640,S,ES,330,lo-p*1.8,hi+p*3.2,'%m/%d',6 if g.day else 4,up+dn+[float(v) for v in g.near or []]);xn=X(len(S)-1);L=len(S)
 text(40,658,f'{ns}  {g.bot}',30)
 if up and dn:
     D.rectangle([xn+st,Y(up[0]),x1,Y(dn[0])],fill=YEL+(34,))
@@ -77,6 +77,10 @@ if up: key(up,g.up[2],GRN,1)
 if dn: key(dn,g.dn[2],RED,-1)
 if up and dn: text((xn+st+x1)/2+20,Y(up[0])+18,'기본 그림',28,YEL,an='ma');text((xn+st+x1)/2+20,Y(up[0])+62,'이 안에서 왔다 갔다',24,YEL,0,an='ma')
 if g.open: text(x1-8,Y(float(g.open[0]))+14,f'{g.open[1]} {n0(float(g.open[0]))}',24,YEL,0,an='ra')
+if g.near:                                          # 오늘 볼 자리 위·아래 (알람 걸 곳)
+    for q,s0 in zip(map(float,g.near),(1,-1)):
+        D.line([(xn-st*8,Y(q)),(x1,Y(q))],fill=INK,width=3);D.rounded_rectangle([x1+4,Y(q)-19,W-24,Y(q)+19],6,fill=INK);D.text((W-30,Y(q)),n0(q),font=F(25),fill=BG,anchor='rm')
+        text(x1-8,Y(q)+(-12 if s0>0 else 12),f"오늘 볼 자리 {'위' if s0>0 else '아래'}",24,INK,an='rd' if s0>0 else 'ra')
 if g.lows:                                          # 높아지는 저점(앞뒤 2봉 기준) 점
     z=[i for i in range(1,L-1) if S[i][3]==min(x[3] for x in S[max(0,i-2):i+3])][-g.lows:]
     for i in z: D.ellipse([X(i)-8,Y(S[i][3])+6,X(i)+8,Y(S[i][3])+22],fill=BG,outline=INK,width=3)
