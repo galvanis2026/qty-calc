@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         플래그 레이더 주문 채우기 (폰)
 // @namespace    galvanis2026
-// @version      1.0.0
+// @version      1.0.1
 // @description  링크에 담긴 진입·손절·익절·수량을 OKX 트리거 주문창에 채우고 다시 읽어 확인합니다. 주문 버튼은 누르지 않습니다.
 // @match        https://www.okx.com/trade-swap/*
 // @match        https://www.okx.com/*/trade-swap/*
@@ -40,7 +40,7 @@
     const [ic, co, tx] = head(o.stage, o.items, o.note), pos = off ? `left:${off.x}px;top:${off.y}px;` : 'top:8px;left:50%;transform:translateX(-50%);';
     box.style.cssText = `position:fixed;z-index:2147483647;${pos}background:#111418f5;color:#e6e6e6;border:2px solid ${co};border-radius:10px;padding:10px 14px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 6px 24px #000a;box-sizing:border-box;width:min(560px,calc(100vw - 16px))`;
     const B = 'background:#2a2f38;color:#ddd;border:1px solid #444;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer';
-    box.innerHTML = `<div data-a="mv" style="display:flex;gap:10px;align-items:center;cursor:move;touch-action:none"><b style="color:${o.col};font-size:15px">${esc(o.title)}</b><span style="color:#ffd666;font-weight:700">${esc(o.sub || '')}</span>${o.at ? `<span style="color:#9aa">${hms(o.at)} 채움</span>` : ''}<span style="flex:1"></span><button data-a="re" style="${B}">다시 채우기</button><button data-a="x" style="background:none;color:#aaa;border:0;font-size:20px;padding:4px 8px;cursor:pointer">✕</button></div>
+    box.innerHTML = `<div data-a="mv" style="display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;cursor:move;touch-action:none"><b style="color:${o.col};font-size:16px;white-space:nowrap">${esc(o.title)}</b><span style="color:#ffd666;font-weight:700">${esc(o.sub || '')}</span>${o.at ? `<span style="color:#9aa;white-space:nowrap">${hms(o.at)}</span>` : ''}<span style="flex:1"></span><button data-a="re" style="${B};white-space:nowrap">다시 채우기</button><button data-a="x" style="background:none;color:#aaa;border:0;font-size:20px;padding:4px 8px;cursor:pointer">✕</button></div>
       <div style="font-size:16px;font-weight:700;color:${co};margin:4px 0">${ic} ${esc(tx)}</div>
       ${o.items.filter(x => x.s !== 'ok').map(x => `<div style="color:${CO[x.s]}">${IC[x.s]} ${esc(line(x))}</div>`).join('')}
       <div style="color:#b9c0ca">${o.items.filter(x => x.s === 'ok').map(x => `<span style="white-space:nowrap;margin-right:10px"><span style="color:#26a69a">✓</span> ${esc(x.k)}${x.got != null && x.got !== '' ? ' <b>' + esc(x.got) + '</b>' : ''}</span>`).join('')}</div>
@@ -128,8 +128,17 @@
     if (slI) setV(slI, f(p.stop)); else msgs.push('손절 칸이 없어요 — TP/SL을 체크하고 간단(Advanced 아님) 모드로 해 주세요');
     if (p.tp != null) { if (tpI) setV(tpI, f(p.tp)); else msgs.push('익절 칸이 없어요') }
     else if (tpI && tpI.value) setV(tpI, '');
-    await sleep(400);
-    if (stale()) return { stale: true };
+    // (폰) 페이지가 막 열릴 때 넣으면 OKX가 주문창을 다시 그리면서 칸을 비우는 일이 있음(2027-01-01 SOXL 시험에서 손절이 비워짐)
+    // → 모든 칸이 1.5초 동안 그대로 있을 때까지 다시 읽고, 비워진 칸은 다시 넣음. 최대 12초. 형이 직접 만지면(진짜 입력) 바로 멈춤
+    const F_ = [['input[aria-label=triggerPrice]', f(p.entry)], ['input[name=size]', amt], ['input[aria-label="Stop loss"]', f(p.stop)], ['input[aria-label="Take profit"]', p.tp != null ? f(p.tp) : '']].filter(x => x[0] !== 'input[name=size]' || amt);
+    let calm = 0, hand = false; const onHand = e => { if (e.isTrusted && !V.mine(e.target)) hand = true }; document.addEventListener('beforeinput', onHand, true);
+    for (let k = 0; k < 40 && calm < 5 && !hand; k++) {
+      await sleep(300); if (stale()) { document.removeEventListener('beforeinput', onHand, true); return { stale: true } }
+      if (!$1('input[aria-label=triggerPrice]') || !$1('input[aria-label="Stop loss"]')) { calm = 0; await prepare(true, stale); continue }
+      let ok = true; for (const [s, v] of F_) { const el = $1(s); if (!el) { if (v) ok = false; continue } if (v ? !V.same(V.numOf(el.value), Number(v)) : el.value.trim()) { ok = false; setV(el, v) } }
+      calm = ok ? calm + 1 : 0;
+    }
+    document.removeEventListener('beforeinput', onHand, true);
     return { ok: true, msgs };
   }
   /* ---------- (1.4) 검증: 화면을 처음부터 다시 읽어 계산기 값과 비교 ---------- */
