@@ -1,5 +1,7 @@
 import json,sys,subprocess,datetime as d
 from concurrent.futures import ThreadPoolExecutor as T
+TK,ND,UN=.1,1,'BTC'   # 호가 한 칸 · 소수 자리 · 수량 단위. main이 종목에 맞춰 바꿈 (BTC가 아닌 종목은 0.1이 너무 큼: SOXL 33.79, 01/01 21시)
+P1=lambda v:f'{v:.{ND}f}';PD=lambda v:f'{v:.0f}' if ND<2 else P1(v)
 K=d.timezone(d.timedelta(hours=9));hm=lambda t:d.datetime.fromtimestamp(t/1000,K).strftime('%m/%d %H:%M')
 def emas(r):
     e=r[0][4];o=[]
@@ -19,7 +21,7 @@ def cand(c,e4):   # 유력 후보 「채널 안 반대 돌파 깃발」 (side-fl
                 if q[j][3]<q[j-1][3]: n+=rest;rest=False
                 else: rest=True
             m=max(2*cl-o,max(max(y[1],y[4]) for y in f)+min(min(y[1],y[4]) for y in f)-h)
-            x=q[k];r=x[2]-x[3];e=x[3]-.1;st=top+.1;rr=(e-m)/(st-e);opp=(c[k][4]>e4)==(s<0)
+            x=q[k];r=x[2]-x[3];e=x[3]-TK;st=top+TK;rr=(e-m)/(st-e);opp=(c[k][4]>e4)==(s<0)
             ok=k-b>=5 and rest and 1<=n<=3 and max(y[2] for y in q[k-2:])<=max(y[2] for y in q[b+1:k-2]) and x[4]<x[1] and r>0 and (x[4]-x[3])/r<=1/3
             out.append(dict(d='숏' if s<0 else '롱',b=c[b][0],mult=(o-cl)/av,n=k-b,opp=opp,ok=ok,e=abs(e),st=abs(st),tp=abs(m),rr=rr,bp=abs(bp),L=n+1));break
     return out
@@ -50,7 +52,7 @@ def boxes(c):   # 깨진 좁은 상자와 리테스트 (구조물 확인용, 셋
             if t and not back and t[-1]>=len(f)-2:   # 방금(마지막 두 봉) 리테스트
                 y=f[t[-1]];r=max(y[2]-y[3],1e-9);q=(y[4]-y[3])/r
                 if s*(y[4]-y[1])>0 and (q<=1/3 if s<0 else q>=2/3):
-                    en=(y[3]-.1) if s<0 else (y[2]+.1);st=(max(v[2] for v in f)+.1) if s<0 else (min(v[3] for v in f)-.1)
+                    en=(y[3]-TK) if s<0 else (y[2]+TK);st=(max(v[2] for v in f)+TK) if s<0 else (min(v[3] for v in f)-TK)
                     o['sig']=(y[0],en,st,abs(en-st))
             return o
     return None
@@ -70,16 +72,16 @@ def gapline(c,P):   # 돌파의 나이와 갭 (형 12/30 17:34, breakout-gap-ord
     if any(y[4]<sp for y in f): print(f"◆ {hm(q[i][0])[6:]} {'위' if s>0 else '아래'} 돌파는 끝남: 돌파 시작점 {A(sp)} 밖으로 되돌아와 마감");return
     mm=(bp+pb if op else 2*bp)-leg;x=q[i];big=x[2]-x[3]>=max(y[2]-y[3] for y in q[i-20:i])
     E=[t for t,v in(('레그 바닥에서 10봉 넘음',i-lo>=10),('20봉 중 가장 큰 봉',big),('돌파봉 꼬리 1/4 이상',x[2]-x[4]>=.25*(x[2]-x[3])),('다음 봉이 반대색',bool(f) and f[0][4]<f[0][1]),('측정 이동 목표에 닿음',top>=mm)) if v]
-    print(f"◆ 돌파 {hm(x[0])[6:]} {'위' if s>0 else '아래'}로: 레그 시작 {A(leg)}({hm(q[lo][0])[6:]})에서 {i-lo}봉째에 돌파, 지금 {n-1-lo}봉째 | 돌파 지점 {A(bp)}, 눌림 끝 {A(pb)} → 갭 {'열림 %.1f'%(pb-bp) if op else '꼬리로 닫힘'+(' · 종가도 안으로 마감(소진갭)' if any(y[4]<bp for y in f) else ' · 종가는 아직 밖')}")
-    print(f"   측정갭이면 목표 {A(mm):.1f}{'(닿음)' if top>=mm else ''} | 5분봉이 {A(bp)} 안으로 마감하면 소진갭 | 소진 쪽 모양 {len(E)}/5 {E} — 모양 개수로는 결과가 안 갈렸음, 목표를 정하는 재료로만")
+    print(f"◆ 돌파 {hm(x[0])[6:]} {'위' if s>0 else '아래'}로: 레그 시작 {A(leg)}({hm(q[lo][0])[6:]})에서 {i-lo}봉째에 돌파, 지금 {n-1-lo}봉째 | 돌파 지점 {A(bp)}, 눌림 끝 {A(pb)} → 갭 {'열림 '+P1(pb-bp) if op else '꼬리로 닫힘'+(' · 종가도 안으로 마감(소진갭)' if any(y[4]<bp for y in f) else ' · 종가는 아직 밖')}")
+    print(f"   측정갭이면 목표 {P1(A(mm))}{'(닿음)' if top>=mm else ''} | 5분봉이 {A(bp)} 안으로 마감하면 소진갭 | 소진 쪽 모양 {len(E)}/5 {E} — 모양 개수로는 결과가 안 갈렸음, 목표를 정하는 재료로만")
     if len(f)>=12:   # 돌파 뒤 옆으로 간 범위에서의 자리 (12/30 17:10 롱을 놓친 까닭: 돌파 전 레그까지 섞어 재서 위 1/3로 나왔음)
         hi=max(y[2] for y in c[i:]);dn=min(y[3] for y in c[i+1:]) if s>0 else min(y[3] for y in c[i:])
         if s<0: hi=max(y[2] for y in c[i+1:])
         w=hi-dn;z=(c[-1][4]-dn)/w*100;v=(min(y[3] for y in c[-2:])-dn)/w*100;u=(max(y[2] for y in c[-2:])-dn)/w*100
-        print(f"   돌파 뒤 범위 {dn}~{hi} ({len(f)}봉, 평소 봉의 {w/a:.1f}배): 지금 {z:.0f}%, 방금 두 봉의 저점 {v:.0f}%·고점 {u:.0f}%"+(' ★ 아래 1/3 — 두 번째 바닥에서 양봉 마감이면 셋업 5번 롱 자리, ⏸여도 말할 것. 단 고점은 낮아지고 저점은 높아지는 중(좁아지는 횡보)이면 하지 말자' if v<=33 and w>=2.5*a else '')+(' ★ 위 1/3 — 두 번째 꼭대기에서 음봉 마감이면 셋업 5번 숏 자리, 롱은 안 삼' if u>=67 and w>=2.5*a else '')+f" | 미리 줄 자리: 롱 {dn}~{dn+w/3:.1f}, 숏 {hi-w/3:.1f}~{hi}, 밖으로 5분봉 2개 마감하면 첫 눌림")
+        print(f"   돌파 뒤 범위 {dn}~{hi} ({len(f)}봉, 평소 봉의 {w/a:.1f}배): 지금 {z:.0f}%, 방금 두 봉의 저점 {v:.0f}%·고점 {u:.0f}%"+(' ★ 아래 1/3 — 두 번째 바닥에서 양봉 마감이면 셋업 5번 롱 자리, ⏸여도 말할 것. 단 고점은 낮아지고 저점은 높아지는 중(좁아지는 횡보)이면 하지 말자' if v<=33 and w>=2.5*a else '')+(' ★ 위 1/3 — 두 번째 꼭대기에서 음봉 마감이면 셋업 5번 숏 자리, 롱은 안 삼' if u>=67 and w>=2.5*a else '')+f" | 미리 줄 자리: 롱 {dn}~{P1(dn+w/3)}, 숏 {P1(hi-w/3)}~{hi}, 밖으로 5분봉 2개 마감하면 첫 눌림")
     if P and (P[0]>P[1])==(s>0):
         e,st=s*P[0],s*P[1];o=[]
-        for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-.1),('돌파 시작점 밖',min(sp,bp)-.1)): o.append(f"{nm} {A(v):.1f} 거리 {e-v:.0f} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
+        for nm,v in(('짧은 손절(지금)',st),('돌파 지점 밖',min(bp,st)-TK),('돌파 시작점 밖',min(sp,bp)-TK)): o.append(f"{nm} {P1(A(v))} 거리 {PD(e-v)} → 측정 이동까지 {(mm-e)/(e-v):.1f}배")
         print('   '+' | '.join(o)+' — 짧으면 스윙형(2배 이상), 길면 확률형(1배)')
 def rng(c):   # 레이더 rngCalc와 같은 거래범위 상자 — 마지막 봉까지 살아 있는 것의 (바닥, 꼭대기)
     N=len(c);H=[x[2] for x in c];L=[x[3] for x in c];C=[x[4] for x in c];O=[x[1] for x in c];S=[0]
@@ -145,10 +147,10 @@ def arbox(I,c,now):   # AR박스 (형 12/30 21:32: 거래범위는 눈으로, AR
     return dict(red=red)
 def arline(a,now):
     if not a: print('▣ AR박스: 15분봉 자료를 못 받음');return None
-    if 's' not in a: print(f"▣ AR박스 없음 — 하루 안에 끝자리에서 빨간 선(15분 {a['red']:.0f} BTC)을 넘은 봉이 없음. 형이 눈으로 그린 박스를 쓸 것");return None
-    h=f"▣ AR박스 ({'오르다' if a['s']>0 else '내리다'} 터짐, {hm(a['t'])} 15분봉 {a['v']:.0f} BTC > 빨간 선 {a['red']:.0f}): 0 {a['z']}"
+    if 's' not in a: print(f"▣ AR박스 없음 — 하루 안에 끝자리에서 빨간 선(15분 {a['red']:.0f} {UN})을 넘은 봉이 없음. 형이 눈으로 그린 박스를 쓸 것");return None
+    h=f"▣ AR박스 ({'오르다' if a['s']>0 else '내리다'} 터짐, {hm(a['t'])} 15분봉 {a['v']:.0f} {UN} > 빨간 선 {a['red']:.0f}): 0 {a['z']}"
     if not a['ok']: print(h+f" · 1은 아직 안 정해짐 (지금까지 {a['o']})");return None
-    lo,hi=a['lo'],a['hi'];n=a['out'];print(h+f" · 1 {a['o']} · 중심 {(lo+hi)/2:.1f} | 지금 {(now-lo)/(hi-lo)*100:.0f}%"+(f" · 5분봉 {abs(n)}개째 {'위' if n>0 else '아래'}에서 마감" if n else ' · 안에 있음'))
+    lo,hi=a['lo'],a['hi'];n=a['out'];print(h+f" · 1 {a['o']} · 중심 {P1((lo+hi)/2)} | 지금 {(now-lo)/(hi-lo)*100:.0f}%"+(f" · 5분봉 {abs(n)}개째 {'위' if n>0 else '아래'}에서 마감" if n else ' · 안에 있음'))
     return None if abs(n)>=5 else (lo,hi)
 def legs(c,ar=None):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-1230.md). 레이더 legCalc·legAdv와 같은 규칙(한쪽을 고치면 같이). 박스만 다름: 여기는 AR박스가 있으면 그것 먼저
     n=len(c);S=[0]
@@ -180,13 +182,13 @@ def legs(c,ar=None):   # 선으로 세는 H·L (형 12/30 19:58, leg-h2-rule-123
         o['bx']=bx
         if o['sig'] and bx:
             W=bx[1]-bx[0];a=(S[r+1]-S[r-49])/50;tl=.25*a/W;e,g=q[E[-1]][3],q[r][2];B,U=(bx[0],bx[1]) if s>0 else (-bx[1],-bx[0]);pe,pg=(e-B)/W,(g-B)/W;sw=B-.25*a
-            o['v']='하지 말자 — 선이 박스 끝 1/3까지 안 감' if pe>1/3+tl else f'선 {nm}2 기다리기 — 첫 선만 끝남' if k<2 else '패스 — 들어갈 값이 박스 가운데를 넘음, 진입가를 당기지 말 것' if pg>.5+tl else '신호봉이 약함 — 강한 봉을 기다림' if not o['sig'][1] else f'이제부터 볼 자리 (들어가라는 뜻 아님) — 박스 밖 손절 {A(sw):.1f}, 거리 {g-sw:.1f}, 반대쪽 끝까지 {(U-g)/(g-sw):.1f}배, 물량은 그만큼 줄임'
+            o['v']='하지 말자 — 선이 박스 끝 1/3까지 안 감' if pe>1/3+tl else f'선 {nm}2 기다리기 — 첫 선만 끝남' if k<2 else '패스 — 들어갈 값이 박스 가운데를 넘음, 진입가를 당기지 말 것' if pg>.5+tl else '신호봉이 약함 — 강한 봉을 기다림' if not o['sig'][1] else f'이제부터 볼 자리 (들어가라는 뜻 아님) — 박스 밖 손절 {P1(A(sw))}, 거리 {P1(g-sw)}, 반대쪽 끝까지 {(U-g)/(g-sw):.1f}배, 물량은 그만큼 줄임'
         out.append(o)
     return out
 def grade(c,o,E):   # EMA 등급 (형 12/30 22:47 확인): 진입가(신호봉 끝)와 5분·15분 20 EMA. 막는 규칙이 아니라 등급. 1년 반: 둘 다 뒤 60%, 하나만 앞 59%, 둘 다 앞 55%, 15분이 멀리 앞 51%
     s=o['s'];x=c[o['sig'][0]];p=x[2] if s>0 else x[3];a=sum(y[2]-y[3] for y in c[-50:])/50;d5,d15=(s*(v-p)/a for v in E);u,w=('위','아래') if s>0 else ('아래','위')
     g=f'하지 말자 (15분 EMA가 멀리 {u})' if d15>2 else f'제일 좋은 자리 (둘 다 {w})' if d5<=0 and d15<=0 else f'보통 (둘 다 {u} — 귀찮으면 보내도 됨)' if d5>0 and d15>0 else f'괜찮음 (하나만 {u})'
-    return f" | EMA 등급: {g} · 5분 {E[0]:.0f}, 15분 {E[1]:.0f}, 진입가 {p}"
+    return f" | EMA 등급: {g} · 5분 {PD(E[0])}, 15분 {PD(E[1])}, 진입가 {p}"
 def legline(c,ar=None,em=None):
     for o in legs(c,ar):
         s,E=o['s'],o['E'];nm='H' if s>0 else 'L';p=lambda i:c[i][3] if s>0 else c[i][2];T=c[o['T']]
@@ -204,9 +206,9 @@ def pbline(c,h):   # 강한 움직임의 절반 되돌림 (형 12/31 07:20). 강
         A=abs;lo=min(x[3] for x in q[T+1:]);z=(H-lo)/w*100;x=q[-1];r=max(x[2]-x[3],1e-9);d=(x[4]-x[3])/r;t=(min(x[1],x[4])-x[3])/r;b=(x[4]-x[1])/r;u=(x[2]-max(x[1],x[4]))/r
         if z<25 or z>75: continue
         hit=min(y[3] for y in q[-3:])<=H-.38*w and 38<=z<=62;sig=b>0 and d>=2/3 and u<=.25 and (t>=1/3 or b>=1/3)
-        m=f"◎ 강한 {'상승' if s>0 else '하락'} {A(q[L][3])}({hm(q[L][0])[6:]})→{A(H)}({hm(q[T][0])[6:]}, {T-L}봉, 평소 봉의 {w/a:.0f}배)의 {PB(z/100)} · 절반 {A(H-w/2):.1f}"+(' · 얕은 되돌림이라 앞 고점(저점)까지로 재면 손익비가 나쁜 게 당연함, 그걸로 막지 말 것' if z<45 else '')
+        m=f"◎ 강한 {'상승' if s>0 else '하락'} {A(q[L][3])}({hm(q[L][0])[6:]})→{A(H)}({hm(q[T][0])[6:]}, {T-L}봉, 평소 봉의 {w/a:.0f}배)의 {PB(z/100)} · 절반 {P1(A(H-w/2))}"+(' · 얕은 되돌림이라 앞 고점(저점)까지로 재면 손익비가 나쁜 게 당연함, 그걸로 막지 말 것' if z<45 else '')
         if hit and sig:
-            e=x[2]+.1;st=lo-.1;print(m+f" ★ 절반 근처에서 신호봉(종가 자리 {d*100:.0f}%, {'아래' if s>0 else '위'}꼬리 {t*100:.0f}%, 몸통 {b*100:.0f}%) → 첫 신호(H1·L1)여도 들어갈 자리, H2를 기다리라고 막지 말 것 | 진입 {A(e):.1f} 손절 {A(st):.1f} 거리 {e-st:.0f} · 큰 벽 {[(v,round(A(v-A(e))/(e-st),1)) for v in bigs(c,h,A(e),s)[:2]]}배"+(' · 단 ⚠ 세 번 밀림이 같이 떠 있음, 추세 끝이면 스캘핑만' if pushes(c,s)[2]>=3 and pushes(c,s)[1]<=30 else ''))
+            e=x[2]+TK;st=lo-TK;print(m+f" ★ 절반 근처에서 신호봉(종가 자리 {d*100:.0f}%, {'아래' if s>0 else '위'}꼬리 {t*100:.0f}%, 몸통 {b*100:.0f}%) → 첫 신호(H1·L1)여도 들어갈 자리, H2를 기다리라고 막지 말 것 | 진입 {P1(A(e))} 손절 {P1(A(st))} 거리 {PD(e-st)} · 큰 벽 {[(v,round(A(v-A(e))/(e-st),1)) for v in bigs(c,h,A(e),s)[:2]]}배"+(' · 단 ⚠ 세 번 밀림이 같이 떠 있음, 추세 끝이면 스캘핑만' if pushes(c,s)[2]>=3 and pushes(c,s)[1]<=30 else ''))
         else: print(m+(' — 절반 근처, 신호봉 기다림' if hit else ''))
 def pushes(c,sg):
     v=[(x[2] if sg>0 else -x[3]) for x in c];a=min(range(len(c)),key=lambda i:(c[i][3] if sg>0 else -c[i][2]));rec=[]
@@ -342,20 +344,23 @@ def frame(I,c,m15,h,h4,now,ab,cut,m5):   # 틀 (형 12/31 08:44 "조언해 준 �
     print('→ 그림: python3 tools/plan.py 캡처.png -o 그림.png --long 구간 손절 익절 "글" --short … --fold 값 "글" | 답 마지막 줄: [값] BTC 롱 진입 / 손절 / 익절 · 25U · HH:MM\n━━ 아래는 자세한 재료 ━━')
 d_now=lambda:d.datetime.now().timestamp()*1000
 def main():
+    global TK,ND,UN
     I=sys.argv[1];P=[float(x) for x in sys.argv[2:4]] if len(sys.argv)>3 else None;cut=int(sys.argv[-1]) if len(sys.argv) in(3,5) else 0
     def g(b):
         u=f'https://www.okx.com/api/v5/market/{"history-" if cut else ""}candles?instId={I}&bar={b}&limit=300'+(f'&after={cut}' if cut else '')
         r=json.loads(subprocess.run(['curl','-s','-m','8',u],capture_output=True,text=True).stdout)['data'][::-1]
-        ms={'5m':3e5,'15m':9e5,'4H':144e5}[b];r=[(int(x[0]),*map(float,x[1:5]),x[8]) for x in r]
+        ms={'5m':3e5,'15m':9e5,'4H':144e5}[b];nd.append(max(len(v.partition('.')[2]) for x in r for v in x[1:5]));r=[(int(x[0]),*map(float,x[1:5]),x[8]) for x in r]
         return [(*x[:5],'1') for x in r if x[0]+ms<=cut] if cut else r
+    nd=[]
     with T(3) as p: m5,m15,h4=p.map(g,['5m','15m','4H'])
+    ND=max(1,*nd);TK=10**-ND;UN=I.split('-')[0]
     c=[x for x in m5 if x[5]=='1'];h=[x for x in h4 if x[5]=='1'];e4=emas(h)[-1];now=m5[-1][4]
     print('⛔ 절대 하지 말 것 (형 12/30): ① 수수료를 어떤 모양으로도 넣기(뺀 금액 포함, 금액은 OKX 화면 숫자) ② 손익비 맞추려고 진입가 당기기 — 안 나오면 패스 ③ 마감가 바로 위 한 값으로 빡빡하게 주기 — 구간으로 ④ 거래범위 중간·좁아지는 횡보 안에서 「들어가」 — 첫마디는 「하지 말자」 ⑤ 바로 위 고점(바로 아래 저점)까지의 거리로 손익비를 재거나 진입을 막기 — 되돌림·깃발은 그 고점을 뚫고 그 이상을 먹으려고 들어가는 것. 거기서 움직임이 안 좋으면 그때 정리 (형 12/31, 두 번 어김)')
     print('현재',now)
     ab=arbox(I,c,cut or d_now());frame(I,c,m15,h,h4,now,ab,cut,m5)
     for n,r in(('5분',m5),('15분',m15)):
         y=[x for x in r if x[5]=='1'];x=y[-1];q=(x[4]-x[3])/max(x[2]-x[3],1e-9)*100;av=sum(z[2]-z[3] for z in y[-20:])/20
-        print(n,'마감봉',hm(x[0]),x[1:5],'양봉' if x[4]>x[1] else '음봉',f'종가 자리 {q:.0f}% 길이 {x[2]-x[3]:.1f}(평균 {av:.1f}) | 20 EMA {emas(r)[-1]:.1f}')
+        print(n,'마감봉',hm(x[0]),x[1:5],'양봉' if x[4]>x[1] else '음봉',f'종가 자리 {q:.0f}% 길이 {P1(x[2]-x[3])}(평균 {P1(av)}) | 20 EMA {P1(emas(r)[-1])}')
         z=y[-20:];Z=emas(y)[-20:];up=sum(v[4]>e for v,e in zip(z,Z));ih=max(range(20),key=lambda i:z[i][2]);il=min(range(20),key=lambda i:z[i][3])
         dn=(z[ih][2]-min(v[3] for v in z[ih:]))/av;ri=(max(v[2] for v in z[il:])-z[il][3])/av
         print(f'   국면 재료: 20봉 중 EMA 위 {up}봉 | 20봉 고점에서 {19-ih}봉째 되돌림 {dn:.1f}배, 저점에서 {19-il}봉째 반등 {ri:.1f}배 (평소 봉 길이 기준, 좁은 채널은 1~3봉·2배 미만)')
@@ -382,17 +387,17 @@ def main():
         elif not o['re']: print(h,f"| 아직 {ed} {o['lv']} 리테스트 없음 — 되돌아오면 {sd} 신호봉을 볼 자리")
         else: print(h,f"| {ed} {o['lv']} 리테스트 {', '.join(hm(t)[6:] for t in o['re'][-3:])}, 안으로 마감 못 함")
         if o.get('sig'):
-            t,en,st,r=o['sig'];g=o['s'];print(f"   ↳ {hm(t)[6:]} {sd} 신호봉: 진입 {en:.1f} 손절 {st:.1f} (거리 {r:.1f}) 1배 {en+g*r:.1f} 2배 {en+2*g*r:.1f} | 큰 벽 {[(v,round(abs(v-en)/r,1)) for v in bigs(c,h4b,en,g)[:2]]}배 — 국면을 정한 채널선이 앞에 있는지만 더 볼 것")
+            t,en,st,r=o['sig'];g=o['s'];print(f"   ↳ {hm(t)[6:]} {sd} 신호봉: 진입 {P1(en)} 손절 {P1(st)} (거리 {P1(r)}) 1배 {P1(en+g*r)} 2배 {P1(en+2*g*r)} | 큰 벽 {[(v,round(abs(v-en)/r,1)) for v in bigs(c,h4b,en,g)[:2]]}배 — 국면을 정한 채널선이 앞에 있는지만 더 볼 것")
     F=cand(c,e4)
     for f in F:
         print(('★ 유력 후보 「채널 안 반대 돌파 깃발」' if f['opp'] else '· 옆으로 가는 깃발(큰 방향과 같은 쪽 — 후보 아님)'),f"{f['d']} | 돌파봉 {hm(f['b'])} 몸통 {f['mult']:.1f}배, {f['n']}봉째, 돌파 지점 {f['bp']}",
-              f"| 신호봉 나옴: 진입 {f['e']:.1f} 손절 {f['st']:.1f} 측정 이동 {f['tp']:.0f} = {f['rr']:.1f}배{' (1배 미만, 패스)' if f['rr']<1 else ''}" if f['ok'] else '| 아직 신호봉 없음 (두 번째 신호부터, 종가가 봉 끝 1/3)')
+              f"| 신호봉 나옴: 진입 {P1(f['e'])} 손절 {P1(f['st'])} 측정 이동 {PD(f['tp'])} = {f['rr']:.1f}배{' (1배 미만, 패스)' if f['rr']<1 else ''}" if f['ok'] else '| 아직 신호봉 없음 (두 번째 신호부터, 종가가 봉 끝 1/3)')
     if not F: print('유력 후보 없음')
     if P:
         E,S=P;up=E>S;s=1 if up else -1;b=c[-24:];hi=max(x[2] for x in b);lo=min(x[3] for x in b);z=(E-lo)/(hi-lo)*100;y=c[-60:]
         D_=abs(E-S);k_=D_/a50;q_,ago_,n_=pushes(c,s);late=n_>=3 and ago_<=30;far=k_>=2.5   # (형 01/01 14:58) 손절이 길거나 추세 후반이면 거의 스캘핑 — 진입할 때 꼭 말해야 욕심을 안 부림. 레이더 안내문 「얼마나 먹나」와 같은 기준
-        print('🏷 '+(f"스캘핑! {' · '.join([f'손절이 평소 봉 {k_:.1f}배로 김']*far+[('위로' if up else '아래로')+f' {n_}번 밀린 뒤(추세 후반)']*late)} → {f'1배 {E+s*D_:.1f}에서 전량' if far else '앞 '+('고점' if up else '저점')+' 앞에서 전량'}. 첫 줄에 「스캘핑 자리야, 욕심내면 돌려줘」라고 꼭 말할 것" if far or late else f'손절 평소 봉 {k_:.1f}배로 짧음 → 2배 {E+s*2*D_:.1f}에서 절반, 나머지는 옮긴 손절'))
-        print(f"[{'롱' if up else '숏'} {E}/{S}] 24봉 안 자리 {z:.0f}%",'⚠ 가운데 1/3' if 33<=z<=67 else '',f'손절 거리 {abs(E-S):.1f}')
+        print('🏷 '+(f"스캘핑! {' · '.join([f'손절이 평소 봉 {k_:.1f}배로 김']*far+[('위로' if up else '아래로')+f' {n_}번 밀린 뒤(추세 후반)']*late)} → {f'1배 {P1(E+s*D_)}에서 전량' if far else '앞 '+('고점' if up else '저점')+' 앞에서 전량'}. 첫 줄에 「스캘핑 자리야, 욕심내면 돌려줘」라고 꼭 말할 것" if far or late else f'손절 평소 봉 {k_:.1f}배로 짧음 → 2배 {P1(E+s*2*D_)}에서 절반, 나머지는 옮긴 손절'))
+        print(f"[{'롱' if up else '숏'} {E}/{S}] 24봉 안 자리 {z:.0f}%",'⚠ 가운데 1/3' if 33<=z<=67 else '',f'손절 거리 {P1(abs(E-S))}')
         print('큰 벽까지(손익비는 이것만)',[(v,round(abs(v-E)/abs(E-S),1)) for v in bigs(c,h4b,E,s)[:3]] or '위로 열림' if up else [(v,round(abs(v-E)/abs(E-S),1)) for v in bigs(c,h4b,E,s)[:3]] or '아래로 열림','배')
         print('들어간 뒤 볼 곳(중간 고점·저점, 진입을 막는 이유로 쓰지 말 것)',mid(E,s) or '없음')
 if __name__=='__main__': main()

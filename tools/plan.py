@@ -9,6 +9,7 @@
 import sys,json,argparse,re,io,time,subprocess,datetime as d
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 import numpy as np
+pv=lambda v:f'{v:,.0f}' if abs(v)>=1000 else f'{round(v,4):g}'   # 그림에 찍는 값: 천 이상은 정수, 그 아래(SOXL 33.82)는 소수까지
 K=d.timezone(d.timedelta(hours=9));hm=lambda t:d.datetime.fromtimestamp(t,K).strftime('%H:%M')
 GRN,RED,ORG,YL,W,GR=(60,210,140),(255,95,95),(255,160,60),(255,214,64),(240,240,245),(175,180,192)
 def strip(im):
@@ -131,7 +132,7 @@ def main():
             if s*(e1-sl)<=0 or s*(e2-sl)<=0 or tp and s*(tp-far)<=0: sys.exit(f'✗ 값이 방향과 안 맞음: {"롱" if s>0 else "숏"} {en} / {sl} / {tp}')
             if e2-e1<1e-9: print('⛔③ 진입가가 한 값임 — 구간으로 줄 것')
             ya,yb=lp(e2),lp(e1);yb=max(yb,ya+4*R);d1.rectangle((zx,ya,x1,yb),fill=(*c,95));P.append(('p',s,e1,e2,sl,tp,tx,c,(ya+yb)/2))
-            dist=abs(far-sl);u=f' · {a.u/dist:.4f} BTC ({a.u:g}U)' if a.u else '';print(f"  {'롱' if s>0 else '숏'} 진입 {e1:g}~{e2:g} · 손절 {sl:g} (거리 {dist:.0f}){f' · 익절 {tp:g} ({abs(tp-far)/dist:.1f}배)' if tp else ' · 익절 없음'}{u}")
+            dist=abs(far-sl);u=f' · {a.u/dist:.4f} {a.inst.split("-")[0]} ({a.u:g}U)' if a.u else '';print(f"  {'롱' if s>0 else '숏'} 진입 {e1:g}~{e2:g} · 손절 {sl:g} (거리 {pv(dist) if far<1000 else f'{dist:.0f}'}){f' · 익절 {tp:g} ({abs(tp-far)/dist:.1f}배)' if tp else ' · 익절 없음'}{u}")
     im=Image.alpha_composite(im.convert('RGBA'),ov).convert('RGB');D=ImageDraw.Draw(im);lw=max(2,int(3*R))
     def dash(P,c,w=lw,g=(12,8)):
         for p,r in zip(P,P[1:]):
@@ -155,8 +156,8 @@ def main():
         F=f(15);w=D.textlength(t,font=F)+12*R;h=22*R;y=lp(v);yy=y-h/2;r=(x1-w-2,yy,x1-2,yy+h);used.append(r);CH.append((r,t,c,F))
     CH=[]
     for k,s,e1,e2,sl,tp,tx,c,ym in P:
-        nm=('롱 ' if s>0 else '숏 ') if len(P)>1 else '';D.line((zx,lp(sl),x1,lp(sl)),fill=ORG,width=lw);chip(sl,f'{nm}손절 {sl:,.0f}',ORG)
-        if tp: dash([(zx,lp(tp)),(x1,lp(tp))],YL);chip(tp,f'{nm}익절 {tp:,.0f}',YL)
+        nm=('롱 ' if s>0 else '숏 ') if len(P)>1 else '';D.line((zx,lp(sl),x1,lp(sl)),fill=ORG,width=lw);chip(sl,f'{nm}손절 {pv(sl)}',ORG)
+        if tp: dash([(zx,lp(tp)),(x1,lp(tp))],YL);chip(tp,f'{nm}익절 {pv(tp)}',YL)
     for v,_ in a.fold: dash([(zx,lp(float(v))),(x1,lp(float(v)))],W)
     for v,_ in a.line: dash([(x0,lp(float(v))),(x1,lp(float(v)))],GR,max(1,lw-1),(6,6))
     for z in a.path:
@@ -167,8 +168,8 @@ def main():
             for i in range(12): cx,cy=p[0]+(r[0]-p[0])*i/12,p[1]+(r[1]-p[1])*i/12;used.append((cx-6*R,cy-6*R,cx+6*R,cy+6*R))
         dash(pt,W,lw+1);(ax,ay),(bx,by)=pt[-2:];n=max(1,((bx-ax)**2+(by-ay)**2)**.5);ux,uy=(bx-ax)/n,(by-ay)/n;r=13*R;D.polygon([(bx+ux*4,by+uy*4),(bx-ux*r-uy*r*.6,by-uy*r+ux*r*.6),(bx-ux*r+uy*r*.6,by-uy*r-ux*r*.6)],fill=W)
     for k,s,e1,e2,sl,tp,tx,c,ym in P:
-        nm='롱' if s>0 else '숏';tag([f"{nm} {e1:,.0f}~{e2:,.0f}" if e2>e1 else f"{nm} {e1:,.0f}",*[t for t in tx.split('|') if t]],c,(xl,ym),19,(xl,x1),[(lp(z[3])-2,lp(z[2])+2) for z in P if z[2:4]!=(e1,e2)])
-    for v,t in a.fold: tag([f'접는 선 {float(v):,.0f}',*[u for u in t.split('|') if u]],W,(xl,lp(float(v))),17,(xl,x1))
+        nm='롱' if s>0 else '숏';tag([f"{nm} {pv(e1)}~{pv(e2)}" if e2>e1 else f"{nm} {pv(e1)}",*[t for t in tx.split('|') if t]],c,(xl,ym),19,(xl,x1),[(lp(z[3])-2,lp(z[2])+2) for z in P if z[2:4]!=(e1,e2)])
+    for v,t in a.fold: tag([f'접는 선 {pv(float(v))}',*[u for u in t.split('|') if u]],W,(xl,lp(float(v))),17,(xl,x1))
     for v,t in a.line: tag([u for u in t.split('|')],GR,(xl,lp(float(v))),15,(x0,x1))
     for h,v,t in a.at:
         tm=tt(h,q.t2);xx=X(tm);sg={'고':-1,'저':1}.get(v,0)

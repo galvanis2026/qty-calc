@@ -31,10 +31,20 @@ python3 tools/alarm_link.py SOXL 33.88 S "되돌림 도착 · 음봉 마감 기�
 - 글에는 닿았을 때 할 일을 적음(형 실수: 알람이 울리면 바로 들어감).
 - **소리는 그 종목 차트가 떠 있는 레이더에서만 남**(`hAlerts`가 지금 종목 선만 봄). 처음 열면 브라우저가 소리를 막으니 「소리 확인」을 한 번 누르라고 함. 텔레그램은 레이더 설정 「수평선 가격 알림」이 켜져 있어야 감(2027-01-01 현재 꺼짐).
 
+## 여러 종목 훑기 ("6종목", 형 2027-01-01 20:58)
+```
+python3 tools/many.py                       기본 6종목 (파일 위쪽 DEF)
+python3 tools/many.py 3                     기본의 앞 3개 (BTC·앤트로픽·SOXL)
+python3 tools/many.py 비트코인 앤트로픽 SOXL     이것만 · -엔비디아 +TSLA 는 기본에서 빼고 넣기 · 6개까지
+```
+
+- 재는 것은 모두 `quick.py`. 여기는 줄이고 줄 세우기만 함. 순서는 볼 순서이지 들어가라는 말이 아님. 답하는 법은 프로젝트 문서 `claude/0-chart-talk.md`.
+- 형이 "앞으로 ○○로 바꿔"라고 하면 DEF를 고쳐 올림. 레이더 알림 종목은 따로라 같이 바꿀지 물음.
+
 ## 관련 파일
 - `fill.html` 링크를 받는 화면, 값 없이 열면 설치 안내와 연습 링크. 폰은 파이어폭스로 넘겨 채우고, PC 크롬은 확장(`flag-radar-fill` 1.2 이상)에 메시지(`qcFill`·`qcPropOpen`→`qcProp`)를 보내 채움.
 - `fill.user.js` (1.1.0부터 OKX + Breakout) 폰 파이어폭스 + 탬퍼몽키에서 도는 채우기 코드. PC 크롬 확장(`flag-radar-fill` 1.5)을 옮긴 것. 고치면 `@version`을 올리고, 자동 업데이트를 꺼 뒀으므로 형에게 fill.html 3번으로 다시 설치하라고 해야 함.
-- `tools/fill_link.py` 채우기 링크, `tools/alarm_link.py` 알람 링크 만들기(받는 곳은 `index.html`의 `linkAl`·`alLink`). `tools/plan.py`·`quick.py`·`two.py` 캡처에 계획 그리기·빠른 확인.
+- `tools/fill_link.py` 채우기 링크, `tools/alarm_link.py` 알람 링크 만들기(받는 곳은 `index.html`의 `linkAl`·`alLink`). `tools/plan.py`·`quick.py`·`two.py` 캡처에 계획 그리기·빠른 확인, `many.py` 여러 종목.
 - 텔레그램 🎯 신호봉 알림과 그 안의 채우기 버튼은 비공개 저장소 `flag-radar`의 `radar.py` (올리면 서버에 자동 반영·재시작).
 
 ## 채우기 코드를 고칠 때 알아 둘 것 (2027-01-01에 겪은 것)
