@@ -31,7 +31,7 @@ function setup(){
   $('m').innerHTML=`<h1>주문창 채우기 준비</h1><p class="sub">폰에서 처음 한 번만 하면 돼요. 여기서도 주문은 넣지 않아요.</p><ol>
 <li><b>파이어폭스 설치</b><a class="btn" href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">파이어폭스 받기</a></li>
 <li><b>탬퍼몽키 추가</b><div class="note">파이어폭스에서 열리면 ‘Firefox에 추가’를 누르세요.</div><a class="btn" href="${inFF('https://addons.mozilla.org/firefox/addon/tampermonkey/')}">탬퍼몽키 열기</a></li>
-<li><b>채우기 기능 설치</b><div class="note">탬퍼몽키 화면이 뜨면 ‘설치’를 누르세요. 다른 스크립트는 넣지 마세요.</div><a class="btn" href="${inFF(here.replace('fill.html','fill.user.js'))}">채우기 기능 설치</a></li>
+<li><b>채우기 기능 설치</b><div class="note">탬퍼몽키 화면이 뜨면 ‘설치’(전에 깔았으면 ‘업그레이드’)를 누르세요. 1.2.0부터 OKX 화면에 ‘Claude에 보내기’ 단추가 생겨요. 다른 스크립트는 넣지 마세요.</div><a class="btn" href="${inFF(here.replace('fill.html','fill.user.js'))}">채우기 기능 설치</a></li>
 <li><b>파이어폭스에서 OKX 로그인</b><a class="btn" href="${inFF(API+'/trade-swap/btc-usdt-swap')}">OKX 열기</a></li>
 <li><b>파이어폭스에서 프랍(Breakout) 로그인</b><div class="note">프랍도 채우려면 3번 채우기 기능이 1.1.0이어야 해요. 전에 깔았으면 3번을 다시 눌러 업그레이드하세요.</div><a class="btn" href="${inFF(PT+'/')}">Breakout 열기</a></li>
 <li><b>연습으로 채워 보기</b><div class="note">BTC 지금 가격 1% 위 진입, 1% 아래 손절, 손실 5불짜리 값을 채워요. 값만 보고, 주문 버튼은 누르지 마세요.</div><button id="pr" style="margin-top:8px;font-size:16px;padding:14px">연습 링크 만들기</button></li></ol>`;

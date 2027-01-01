@@ -44,6 +44,7 @@ python3 tools/many.py 비트코인 앤트로픽 SOXL     이것만 · -엔비디
 ## 관련 파일
 - `fill.html` 링크를 받는 화면, 값 없이 열면 설치 안내와 연습 링크. 폰은 파이어폭스로 넘겨 채우고, PC 크롬은 확장(`flag-radar-fill` 1.2 이상)에 메시지(`qcFill`·`qcPropOpen`→`qcProp`)를 보내 채움.
 - 폰 레이더 계산기 「OKX에 채우기」도 같은 길(`index.html`의 `fillFF` → `fill.html?f=…&to=okx&n=계약 수`, 2027-01-01 21:18). 수량은 계산기 것을 그대로 씀. PC는 전과 같이 확장으로.
+- **「Claude에 보내기」 단추** (형 2027-01-01 21:36): OKX 선물 화면의 포지션·TP/SL·남은 주문을 글로 복사 → 형이 대화에 붙여넣음. 코드는 `fill.user.js` 맨 아래 묶음과 PC 확장 `send.js`(1.6.0) **두 곳이 똑같음 — 고치면 둘 다**. 아래 칸 탭만 누르고 주문·취소·정리 단추는 안 누름, 잔고는 안 읽음. 로그인한 포지션 줄의 실제 모양은 못 보고 만듦(첫 거래 때 캡처와 대조할 것). 결과 창의 「화면 구조 복사」는 거래 관리 채우기(절반 익절·손절 옮기기)를 만들 때 쓸 뼈대.
 - `fill.user.js` (1.1.0부터 OKX + Breakout) 폰 파이어폭스 + 탬퍼몽키에서 도는 채우기 코드. PC 크롬 확장(`flag-radar-fill` 1.5)을 옮긴 것. 고치면 `@version`을 올리고, 자동 업데이트를 꺼 뒀으므로 형에게 fill.html 3번으로 다시 설치하라고 해야 함.
 - `tools/fill_link.py` 채우기 링크, `tools/alarm_link.py` 알람 링크 만들기(받는 곳은 `index.html`의 `linkAl`·`alLink`). `tools/plan.py`·`quick.py`·`two.py` 캡처에 계획 그리기·빠른 확인, `many.py` 여러 종목.
 - 텔레그램 🎯 신호봉 알림과 그 안의 채우기 버튼은 비공개 저장소 `flag-radar`의 `radar.py` (올리면 서버에 자동 반영·재시작).
