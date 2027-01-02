@@ -272,15 +272,18 @@ def setups(c,m15,ab,now):   # 셋업 후보 (형 12/31 09:42 "상의할 때 이�
         if T not in hs: pu+=1
         since=n-1-T;dp=(H-min(x[3] for x in q[T:]))/a;pb=dp*a/max(W,1e-9);ff=lb>=20 and pu>=3 and W>=6*a;cl=max(x[2]-x[3] for x in q[max(0,T-2):T+1])>=3*sum(x[2]-x[3] for x in q[max(0,T-32):T-2])/30 and n-1-T>=8;k=next((len(o['E']) for o in legs(c,box[:2] if box else None) if o['s']==s),0);hn=('H' if s>0 else 'L')+str(k) if k else '아직 안 밀림'
         ps=pushes(c,s);wp=(f' · ⚠ {ps[2]}번 밀린 뒤(추세 끝이면 최종 깃발)' if ps[2]>=3 and ps[1]<=30 and not fresh else '')+(' · 절반을 훌쩍 넘겨 되돌림, 힘이 약해진 쪽' if pb>.62 else '');up=sum(q[i][4]>E[i] for i in range(n-20,n));sl=(E[-1]-E[-11])/a;tch=min((q[i][3]-E[i])/a for i in range(n-5,n));clr=all(q[i][3]>E[i] for i in range(n-10,n))
+        hh=[i for i,z in Z[:-1] if z==s][-2:];ll=[i for i,z in Z[:-1] if z==-s][-2:];st=len(hh)==2 and len(ll)==2 and q[hh[1]][2]>q[hh[0]][2] and q[ll[1]][3]>q[ll[0]][3]   # 계단: 고점도 저점도 높아짐
+        i0=max(min(L,ll[0]) if st else L,n-120);i0=min(range(i0,T+1),key=lambda j:E[j]);mx=-1e18;dip=0
+        for v in E[i0:]: mx=max(mx,v);dip=max(dip,(mx-v)/a)
+        dv=max((E[i]-q[i][4])/a for i in range(T,n));w3=[t for t,v in((f'20 EMA가 물결침 {dip:.1f}배',dip>=.5),(f'EMA를 깊게 뚫음 {dv:.1f}배',dv>=1),('절반 넘게 되돌림',pb>.5)) if v];wide=len(w3)>1;ws=f" · 넓은 표시 {len(w3)}/3"+(f"({', '.join(w3)})" if w3 else '')   # 3번과 4번 가르기 (형 2027-01-02 18:09): 셋 중 둘 이상이면 넓은 채널(4번), 애매하면 4번처럼. 평소 봉 .5배·1배는 Claude 임시값
         if up>=14 or sl>=1:
             no=[t for t,v in((f'되돌림 {since}봉',since>3),(f'평소 봉의 {dp:.1f}배',dp>=2),('20 EMA에 닿음',not clr)) if v];tight[s]=no
-            if since>=1 and not no and sl>=1 and not ff: out.append((2,'2',f'추세 좁음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 20 EMA 안 닿음'+wp))
-            elif no and since<=20 and tch<=.25 and pb>=.25 and pb<=.8 and sl>=.5 and not ff: out.append((3,'3',f'추세 보통 {nm[s]}: 20 EMA까지 {PB(pb)}, 선으로 {hn}'+wp))
+            if since>=1 and not no and sl>=1 and not ff: out.append((2,'2',f'좁은 채널 되돌림 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, 20 EMA 안 닿음'+wp))
+            elif no and since<=20 and tch<=.25 and pb>=.25 and pb<=.8 and sl>=.5 and not ff: out.append((4,'4',f'넓은 채널 되돌림 {nm[s]}: {since}봉 {dp:.1f}배, {PB(pb)}'+ws) if wide else (3,'3',f'보통 채널 되돌림 {nm[s]}: 20 EMA까지 {PB(pb)}, 선으로 {hn}'+ws+wp))
         if cl and not ff and pb<=.6 and W>=6*a: out.append((.4,'F',f"최종 깃발? {nm[s]} 쪽: 추세는 짧지만 큰 봉(클라이맥스) 뒤 {since}봉째 옆으로, 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
         if ff and pb<=.6 and since<=40 and (since>=3 or dp>=1): out.append((0,'F',f"최종 깃발? {nm[s]} 쪽: 추세 {lb}봉, {pu}번 밀림, 끝에서 {since}봉째 쉬는 중, {PB(pb)}, 앞 {'고점' if s>0 else '저점'} {abs(H)}"))
         if B and B[0]==s and not B[4] and B[1]<n-1 and since>=1 and pb<.95: out.append((1.5 if ff else .3 if fresh else 1,'1',f"돌파 되돌림 {nm[s]}: {hm(c[B[1]][0])[6:]} 돌파 뒤 {n-1-B[1]}봉째, {PB(pb)}, 선으로 {hn}, 끝나는 선 {B[3]}"+(' · 갓 나온 돌파' if fresh else '')+(' · 오래된 추세 끝의 늦은 돌파, 최종 깃발로 부를 것' if ff else wp)))
-        hh=[i for i,z in Z[:-1] if z==s][-2:];ll=[i for i,z in Z[:-1] if z==-s][-2:]
-        if len(hh)==2 and len(ll)==2 and q[hh[1]][2]>q[hh[0]][2] and q[ll[1]][3]>q[ll[0]][3] and since>=5 and dp>=2 and .33<=pb<=.9 and not any(o[1] in '23' for o in out if nm[s] in o[2]): out.append((4,'4',f'추세 넓음 {nm[s]}: 되돌림 {since}봉 {dp:.1f}배, {PB(pb)}' if s>0 else f'추세 넓음 {nm[s]}: 반등 {since}봉 {dp:.1f}배, {PB(pb)}'))
+        if st and dp>=2 and .33<=pb<=.9 and (wide or w3 and tch<=.25 and sl<.5 and not ff) and not any(o[1] in '234' for o in out if nm[s] in o[2]): out.append((4,'4',f'넓은 채널 되돌림 {nm[s]}: {since}봉 {dp:.1f}배, {PB(pb)}'+ws+('' if wide else f' · 애매해서 4번처럼 봄(EMA 기울기 {sl:+.1f})')))
         # 7번: 반대쪽(-s로 가려는) 추세 반전 재료 = 이 방향 추세의 극점 T, 거기서 EMA 넘는 반응, 33% 이상 재시험
         for e in [i for i,z in Z if z==s and L0<i<=T-8 and T>=n-4 and 0<=H-q[i][2]<=1.2*a][-1:]:   # 같은 자리를 다시 시험하는 중(이중 바닥·새 저점)
             rd=q[e][2]-min(x[3] for x in q[e:T+1])
